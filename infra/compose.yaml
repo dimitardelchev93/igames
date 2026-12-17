@@ -1,0 +1,45 @@
+name: igames
+services:
+  app:
+    image: igames:${IMAGE_TAG:?Missing approved release}
+    restart: unless-stopped
+    init: true
+    read_only: true
+    user: '1000:1000'
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=32m,mode=1777
+      - /app/.next/cache:rw,nosuid,nodev,size=96m,uid=1000,gid=1000
+    mem_limit: 512m
+    cpus: '1.0'
+    pids_limit: 128
+    volumes:
+      - /opt/apps/igames/data:/data
+    networks: [web]
+    labels:
+      traefik.enable: 'true'
+      traefik.docker.network: web
+      traefik.http.routers.igames.rule: Host(`igames.livingthreadstudios.com`)
+      traefik.http.routers.igames.entrypoints: websecure
+      traefik.http.routers.igames.tls.certresolver: letsencrypt
+      traefik.http.routers.igames.service: igames
+      traefik.http.routers.igames.middlewares: igames-headers
+      traefik.http.middlewares.igames-headers.headers.customresponseheaders.X-Robots-Tag: noindex, nofollow, noarchive
+      traefik.http.middlewares.igames-headers.headers.customresponseheaders.X-Igames-Revision: ${IMAGE_TAG:?Missing approved release}
+      traefik.http.services.igames.loadbalancer.server.port: '3000'
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch('http://127.0.0.1:3000/api/health').then(async r =>
+          process.exit(r.ok && (await r.json()).status === 'ok' ? 0 : 1)).catch(() => process.exit(1))
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+networks:
+  web:
+    external: true

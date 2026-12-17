@@ -9,6 +9,7 @@ import type { NextConfig } from 'next'
 const projectRoot = import.meta.dirname
 
 const nextConfig: NextConfig = {
+  ...(process.env.IGAMES_STANDALONE === '1' ? { output: 'standalone' as const } : {}),
   reactStrictMode: true,
   poweredByHeader: false,
   typedRoutes: true,

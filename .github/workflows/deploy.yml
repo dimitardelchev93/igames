@@ -1,0 +1,88 @@
+name: Verify and deploy igames
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: igames-production
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      SITE: https://igames.livingthreadstudios.com
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.23.2'
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: |
+          corepack enable
+          yarn --version
+          yarn install --frozen-lockfile --non-interactive
+      - name: Type checks, lint, formatting, unit tests and build
+        run: yarn verify
+      - name: Run production browser tests
+        run: |
+          yarn playwright install --with-deps chromium firefox webkit
+          yarn test:e2e
+      - name: Build standalone package and validate restricted receiver
+        run: |
+          IGAMES_STANDALONE=1 yarn build
+          bash infra/package.sh "$RUNNER_TEMP/igames"
+          python3 -B infra/test_receiver.py "$RUNNER_TEMP/igames/release.tar.gz"
+      - name: Smoke test container and Compose definition
+        run: |
+          set -euo pipefail
+          IMAGE_TAG="$GITHUB_SHA" docker compose -f infra/compose.yaml config --quiet
+          docker build --network=none -f infra/Dockerfile -t "igames:$GITHUB_SHA" "$RUNNER_TEMP/igames"
+          docker run -d --name smoke --read-only --cap-drop=ALL --security-opt no-new-privileges \
+            --tmpfs /tmp:rw,noexec,nosuid,nodev,size=32m,mode=1777 \
+            --tmpfs /app/.next/cache:rw,nosuid,nodev,size=96m,uid=1000,gid=1000 \
+            -p 127.0.0.1:3214:3000 "igames:$GITHUB_SHA"
+          trap 'docker rm -f smoke >/dev/null' EXIT
+          bash infra/verify-site.sh http://127.0.0.1:3214
+      - name: Confirm this is still the current main revision
+        if: vars.DEPLOY_ENABLED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+      - name: Deploy verified standalone package
+        if: vars.DEPLOY_ENABLED == 'true'
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          VPS_HOST: ${{ vars.VPS_HOST }}
+          VPS_USER: ${{ vars.VPS_USER }}
+        run: |
+          set -euo pipefail
+          umask 077
+          ssh_dir="$(mktemp -d)"
+          trap 'rm -f "$ssh_dir/key" "$ssh_dir/hosts"; rmdir "$ssh_dir"' EXIT
+          printf '%s\n' "$VPS_SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > "$ssh_dir/hosts"
+          unset VPS_SSH_KEY VPS_KNOWN_HOSTS
+          archive="$RUNNER_TEMP/igames/release.tar.gz"
+          sha="$(sha256sum "$archive" | cut -d' ' -f1)"
+          { printf '%s %s\n' "$GITHUB_SHA" "$sha"; cat "$archive"; } | \
+            ssh -T -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/hosts" \
+              -o ServerAliveInterval=20 -o ConnectTimeout=15 "$VPS_USER@$VPS_HOST" deploy
+      - name: Verify the exact public HTTPS revision
+        if: vars.DEPLOY_ENABLED == 'true'
+        run: |
+          bash infra/verify-site.sh "$SITE" "$GITHUB_SHA"
+          test "$(curl -sS --max-time 10 -o /dev/null -w '%{redirect_url}' http://igames.livingthreadstudios.com/)" = "$SITE/"
