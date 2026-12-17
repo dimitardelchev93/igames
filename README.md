@@ -82,7 +82,7 @@ The gallery shows each primitive of `src/components/ui/` with each variant and s
 | `Chip` | Category chips: a link with `aria-current` or a toggle with `aria-pressed` |
 | `FilterChip` | An active filter above the results, with a separate remove button |
 | `Checkbox` | Supplier filter rows |
-| `Select` | Sort; Chromium styles the open list, other browsers keep their native list |
+| `Select` | Sort; where the browser supports `appearance: base-select` (Chromium, current WebKit) the open list is styled, Firefox keeps its native list |
 | `TextField` | Sign-in and registration, with a password toggle and an error state |
 | `Notice` | A short status or alert message |
 | `Dialog` | Account UI, game details with sign-in, the filter form (`screen-then-drawer`) and the phone menu; optional `actions` and `returnFocus` |
@@ -110,7 +110,7 @@ The last section, "Footer and providers foundations", shows the footer and provi
 ## Browser tests
 
 - `E2E_ENGINES` selects the engines: a comma list of `chromium`, `firefox` and `webkit`. The default is all three. One engine: `E2E_ENGINES=firefox yarn test:e2e`. One project: `yarn test:e2e --project chromium-phone`.
-- Chromium runs each test. Firefox and WebKit leave out the tests tagged `@chromium-only` (layout shift and zoom). A test tagged `@own-viewport` sets its own widths and runs only in the desktop project of each engine.
+- Chromium runs each test. Firefox and WebKit leave out the tests tagged `@chromium-only` (layout shift and zoom). Engines in `enginesWithoutStyledSelect` (`tests/helpers/tags.ts`, today Firefox) leave out the tests tagged `@styled-select`; a gallery test fails when that list no longer matches what an engine supports. A test tagged `@own-viewport` sets its own widths and runs only in the desktop project of each engine.
 - The width sweep checks the 23 test widths of [verification](docs/verification.md) and each breakpoint one pixel below, at and above, in Chromium, and 402, 768 and 1600 px in Firefox and WebKit. To add a section, add one line to `widthSweepTargets` in `tests/helpers/sweep-targets.ts`. `E2E_SWEEP_SCREENSHOTS=<folder>` writes one screenshot per width there.
 - To check a section's accessibility, call `findAccessibilityViolations(page, { include: '<selector>' })` from `tests/helpers/accessibility.ts` and assert its tree with `toMatchAriaSnapshot`. Text on a gradient or an image is measured on its background pixels: the whole box of the element, with the text hidden. An image or an icon of the text colour in that box gives a false failure; then measure a narrower element that holds only the text. A reference colour below the contrast target goes into `knownContrastExceptions` with its foreground and measured ratio; any other contrast failure fails the check.
 - `measureLayoutShift(page, path)` returns the layout shift from load to idle (Chromium); the target is 0. `setRootFontSize(page, '200%')` simulates a larger default font size.

@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test'
 
 import { gallerySection, openGallery } from '../../helpers/gallery'
-import { chromiumOnlyTag } from '../../helpers/tags'
+import { enginesWithoutStyledSelect, styledSelectTag } from '../../helpers/tags'
 
-test.describe('Select open list', { tag: [chromiumOnlyTag] }, () => {
+test.describe('Select open list', { tag: [styledSelectTag] }, () => {
   test('opens a styled list from the keyboard and chooses a row', async ({ page }) => {
     await openGallery(page)
     const select = gallerySection(page, 'Select').getByRole('combobox', {
@@ -32,7 +32,7 @@ test.describe('Select open list', { tag: [chromiumOnlyTag] }, () => {
 })
 
 test.describe('Select list per engine', () => {
-  test('Chromium styles the list; other engines keep the native dark list and keyboard', async ({
+  test('styles the list where the engine supports it and keeps the native keyboard', async ({
     page,
     browserName,
   }) => {
@@ -41,13 +41,15 @@ test.describe('Select list per engine', () => {
       name: 'Sort',
       exact: true,
     })
-    const style = await select.evaluate((element) => {
-      const computed = getComputedStyle(element)
-      return { appearance: computed.appearance, colorScheme: computed.colorScheme }
-    })
+    const support = await select.evaluate((element) => ({
+      styledList: CSS.supports('appearance', 'base-select'),
+      appearance: getComputedStyle(element).appearance,
+      colorScheme: getComputedStyle(element).colorScheme,
+    }))
 
-    expect(style.colorScheme).toBe('dark')
-    expect(style.appearance === 'base-select').toBe(browserName === 'chromium')
+    expect(support.styledList).toBe(!enginesWithoutStyledSelect.includes(browserName))
+    expect(support.appearance === 'base-select').toBe(support.styledList)
+    expect(support.colorScheme).toBe('dark')
     await select.focus()
     await select.selectOption('A to Z')
     await expect(select).toHaveValue('A to Z')

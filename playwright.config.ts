@@ -1,6 +1,11 @@
 import { defineConfig, devices, type Project } from '@playwright/test'
 
-import { chromiumOnlyTag, ownViewportTag } from './tests/helpers/tags'
+import {
+  chromiumOnlyTag,
+  enginesWithoutStyledSelect,
+  ownViewportTag,
+  styledSelectTag,
+} from './tests/helpers/tags'
 
 const defaultTestPort = 3211
 const supportedEngines = ['chromium', 'firefox', 'webkit'] as const
@@ -75,6 +80,7 @@ function excludedTags(engine: Engine, setsOwnViewport: boolean): RegExp | undefi
   const tags = [
     ...(engine === 'chromium' ? [] : [chromiumOnlyTag]),
     ...(setsOwnViewport ? [] : [ownViewportTag]),
+    ...(enginesWithoutStyledSelect.includes(engine) ? [styledSelectTag] : []),
   ]
   return tags.length === 0 ? undefined : new RegExp(tags.join('|'))
 }
