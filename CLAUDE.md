@@ -15,7 +15,7 @@ Read [README](README.md), [plan](docs/master-plan.md), [decisions](docs/decision
 
 Keep routes thin. Let features own behavior, components, fixtures and tests. Put reusable UI in shared components only after two real callers. Prefer named functions, PascalCase component files, useX hooks and descriptive helpers. Use framework-required default exports where appropriate. Validate untrusted data at boundaries. Keep server code and private configuration out of the browser bundle.
 
-Prefer Server Components for the frame and static content. Hydrate only the controls that need it. Start with semantic HTML, native buttons, links, labels and form elements. Use colocated SCSS Modules, shared tokens and a small global reset. Preserve keyboard, focus, touch and reduced-motion behavior.
+Prefer Server Components for the frame and static content. Hydrate only the controls that need it. Start with semantic HTML, native buttons, links, labels and form elements. Each part uses the correct HTML element, and the page must work with a screen reader. Use colocated SCSS Modules, shared tokens and a small global reset. Preserve keyboard, focus, touch and reduced-motion behavior.
 
 ## Coordination and Git
 
