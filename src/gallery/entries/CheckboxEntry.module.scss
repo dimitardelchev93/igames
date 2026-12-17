@@ -1,0 +1,16 @@
+@use 'sass/typography';
+
+/* The sidebar list is 245 px wide in the reference. */
+.list {
+  display: grid;
+  inline-size: min(100%, 245px);
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  @include typography.type-style(label-caps);
+
+  margin-block-end: var(--space-sm);
+}

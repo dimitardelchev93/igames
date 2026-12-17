@@ -1,0 +1,34 @@
+import type { ReactNode } from 'react'
+
+import { scrollerAttribute } from '@/config/scrollers'
+
+import { galleryFrameWidths } from './galleryContent'
+import styles from './WidthFrames.module.scss'
+
+/**
+ * Shows the same content in containers of each gallery width. A frame wider
+ * than the window sits in a declared scroller, so it scrolls sideways on its
+ * own and the page does not. Each frame holds controls, so Tab reaches and
+ * scrolls the content of a scroller.
+ */
+export function WidthFrames({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <ul className={styles.frames}>
+      {galleryFrameWidths.map((width) => (
+        <li key={width} className={styles.item}>
+          <p className={styles.caption}>{width} px container</p>
+          <div
+            {...{ [scrollerAttribute]: '' }}
+            className={styles.scroller}
+            role="region"
+            aria-label={`${label} in a ${width} px container`}
+          >
+            <div className={styles.frame} style={{ inlineSize: width }} data-frame-width={width}>
+              {children}
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}

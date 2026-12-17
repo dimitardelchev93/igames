@@ -1,0 +1,42 @@
+.group {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.groupTitle {
+  font-family: var(--font-family-interface);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-lg) var(--space-2xl);
+  padding: 0;
+  list-style: none;
+}
+
+.specimen {
+  display: grid;
+  gap: var(--space-sm);
+  align-content: start;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.wide {
+  flex-basis: 100%;
+}
+
+.state {
+  font-size: var(--font-size-label);
+  color: var(--color-text-tertiary);
+}
+
+.sample {
+  display: flex;
+  align-items: center;
+  max-inline-size: 100%;
+  min-block-size: var(--size-action);
+}

@@ -1,0 +1,15 @@
+/**
+ * Hides text from sight and keeps it in the accessibility tree, for example
+ * the name of an icon-only button. The text still follows the reading order.
+ */
+@mixin visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+  border: 0;
+}

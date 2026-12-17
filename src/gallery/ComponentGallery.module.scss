@@ -1,0 +1,54 @@
+@use 'sass/layout';
+
+/**
+ * A solid background in the lighter page colour, so the automated contrast
+ * rules can judge every text, against the colour that gives the lowest ratio.
+ */
+.gallery {
+  @include layout.page-grid;
+
+  row-gap: var(--layout-section-gap);
+  min-block-size: 100dvh;
+  padding-block: var(--space-3xl) var(--space-6xl);
+  background-color: var(--surface-page-top);
+
+  &:focus {
+    outline: none;
+  }
+}
+
+/**
+ * Each child of the gallery is a column section, as on the Games page.
+ */
+:where(.gallery > *) {
+  @include layout.column-section;
+}
+
+.intro {
+  display: grid;
+  gap: var(--space-md);
+  color: var(--color-text-secondary);
+}
+
+.heading {
+  font-family: var(--font-family-display-heavy);
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-black);
+  letter-spacing: var(--letter-spacing-display);
+  overflow-wrap: anywhere;
+  color: var(--color-text-primary);
+}
+
+.contents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-xl);
+  padding: 0;
+  list-style: none;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--size-target-min);
+  }
+}

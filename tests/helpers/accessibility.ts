@@ -9,11 +9,13 @@ import type { Page } from '@playwright/test'
 export type ContrastException = Readonly<{ name: string; foreground: string; ratio: number }>
 
 /**
- * The known contrast cases. Empty while the page has no such text; a section
- * task adds its case when it builds the text. A contrast violation outside
- * this list fails the check.
+ * The known contrast cases. A section task adds its case when it builds the
+ * text. A contrast violation outside this list fails the check.
  */
-export const knownContrastExceptions: readonly ContrastException[] = []
+export const knownContrastExceptions: readonly ContrastException[] = [
+  { name: 'footer licence text, white at 38% on the footer', foreground: '#776d81', ratio: 3.52 },
+  { name: 'providers eyebrow, brand violet on the panel', foreground: '#8a2be2', ratio: 3.08 },
+]
 
 const contrastRatioTolerance = 0.15
 
@@ -52,7 +54,7 @@ const hiddenTextAttribute = 'data-contrast-measurement'
  * pixel. A colour with alpha is blended with each pixel first.
  */
 async function measureContrastOnPixels(page: Page, selector: string): Promise<ContrastMeasurement> {
-  const element = page.locator(selector).first()
+  const element = page.locator(selector).filter({ visible: true }).first()
   const foreground = await element.evaluate((target, attribute) => {
     const color = getComputedStyle(target).color
     target.setAttribute(attribute, '')
@@ -121,7 +123,9 @@ type ContrastNeedsReview = Readonly<{ selector: string; expectedRatio: number }>
  * Runs the automated accessibility rules on the page, or on the part that
  * `include` selects, and returns one line for each failing element. Text that
  * axe cannot judge, because its background is a gradient or an image, is
- * measured on pixels. Contrast failures in the exception list are left out.
+ * measured on pixels; text that is not visible, such as an option of a
+ * closed select, is not measured. Contrast failures in the exception list
+ * are left out.
  */
 export async function findAccessibilityViolations(
   page: Page,
@@ -161,6 +165,9 @@ export async function findAccessibilityViolations(
       }),
     )
   for (const { selector, expectedRatio } of contrastToMeasure) {
+    if ((await page.locator(selector).filter({ visible: true }).count()) === 0) {
+      continue
+    }
     const measured = await measureContrastOnPixels(page, selector)
     const isKnown = isKnownContrastCase(
       { fgColor: measured.foreground, contrastRatio: measured.ratio },

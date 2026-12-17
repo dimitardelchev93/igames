@@ -1,0 +1,105 @@
+@use 'sass/accessibility';
+
+/**
+ * The target is the whole box. Each variant is at least the minimum target
+ * size; a drawing smaller than the target stays centred in it.
+ */
+.button {
+  position: relative;
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: var(--size-action);
+  block-size: var(--size-action);
+  min-inline-size: var(--size-target-min);
+  min-block-size: var(--size-target-min);
+  padding: 0;
+  color: var(--color-text-primary);
+  background: transparent;
+  border: var(--stroke-standard) solid transparent;
+  transition: background-color var(--motion-duration-fast) var(--motion-easing-standard);
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: var(--opacity-action-disabled);
+  }
+}
+
+.quiet {
+  border-color: var(--color-action-quiet-border);
+  border-radius: var(--radius-sm);
+
+  &:not(:disabled) {
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--color-action-quiet-hover);
+      }
+    }
+
+    &:active {
+      background-color: var(--color-action-quiet-active);
+    }
+  }
+}
+
+/* The reference centres the chevron 1 px right of the middle. */
+.rail {
+  inline-size: var(--size-rail-control);
+  block-size: var(--size-rail-control);
+  padding-inline-start: var(--radius-xs);
+  background-color: var(--color-action-primary);
+  border-color: var(--color-action-primary);
+  border-radius: var(--radius-xs);
+
+  &:not(:disabled) {
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--color-action-primary-hover);
+        border-color: var(--color-action-primary-hover);
+      }
+    }
+
+    &:active {
+      background-color: var(--color-action-primary-active);
+      border-color: var(--color-action-primary-active);
+    }
+  }
+}
+
+.plain {
+  border-radius: var(--radius-sm);
+
+  &:not(:disabled) {
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--color-action-quiet-hover);
+      }
+    }
+
+    &:active {
+      background-color: var(--color-action-quiet-active);
+    }
+  }
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.label {
+  @include accessibility.visually-hidden;
+}
+
+/**
+ * The count badge sits 26 px from the left edge and 6 px above the top edge
+ * of the 40 px box. A Figma stroke takes no space, so the offsets count from
+ * the outer edge.
+ */
+.badge {
+  position: absolute;
+  inset-block-start: calc(-6px - var(--stroke-standard));
+  inset-inline-start: calc(26px - var(--stroke-standard));
+  pointer-events: none;
+}

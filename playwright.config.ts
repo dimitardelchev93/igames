@@ -1,6 +1,11 @@
 import { defineConfig, devices, type Project } from '@playwright/test'
 
-import { chromiumOnlyTag, ownViewportTag } from './tests/helpers/tags'
+import {
+  chromiumOnlyTag,
+  enginesWithoutStyledSelect,
+  ownViewportTag,
+  styledSelectTag,
+} from './tests/helpers/tags'
 
 const defaultTestPort = 3211
 const supportedEngines = ['chromium', 'firefox', 'webkit'] as const
@@ -9,15 +14,16 @@ type Engine = (typeof supportedEngines)[number]
 
 /**
  * Parallel worktrees run their browser tests at the same time, so each run can
- * pick its own production-server port through E2E_PORT.
+ * pick its own production-server port through E2E_PORT. The gallery server
+ * takes the next port.
  */
 function readTestPort(rawPort: string | undefined): number {
   if (rawPort === undefined || rawPort === '') {
     return defaultTestPort
   }
   const port = Number(rawPort)
-  if (!Number.isInteger(port) || port < 1024 || port > 65535) {
-    throw new Error(`E2E_PORT must be an integer from 1024 to 65535, got "${rawPort}"`)
+  if (!Number.isInteger(port) || port < 1024 || port > 65534) {
+    throw new Error(`E2E_PORT must be an integer from 1024 to 65534, got "${rawPort}"`)
   }
   return port
 }
@@ -44,6 +50,16 @@ function readEngines(rawEngines: string | undefined): readonly Engine[] {
   return engines
 }
 
+const testPort = readTestPort(process.env.E2E_PORT)
+const baseURL = `http://127.0.0.1:${testPort}`
+
+/**
+ * The component gallery is a separate build in `.next-gallery`, served on
+ * the next port, so the page tests keep running on the production build.
+ */
+const galleryPort = testPort + 1
+const galleryBaseURL = `http://127.0.0.1:${galleryPort}`
+
 const desktopDevices: Record<Engine, Project['use']> = {
   chromium: devices['Desktop Chrome'],
   firefox: devices['Desktop Firefox'],
@@ -64,14 +80,22 @@ function excludedTags(engine: Engine, setsOwnViewport: boolean): RegExp | undefi
   const tags = [
     ...(engine === 'chromium' ? [] : [chromiumOnlyTag]),
     ...(setsOwnViewport ? [] : [ownViewportTag]),
+    ...(enginesWithoutStyledSelect.includes(engine) ? [styledSelectTag] : []),
   ]
   return tags.length === 0 ? undefined : new RegExp(tags.join('|'))
 }
+
+/**
+ * The gallery tests live in their own folder and run once per engine against
+ * the gallery server. The page projects leave that folder out.
+ */
+const galleryTestFiles = '**/gallery/**'
 
 function projectsFor(engine: Engine): Project[] {
   return [
     {
       name: `${engine}-desktop`,
+      testIgnore: galleryTestFiles,
       grepInvert: excludedTags(engine, true),
       use: {
         ...desktopDevices[engine],
@@ -80,6 +104,7 @@ function projectsFor(engine: Engine): Project[] {
     },
     {
       name: `${engine}-phone`,
+      testIgnore: galleryTestFiles,
       grepInvert: excludedTags(engine, false),
       use: {
         ...desktopDevices[engine],
@@ -87,11 +112,18 @@ function projectsFor(engine: Engine): Project[] {
         viewport: { width: 402, height: 874 },
       },
     },
+    {
+      name: `${engine}-gallery`,
+      testMatch: galleryTestFiles,
+      grepInvert: excludedTags(engine, true),
+      use: {
+        ...desktopDevices[engine],
+        viewport: { width: 1600, height: 900 },
+        baseURL: galleryBaseURL,
+      },
+    },
   ]
 }
-
-const testPort = readTestPort(process.env.E2E_PORT)
-const baseURL = `http://127.0.0.1:${testPort}`
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -105,10 +137,22 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: readEngines(process.env.E2E_ENGINES).flatMap(projectsFor),
-  webServer: {
-    command: `yarn build && yarn start --port ${testPort}`,
-    url: `${baseURL}/api/health`,
-    reuseExistingServer: false,
-    timeout: 240_000,
-  },
+  /**
+   * Playwright starts the servers one after the other, so the two builds
+   * never run at the same time.
+   */
+  webServer: [
+    {
+      command: `yarn build && yarn start --port ${testPort}`,
+      url: `${baseURL}/api/health`,
+      reuseExistingServer: false,
+      timeout: 240_000,
+    },
+    {
+      command: `IGAMES_GALLERY=1 yarn build && IGAMES_GALLERY=1 yarn start --port ${galleryPort}`,
+      url: `${galleryBaseURL}/api/health`,
+      reuseExistingServer: false,
+      timeout: 240_000,
+    },
+  ],
 })

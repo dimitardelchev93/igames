@@ -67,8 +67,11 @@ export async function findLayoutFaults(page: Page, rootSelector: string): Promis
         if (!isScroller && element.closest(`[${scrollerAttribute}]`)) {
           continue
         }
+        const rect = element.getBoundingClientRect()
+        const isVisuallyHiddenText = rect.width <= 1 && rect.height <= 1
         if (
           !isScroller &&
+          !isVisuallyHiddenText &&
           clips(style.overflowX) &&
           element.scrollWidth > element.clientWidth + 1
         ) {
@@ -76,8 +79,6 @@ export async function findLayoutFaults(page: Page, rootSelector: string): Promis
             `${describeElement(element)} hides ${element.scrollWidth - element.clientWidth} px of its content with overflow-x: ${style.overflowX}`,
           )
         }
-        const rect = element.getBoundingClientRect()
-        const isVisuallyHiddenText = rect.width <= 1 && rect.height <= 1
         if (!isVisuallyHiddenText && (rect.left < -0.5 || rect.right > windowWidth + 0.5)) {
           faults.push(
             `${describeElement(element)} spans x ${Math.round(rect.left)} to ${Math.round(rect.right)} in a ${windowWidth} px window`,

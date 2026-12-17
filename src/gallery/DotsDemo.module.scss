@@ -1,0 +1,10 @@
+.demo {
+  display: grid;
+  gap: var(--space-xs);
+  justify-items: start;
+}
+
+.status {
+  font-size: var(--font-size-label);
+  color: var(--color-text-secondary);
+}

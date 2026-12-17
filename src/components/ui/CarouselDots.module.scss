@@ -1,0 +1,58 @@
+@use 'sass/accessibility';
+
+/**
+ * Dots of 12 px on a 24 px pitch, as in the reference. Each button is a
+ * 24 × 24 px target around its dot, so the group is 96 × 24 px around the
+ * 84 × 12 px drawing and keeps the same centre.
+ */
+.group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.subtle {
+  --carousel-dot-ring: var(--color-indicator-subtle);
+}
+
+.muted {
+  --carousel-dot-ring: var(--color-indicator-muted);
+}
+
+.dot {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: var(--size-indicator-pitch);
+  block-size: var(--size-indicator-pitch);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-pill);
+
+  &::before {
+    inline-size: var(--size-indicator);
+    block-size: var(--size-indicator);
+    content: '';
+    border: var(--stroke-indicator) solid var(--carousel-dot-ring);
+    border-radius: var(--radius-indicator);
+    transition:
+      background-color var(--motion-duration-fast) var(--motion-easing-standard),
+      border-color var(--motion-duration-fast) var(--motion-easing-standard);
+  }
+
+  @media (hover: hover) {
+    &:hover::before {
+      border-color: var(--color-indicator-current);
+    }
+  }
+
+  &[aria-current='true']::before {
+    background-color: var(--color-indicator-current);
+    border-color: var(--color-indicator-current);
+  }
+}
+
+.label {
+  @include accessibility.visually-hidden;
+}

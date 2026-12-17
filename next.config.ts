@@ -8,8 +8,19 @@ import type { NextConfig } from 'next'
  */
 const projectRoot = import.meta.dirname
 
+/**
+ * The local component gallery is a route only when IGAMES_GALLERY=1: its page
+ * file ends in `.gallery.tsx`, which is a page extension only then. That build
+ * writes to its own folder, so `.next` and the release package never hold it.
+ */
+const galleryBuildConfig: NextConfig =
+  process.env.IGAMES_GALLERY === '1'
+    ? { pageExtensions: ['gallery.tsx', 'tsx', 'ts', 'jsx', 'js'], distDir: '.next-gallery' }
+    : {}
+
 const nextConfig: NextConfig = {
   ...(process.env.IGAMES_STANDALONE === '1' ? { output: 'standalone' as const } : {}),
+  ...galleryBuildConfig,
   reactStrictMode: true,
   poweredByHeader: false,
   typedRoutes: true,
