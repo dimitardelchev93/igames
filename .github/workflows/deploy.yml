@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: write
 
 concurrency:
   group: igames-production
@@ -24,6 +25,29 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Cancel this run when a newer main revision replaces it before deployment
+        if: vars.DEPLOY_ENABLED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          nohup bash -c '
+            deployment_started="$RUNNER_TEMP/deployment-started"
+            newer_reads=0
+            while [ ! -e "$deployment_started" ]; do
+              head="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha 2>/dev/null || true)"
+              if [[ "$head" =~ ^[0-9a-f]{40}$ ]] && [ "$head" != "$GITHUB_SHA" ]; then
+                newer_reads=$((newer_reads + 1))
+              else
+                newer_reads=0
+              fi
+              if [ "$newer_reads" -ge 2 ] && [ ! -e "$deployment_started" ]; then
+                echo "main moved to $head, so this run of $GITHUB_SHA is cancelled before its deployment"
+                gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
+                exit 0
+              fi
+              sleep 15
+            done
+          ' >"$RUNNER_TEMP/replaced-run-watch.log" 2>&1 &
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22.23.2'
@@ -59,7 +83,9 @@ jobs:
         if: vars.DEPLOY_ENABLED == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+        run: |
+          touch "$RUNNER_TEMP/deployment-started"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
       - name: Deploy verified standalone package
         if: vars.DEPLOY_ENABLED == 'true'
         env:
