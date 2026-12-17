@@ -7,47 +7,21 @@ on:
 
 permissions:
   contents: read
-  actions: write
-
-concurrency:
-  group: igames-production
-  cancel-in-progress: false
 
 jobs:
-  release:
+  verify:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    concurrency:
+      group: igames-release-verify
+      cancel-in-progress: true
     env:
       NEXT_TELEMETRY_DISABLED: '1'
-      SITE: https://igames.livingthreadstudios.com
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Cancel this run when a newer main revision replaces it before deployment
-        if: vars.DEPLOY_ENABLED == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          nohup bash -c '
-            deployment_started="$RUNNER_TEMP/deployment-started"
-            newer_reads=0
-            while [ ! -e "$deployment_started" ]; do
-              head="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha 2>/dev/null || true)"
-              if [[ "$head" =~ ^[0-9a-f]{40}$ ]] && [ "$head" != "$GITHUB_SHA" ]; then
-                newer_reads=$((newer_reads + 1))
-              else
-                newer_reads=0
-              fi
-              if [ "$newer_reads" -ge 2 ] && [ ! -e "$deployment_started" ]; then
-                echo "main moved to $head, so this run of $GITHUB_SHA is cancelled before its deployment"
-                gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
-                exit 0
-              fi
-              sleep 15
-            done
-          ' >"$RUNNER_TEMP/replaced-run-watch.log" 2>&1 &
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22.23.2'
@@ -79,15 +53,39 @@ jobs:
             -p 127.0.0.1:3214:3000 "igames:$GITHUB_SHA"
           trap 'docker rm -f smoke >/dev/null' EXIT
           bash infra/verify-site.sh http://127.0.0.1:3214
+      - name: Keep the verified package for the deployment job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: igames-release
+          path: ${{ runner.temp }}/igames/release.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  deploy:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: igames-production
+      cancel-in-progress: false
+    env:
+      SITE: https://igames.livingthreadstudios.com
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch the verified package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: igames-release
+          path: ${{ runner.temp }}/igames
       - name: Confirm this is still the current main revision
-        if: vars.DEPLOY_ENABLED == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          touch "$RUNNER_TEMP/deployment-started"
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
       - name: Deploy verified standalone package
-        if: vars.DEPLOY_ENABLED == 'true'
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
@@ -108,7 +106,6 @@ jobs:
               -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/hosts" \
               -o ServerAliveInterval=20 -o ConnectTimeout=15 "$VPS_USER@$VPS_HOST" deploy
       - name: Verify the exact public HTTPS revision
-        if: vars.DEPLOY_ENABLED == 'true'
         run: |
           bash infra/verify-site.sh "$SITE" "$GITHUB_SHA"
           test "$(curl -sS --max-time 10 -o /dev/null -w '%{redirect_url}' http://igames.livingthreadstudios.com/)" = "$SITE/"
