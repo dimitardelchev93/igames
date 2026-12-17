@@ -1,8 +1,10 @@
+@use 'gallery/gallery';
+
 /* The sort box is 240 px wide in the reference. */
 .box {
-  inline-size: min(100%, 240px);
+  inline-size: min(100%, gallery.$sort-field-width);
 }
 
 .wide {
-  inline-size: min(100%, 320px);
+  inline-size: min(100%, gallery.$menu-width);
 }

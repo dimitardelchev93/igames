@@ -1,3 +1,5 @@
+@use 'gallery/gallery';
+
 .row {
   display: flex;
   flex-wrap: wrap;
@@ -7,7 +9,7 @@
 }
 
 .menu {
-  inline-size: min(100%, 320px);
+  inline-size: min(100%, gallery.$menu-width);
 }
 
 .column {

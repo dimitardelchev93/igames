@@ -8,7 +8,7 @@
   @include typography.type-style(navigation);
 
   display: inline-flex;
-  gap: 6px;
+  gap: var(--space-navigation-dot-gap);
   align-items: center;
   min-block-size: var(--size-target-min);
   color: var(--color-text-navigation);

@@ -5,6 +5,7 @@ import { carouselDotsGalleryEntry } from './entries/CarouselDotsEntry'
 import { checkboxGalleryEntry } from './entries/CheckboxEntry'
 import { chipGalleryEntry } from './entries/ChipEntry'
 import { dialogGalleryEntry } from './entries/DialogEntry'
+import { dividerGalleryEntry } from './entries/DividerEntry'
 import { footerFoundationsGalleryEntry } from './entries/FooterFoundationsEntry'
 import { iconButtonGalleryEntry } from './entries/IconButtonEntry'
 import { navLinkGalleryEntry } from './entries/NavLinkEntry'
@@ -32,5 +33,6 @@ export const galleryEntries: readonly GalleryEntry[] = [
   textFieldGalleryEntry,
   noticeGalleryEntry,
   dialogGalleryEntry,
+  dividerGalleryEntry,
   footerFoundationsGalleryEntry,
 ]

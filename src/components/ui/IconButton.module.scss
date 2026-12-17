@@ -99,7 +99,7 @@
  */
 .badge {
   position: absolute;
-  inset-block-start: calc(-6px - var(--stroke-standard));
-  inset-inline-start: calc(26px - var(--stroke-standard));
+  inset-block-start: calc(var(--space-badge-inset-block) - var(--stroke-standard));
+  inset-inline-start: calc(var(--space-badge-inset-inline) - var(--stroke-standard));
   pointer-events: none;
 }

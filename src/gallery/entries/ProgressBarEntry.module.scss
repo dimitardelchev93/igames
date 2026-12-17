@@ -1,8 +1,10 @@
+@use 'gallery/gallery';
+
 .desktop {
   inline-size: 100%;
-  max-inline-size: 1083px;
+  max-inline-size: gallery.$progress-track-desktop;
 }
 
 .phone {
-  inline-size: 173px;
+  inline-size: gallery.$progress-track-phone;
 }

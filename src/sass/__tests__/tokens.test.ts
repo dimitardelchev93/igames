@@ -1,16 +1,9 @@
 /** @jest-environment node */
-import { compileSass } from './compileSass'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 
-function readRootTokens(): Map<string, string> {
-  const css = compileSass(`@use 'tokens';`)
-  const rootRule = /:root \{([^}]*)\}/.exec(css)?.[1] ?? ''
-  return new Map(
-    [...rootRule.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(([, name = '', value = '']) => [
-      name,
-      value.trim(),
-    ]),
-  )
-}
+import { knownNonTextContrastCases } from '../../../tests/helpers/non-text-contrast'
+import { readMediaTokens, readRootTokens, resolvePixels, substituteTokens } from './readTokens'
 
 type Rgb = readonly [number, number, number]
 
@@ -98,6 +91,58 @@ describe('design tokens', () => {
     ].map((name) => Number.parseFloat(tokens.get(name) ?? '0'))
 
     expect(targetSizes.every((size) => size >= 24)).toBe(true)
+  })
+
+  it('gives the reward box Cousine with the full header and Inter in the compact header', () => {
+    const compactHeader = [...readMediaTokens()].find(([condition]) =>
+      condition.includes('width <'),
+    )
+
+    expect(tokens.get('--font-family-reward')).toBe('var(--font-cousine), monospace')
+    expect(compactHeader?.[1].get('--font-family-reward')).toBe('var(--font-family-interface)')
+  })
+
+  it('scales the promotion line, radius and heading gap by 21 / 17', () => {
+    expect(resolvePixels('var(--stroke-promotion)', tokens)).toBeCloseTo(1.235, 3)
+    expect(resolvePixels('var(--radius-promotion)', tokens)).toBeCloseTo(14.824, 3)
+    expect(resolvePixels('var(--space-promotion-heading-gap)', tokens)).toBeCloseTo(6.176, 2)
+  })
+
+  it.each(knownNonTextContrastCases)('measures the $name at $ratio:1', (knownCase) => {
+    const colour = (token: string, surface?: Rgb) => {
+      let value = substituteTokens(`var(${token})`, tokens)
+      while (value.startsWith('(') && value.endsWith(')')) {
+        value = value.slice(1, -1)
+      }
+      return resolveColour(value, surface)
+    }
+    const palette = readFileSync(path.resolve(__dirname, '../_colors.scss'), 'utf8')
+    const categoryStrip = resolveColour(
+      /^\s*measured-strip:\s*(#[\da-f]{6}),/im.exec(palette)?.[1] ?? '',
+    )
+    const surfaces: Record<string, readonly [Rgb, Rgb]> = {
+      chip: [colour('--color-chip-border'), categoryStrip],
+      field: [colour('--color-field-border', colour('--surface-field')), colour('--surface-field')],
+      progress: [
+        colour('--color-progress-fill-end'),
+        colour('--color-progress-track', colour('--surface-header')),
+      ],
+      tick: [
+        colour('--color-brand-violet'),
+        colour('--surface-language-option-current', colour('--surface-footer')),
+      ],
+    }
+    const [foreground, background] = surfaces[knownCase.name.split(' ')[0] ?? ''] ?? []
+    const hex = (rgb: Rgb | undefined) =>
+      `#${(rgb ?? []).map((channel) => Math.round(channel).toString(16).padStart(2, '0')).join('')}`
+
+    expect(hex(foreground)).toBe(knownCase.foreground)
+    expect(hex(background)).toBe(knownCase.background)
+    expect(contrastRatio(foreground ?? [0, 0, 0], background ?? [0, 0, 0])).toBeCloseTo(
+      knownCase.ratio,
+      1,
+    )
+    expect(knownCase.ratio).toBeLessThan(3)
   })
 
   it('names no colour or surface token after a raw colour value', () => {

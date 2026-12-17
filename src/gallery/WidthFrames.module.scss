@@ -1,3 +1,5 @@
+@use 'gallery/gallery';
+
 .frames {
   display: grid;
   gap: var(--space-lg);
@@ -12,7 +14,8 @@
 }
 
 .caption {
-  font-size: var(--font-size-label);
+  @include gallery.type-style(caption);
+
   color: var(--color-text-tertiary);
 }
 
