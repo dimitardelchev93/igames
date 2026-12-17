@@ -1,0 +1,118 @@
+@use 'sass/typography';
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xl);
+  inline-size: 100%;
+  padding: var(--space-2xl);
+  background-color: var(--surface-footer);
+}
+
+.intro {
+  @include typography.type-style(footer-intro);
+
+  max-inline-size: 360px;
+  color: var(--color-footer-intro);
+}
+
+.heading {
+  @include typography.type-style(footer-heading);
+
+  display: flex;
+  gap: 6.4px;
+  align-items: center;
+  margin-block-end: var(--space-md);
+  color: var(--color-footer-heading);
+}
+
+.links {
+  @include typography.type-style(footer-link);
+
+  display: grid;
+  gap: 11.2px;
+  padding: 0;
+  color: var(--color-footer-link);
+  list-style: none;
+}
+
+.column {
+  display: grid;
+  gap: var(--space-sm);
+  inline-size: min(100%, 247px);
+}
+
+/* The reference rows are 40 px high, radius 8, with 13 px of padding. */
+.option {
+  @include typography.type-style(footer-option);
+
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+  min-block-size: 40px;
+  padding-inline: calc(13px - var(--stroke-standard));
+  color: var(--color-footer-option);
+  background-color: var(--surface-language-option);
+  border: var(--stroke-standard) solid var(--color-language-option-border);
+  border-radius: var(--radius-md);
+}
+
+.current {
+  color: var(--color-footer-option-current);
+  background-color: var(--surface-language-option-current);
+  border-color: var(--color-language-option-current-border);
+}
+
+.tick {
+  margin-inline-start: auto;
+}
+
+.mark {
+  @include typography.type-style(footer-mark);
+
+  justify-self: start;
+  padding: calc(6.6px - var(--stroke-standard)) calc(9.8px - var(--stroke-standard));
+  color: var(--color-footer-mark);
+  border: var(--stroke-standard) solid var(--color-footer-mark-border);
+  border-radius: 5.6px;
+}
+
+.legal {
+  @include typography.type-style(fine-print);
+
+  flex: 1 1 280px;
+  padding-block-start: var(--space-2xl);
+  line-height: 1.65;
+  color: var(--color-footer-legal);
+  border-block-start: var(--stroke-standard) solid var(--color-footer-divider);
+}
+
+.copyright {
+  color: var(--color-footer-copyright);
+  padding-block-start: var(--space-lg);
+  margin-block-start: var(--space-lg);
+  border-block-start: var(--stroke-standard) solid var(--color-footer-divider-subtle);
+}
+
+.providers {
+  display: flex;
+  gap: 13.6px;
+  align-items: center;
+  inline-size: 100%;
+  padding: var(--space-2xl);
+  background-color: var(--surface-panel);
+}
+
+.eyebrow {
+  @include typography.type-style(providers-eyebrow);
+
+  color: var(--color-providers-eyebrow);
+}
+
+.title {
+  @include typography.type-style(providers-title);
+
+  padding-block-start: 5.6px;
+  overflow-wrap: anywhere;
+  color: var(--color-providers-title);
+}

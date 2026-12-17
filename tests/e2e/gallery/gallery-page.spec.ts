@@ -1,0 +1,73 @@
+import { expect, test } from '@playwright/test'
+
+import { findAccessibilityViolations } from '../../helpers/accessibility'
+import { openGallery } from '../../helpers/gallery'
+import { findLayoutFaults, setWindowWidth } from '../../helpers/layout'
+import { setRootFontSize } from '../../helpers/text-size'
+
+const galleryCheckWidths = [280, 402, 768, 1280, 1600] as const
+
+test.describe('Component gallery', () => {
+  test('passes the automated rules', async ({ page }) => {
+    await openGallery(page)
+
+    expect(await findAccessibilityViolations(page)).toEqual([])
+  })
+
+  test('has one section for each primitive and four width frames for each part that uses them', async ({
+    page,
+  }) => {
+    await openGallery(page)
+
+    for (const title of [
+      'NavLink',
+      'Button',
+      'IconButton',
+      'Badge',
+      'Avatar',
+      'ProgressBar',
+      'CarouselDots',
+      'Chip',
+      'Checkbox',
+      'Select',
+      'TextField',
+      'Notice',
+      'Dialog',
+      'Footer and providers foundations',
+    ]) {
+      await expect(page.getByRole('heading', { level: 2, name: title, exact: true })).toBeVisible()
+    }
+    for (const title of ['Button', 'IconButton', 'ProgressBar', 'CarouselDots', 'Chip']) {
+      for (const width of [280, 402, 768, 1280]) {
+        await expect(
+          page.getByRole('region', { name: `${title} in a ${width} px container`, exact: true }),
+        ).toBeAttached()
+      }
+    }
+  })
+
+  test('has no layout fault at each check width', async ({ page }) => {
+    await openGallery(page)
+    const faults: string[] = []
+
+    for (const width of galleryCheckWidths) {
+      await setWindowWidth(page, width)
+      faults.push(...(await findLayoutFaults(page, 'body')).map((fault) => `${width}: ${fault}`))
+    }
+
+    expect(faults).toEqual([])
+  })
+
+  test('has no layout fault with the root font size at 200%', async ({ page }) => {
+    await openGallery(page)
+    await setRootFontSize(page, '200%')
+    const faults: string[] = []
+
+    for (const width of [402, 1600]) {
+      await setWindowWidth(page, width)
+      faults.push(...(await findLayoutFaults(page, 'body')).map((fault) => `${width}: ${fault}`))
+    }
+
+    expect(faults).toEqual([])
+  })
+})

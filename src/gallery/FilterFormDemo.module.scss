@@ -1,0 +1,45 @@
+@use 'sass/typography';
+
+.demo {
+  display: grid;
+  gap: var(--space-md);
+  inline-size: 100%;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-md);
+  align-items: center;
+}
+
+/* The sidebar of the reference is 245 px of content inside 13 px padding. */
+.sidebar {
+  inline-size: min(100%, 271px);
+  padding: 13px;
+  background-color: var(--surface-sidebar);
+  border-radius: var(--radius-xs);
+}
+
+.fields {
+  display: grid;
+  gap: var(--space-xl);
+}
+
+.options {
+  display: grid;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  @include typography.type-style(label-caps);
+
+  padding: 0;
+  margin-block-end: var(--space-sm);
+}
+
+.results {
+  color: var(--color-text-secondary);
+}

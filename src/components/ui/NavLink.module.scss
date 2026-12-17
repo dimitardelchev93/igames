@@ -1,0 +1,47 @@
+@use 'sass/typography';
+
+/**
+ * The dot is 7 px with a 6 px gap before the label. It is transparent on
+ * every link but the current one.
+ */
+.link {
+  @include typography.type-style(navigation);
+
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-block-size: var(--size-target-min);
+  color: var(--color-text-navigation);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: color var(--motion-duration-fast) var(--motion-easing-standard);
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--color-text-primary);
+    }
+  }
+}
+
+.dot {
+  flex-shrink: 0;
+  inline-size: var(--size-navigation-dot);
+  block-size: var(--size-navigation-dot);
+  background-color: transparent;
+  border-radius: var(--radius-pill);
+
+  .link[aria-current='page'] & {
+    background-color: var(--color-navigation-dot);
+  }
+}
+
+.label {
+  min-inline-size: 0;
+}
+
+.menu {
+  display: flex;
+  min-block-size: var(--size-menu-link);
+  padding-inline: var(--space-sm);
+  border-radius: var(--radius-sm);
+}

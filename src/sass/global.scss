@@ -19,6 +19,20 @@ a {
   text-underline-offset: 0.2em;
 }
 
+/**
+ * A modal dialog locks the page scroll with the attribute of
+ * `src/components/ui/scrollLock.ts`. Only the vertical overflow is hidden, so
+ * the horizontal overflow computes to auto and a layout fault stays visible.
+ * When a classic scrollbar takes space, the gutter keeps that space.
+ */
+html[data-scroll-locked] {
+  overflow-y: hidden;
+}
+
+html[data-scroll-locked='gutter'] {
+  scrollbar-gutter: stable;
+}
+
 :focus-visible {
   @include focus.focus-ring;
 }

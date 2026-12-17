@@ -1,0 +1,8 @@
+/* The sort box is 240 px wide in the reference. */
+.box {
+  inline-size: min(100%, 240px);
+}
+
+.wide {
+  inline-size: min(100%, 320px);
+}

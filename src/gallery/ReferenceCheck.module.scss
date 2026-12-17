@@ -1,0 +1,54 @@
+.check {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.title {
+  font-family: var(--font-family-body);
+  font-size: 1.5rem;
+  font-weight: var(--font-weight-black);
+}
+
+.summary {
+  color: var(--color-text-secondary);
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  padding: 0;
+  list-style: none;
+
+  > li {
+    display: grid;
+    place-items: center;
+    padding: var(--space-xl);
+  }
+}
+
+.headerRow {
+  background-color: var(--surface-header-row);
+}
+
+.articleCard {
+  background-color: var(--surface-card);
+}
+
+.gridPanel {
+  background-color: var(--surface-panel);
+}
+
+/**
+ * The page gradient behind the category strip, the promotion dots and the
+ * article dots. These colours are sampled pixels of the 1× reference, not
+ * tokens: the page paints them with its gradient.
+ */
+.categoryStrip,
+.promotionRail {
+  background-color: #231231;
+}
+
+.articleBand {
+  background-color: #1d0f28;
+}

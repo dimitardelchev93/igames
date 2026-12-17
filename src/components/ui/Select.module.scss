@@ -1,0 +1,153 @@
+@use 'sass/typography';
+
+/**
+ * The caps label sits 12 px above the box. The box is 42 px high, radius
+ * 5.333, with a 1 px border; the text starts 17 px from the outer edge and
+ * the 14 × 8 px chevron ends 17 px from it.
+ */
+.field {
+  display: grid;
+  gap: var(--space-md);
+  min-inline-size: 0;
+}
+
+.label {
+  @include typography.type-style(label-caps);
+
+  color: var(--color-text-primary);
+}
+
+.control {
+  position: relative;
+  display: grid;
+}
+
+/**
+ * `color-scheme: dark` makes the list that the browser draws dark where
+ * the list cannot be styled.
+ */
+.select {
+  @include typography.type-style(body);
+
+  inline-size: 100%;
+  min-block-size: var(--size-field);
+  padding-block: 0;
+  padding-inline: calc(17px - var(--stroke-standard)) calc(17px + 14px + var(--space-sm));
+  color: var(--color-field-text);
+  color-scheme: dark;
+  text-overflow: ellipsis;
+  appearance: none;
+  cursor: pointer;
+  background-color: var(--surface-field);
+  border: var(--stroke-standard) solid var(--color-field-border);
+  border-radius: var(--radius-field);
+  transition: border-color var(--motion-duration-fast) var(--motion-easing-standard);
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      border-color: var(--color-field-border-hover);
+    }
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: var(--opacity-action-disabled);
+  }
+
+  option {
+    color: var(--color-field-text);
+    background-color: var(--surface-picker);
+  }
+}
+
+.chevron {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 17px;
+  pointer-events: none;
+  translate: 0 -50%;
+  transition: rotate var(--motion-duration-fast) var(--motion-easing-standard);
+}
+
+/**
+ * Where the browser lets CSS style the open list (`appearance:
+ * base-select`), the list continues the box: the same surface, border and
+ * radius, 4 px below it, rows of at least 44 px with the text in line with
+ * the box text, a faint tint under the pointer, a violet tint and a tick on
+ * the chosen row, and the focus ring inside the row. The list stays the
+ * native one, so the keyboard, type-ahead and screen readers work as before.
+ * Other browsers keep their own list in the dark colour scheme.
+ */
+@supports (appearance: base-select) {
+  .select,
+  .select::picker(select) {
+    appearance: base-select;
+  }
+
+  .select {
+    display: flex;
+    align-items: center;
+
+    &::picker-icon {
+      display: none;
+    }
+
+    &:open {
+      border-color: var(--color-field-border-hover);
+    }
+
+    &::picker(select) {
+      max-block-size: min(20rem, 50dvh);
+      padding: var(--space-xs);
+      margin-block: var(--space-xs);
+      overflow-y: auto;
+      color: var(--color-field-text);
+      background-color: var(--surface-picker);
+      border: var(--stroke-standard) solid var(--color-field-border-hover);
+      border-radius: var(--radius-field);
+      box-shadow: var(--shadow-dialog);
+    }
+
+    option {
+      @include typography.type-style(body);
+
+      display: flex;
+      gap: var(--space-sm);
+      align-items: center;
+      min-block-size: 44px;
+      padding-inline: calc(17px - var(--stroke-standard) - var(--space-xs));
+      overflow-wrap: anywhere;
+      cursor: pointer;
+      background-color: transparent;
+      border-radius: var(--radius-xs);
+
+      &::checkmark {
+        order: 1;
+        margin-inline-start: auto;
+        color: var(--color-text-primary);
+      }
+
+      &:hover,
+      &:focus-visible {
+        background-color: var(--color-option-hover);
+      }
+
+      &:checked {
+        background-color: var(--color-option-selected);
+      }
+
+      &:focus-visible {
+        outline-offset: calc(-1 * var(--focus-ring-width));
+      }
+
+      &:disabled {
+        cursor: not-allowed;
+        opacity: var(--opacity-action-disabled);
+      }
+    }
+  }
+
+  .control:has(.select:open) .chevron {
+    rotate: 180deg;
+  }
+}

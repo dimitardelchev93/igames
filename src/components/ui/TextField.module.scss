@@ -1,0 +1,99 @@
+@use 'sass/typography';
+
+/**
+ * The label is the caps label of the sort select, 12 px above the box. The
+ * box is the select box: 42 px high, radius 5.333, a 1 px border and the
+ * text 17 px from the outer edge. An error turns the border to the error
+ * colour and adds a message with an icon below.
+ */
+.field {
+  display: grid;
+  gap: var(--space-sm);
+  min-inline-size: 0;
+}
+
+.label {
+  @include typography.type-style(label-caps);
+
+  color: var(--color-text-primary);
+}
+
+.control {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--size-field);
+  color: var(--color-field-text);
+  background-color: var(--surface-field);
+  border: var(--stroke-standard) solid var(--color-field-border);
+  border-radius: var(--radius-field);
+  transition: border-color var(--motion-duration-fast) var(--motion-easing-standard);
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--color-field-border-hover);
+    }
+  }
+
+  &:has(.input:focus-visible) {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset);
+  }
+}
+
+.invalid,
+.invalid:hover {
+  border-color: var(--color-field-error);
+}
+
+.input {
+  @include typography.type-style(body);
+
+  flex: 1 1 0;
+  inline-size: 0;
+  min-inline-size: 0;
+  min-block-size: calc(var(--size-field) - 2 * var(--stroke-standard));
+  padding-inline: calc(17px - var(--stroke-standard));
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: inherit;
+
+  &::placeholder {
+    color: var(--color-field-placeholder);
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: var(--opacity-action-disabled);
+  }
+}
+
+.toggle {
+  margin-inline-end: var(--space-xs);
+  block-size: calc(var(--size-field) - 2 * var(--stroke-standard) - 2 * var(--space-xs));
+}
+
+.hint {
+  @include typography.type-style(fine-print);
+
+  color: var(--color-text-secondary);
+}
+
+.error {
+  @include typography.type-style(fine-print);
+
+  display: flex;
+  gap: var(--space-xs);
+  align-items: flex-start;
+  color: var(--color-field-error);
+
+  svg {
+    flex-shrink: 0;
+    margin-block-start: 0.1em;
+  }
+}

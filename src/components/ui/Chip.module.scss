@@ -1,0 +1,60 @@
+@use 'sass/typography';
+
+/**
+ * Default chip: 1 px violet border, radius 2, content 17 px from the outer
+ * edge, warm Inter label. Selected chip: violet fill and border, content
+ * 16 px from the outer edge, Poppins label. The icon is 16 px with a 6.72 px
+ * gap. A Figma stroke takes no space, so the padding subtracts the border.
+ */
+.chip {
+  @include typography.type-style(chip);
+
+  display: inline-flex;
+  gap: 6.72px;
+  align-items: center;
+  min-block-size: var(--size-chip);
+  padding: 0 calc(17px - var(--stroke-standard));
+  color: var(--color-chip-label);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  background-color: transparent;
+  border: var(--stroke-standard) solid var(--color-chip-border);
+  border-radius: var(--radius-xs);
+  transition: background-color var(--motion-duration-fast) var(--motion-easing-standard);
+
+  @media (hover: hover) {
+    &:hover:not(.selected, :disabled) {
+      background-color: var(--color-action-quiet-hover);
+    }
+  }
+
+  &:active:not(.selected, :disabled) {
+    background-color: var(--color-action-quiet-active);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: var(--opacity-action-disabled);
+  }
+}
+
+.selected {
+  @include typography.type-style(chip-selected);
+
+  padding-inline: calc(16px - var(--stroke-standard));
+  color: var(--color-chip-selected-label);
+  background-color: var(--color-chip-selected);
+  border-color: var(--color-chip-selected);
+}
+
+.icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.label {
+  min-inline-size: 0;
+}

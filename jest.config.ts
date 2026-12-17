@@ -10,8 +10,13 @@ const config: Config = {
     '^@/(.*)$': '<rootDir>/src/$1',
   },
   testMatch: ['<rootDir>/src/**/__tests__/**/*.test.{ts,tsx}'],
-  testPathIgnorePatterns: ['<rootDir>/.claude/', '<rootDir>/.next/', '<rootDir>/tests/e2e/'],
-  modulePathIgnorePatterns: ['<rootDir>/.claude/'],
+  testPathIgnorePatterns: [
+    '<rootDir>/.claude/',
+    '<rootDir>/.next/',
+    '<rootDir>/.next-gallery/',
+    '<rootDir>/tests/e2e/',
+  ],
+  modulePathIgnorePatterns: ['<rootDir>/.claude/', '<rootDir>/.next-gallery/'],
   watchPathIgnorePatterns: ['<rootDir>/.claude/'],
   clearMocks: true,
 }

@@ -1,0 +1,52 @@
+/**
+ * The marker of the gallery markup. The release checks search the production
+ * output for it and expect no match.
+ */
+export const galleryMarker = 'igames-component-gallery'
+
+/**
+ * The container widths at which the gallery shows each component, in CSS px:
+ * the narrowest supported width, the phone reference, a tablet and the
+ * desktop column.
+ */
+export const galleryFrameWidths = [280, 402, 768, 1280] as const
+
+/**
+ * Long labels that must wrap without clipped text or overflow.
+ */
+export const longFinnishLabels = {
+  action: 'Lataa lisää pelejä tästä valikoimasta',
+  word: 'Talletusrajoitusasetuksiin',
+  iconName: 'Palkinnot, kaksi uutta lukematonta ilmoitusta',
+  dialogTitle: 'Vastuullisen pelaamisen asetukset ja talletusrajoitusten muuttaminen',
+  dialogText:
+    'Voit muuttaa talletusrajoituksia ja pelitauon asetuksia milloin tahansa. Muutos tulee voimaan heti, kun tallennat sen.',
+  close: 'Sulje ikkuna',
+} as const
+
+/**
+ * Neutral demo options for the filters dialog. The list is long, so the
+ * dialog body must scroll in a short window.
+ */
+export const demoFilterOptions = Array.from(
+  { length: 17 },
+  (_, index) => `Demo supplier ${index + 1}`,
+)
+
+/**
+ * The token that the demonstration changes. Every control reads it through
+ * the shared focus ring.
+ */
+export const focusRingColorToken = '--focus-ring-color'
+
+/**
+ * The focus ring colours of the token demonstration. Each has at least 3:1
+ * on every page surface.
+ */
+export const focusRingChoices = [
+  { id: 'brand-pink', label: 'Brand pink (default)', value: null },
+  { id: 'cyan', label: 'Cyan', value: '#00e5ff' },
+  { id: 'yellow', label: 'Yellow', value: '#ffd400' },
+] as const
+
+export type FocusRingChoiceId = (typeof focusRingChoices)[number]['id']
