@@ -15,7 +15,7 @@ export function GamesPageShell({ header, footer, children }: GamesPageShellProps
     <div className={styles.page}>
       <header>{header}</header>
       <main id={mainContentId} className={styles.main} tabIndex={-1}>
-        <div className={styles.contentColumn}>{children}</div>
+        {children}
       </main>
       <footer>{footer}</footer>
     </div>

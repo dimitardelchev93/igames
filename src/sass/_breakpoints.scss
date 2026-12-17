@@ -1,18 +1,113 @@
-/**
- * Layouts are mobile first: styles without a query target the 402 px phone
- * reference, and the mixins add the wider layouts up to the 1600 px desktop
- * reference.
- */
-$desktop-reference-width: 1600px;
+@use 'sass:map';
 
-@mixin from-width($min-width) {
-  @media (min-width: $min-width) {
+/**
+ * The real breakpoints of the page, in one list. A breakpoint is where content
+ * stops fitting, not a device width. `src/config/breakpoints.ts` holds the
+ * same list for the browser tests, and a unit test fails when the two differ.
+ *
+ * - `query: media` changes the structure of the page with the window width.
+ * - `query: container` changes a component with the width of its container,
+ *   named by `container`.
+ * - `provisional: true` marks a value that the task owning the component has
+ *   not confirmed yet.
+ */
+$content-container: content;
+
+$breakpoints: (
+  header-compact-actions: (
+    width: 600px,
+    query: media,
+    provisional: true,
+  ),
+  filters-drawer: (
+    width: 600px,
+    query: media,
+    provisional: true,
+  ),
+  header-full: (
+    width: 1100px,
+    query: media,
+    provisional: true,
+  ),
+  grid-4-columns: (
+    width: 560px,
+    query: container,
+    container: game-grid,
+    provisional: true,
+  ),
+  grid-5-columns: (
+    width: 900px,
+    query: container,
+    container: game-grid,
+    provisional: true,
+  ),
+  filters-sidebar: (
+    width: 980px,
+    query: container,
+    container: $content-container,
+    provisional: true,
+  ),
+);
+
+@function -breakpoint($name, $query) {
+  $breakpoint: map.get($breakpoints, $name);
+  @if not $breakpoint {
+    @error 'Unknown breakpoint "#{$name}". Known: #{map.keys($breakpoints)}.';
+  }
+  @if map.get($breakpoint, query) != $query {
+    @error 'Breakpoint "#{$name}" is a #{map.get($breakpoint, query)} query, not a #{$query} query.';
+  }
+  @return $breakpoint;
+}
+
+/**
+ * Styles for windows at least as wide as the breakpoint. Layouts are mobile
+ * first, so most rules use this mixin.
+ */
+@mixin media-up($name) {
+  $breakpoint: -breakpoint($name, media);
+  @media (width >= #{map.get($breakpoint, width)}) {
     @content;
   }
 }
 
-@mixin from-desktop-reference {
-  @include from-width($desktop-reference-width) {
+/**
+ * Styles for windows narrower than the breakpoint. `media-up` and
+ * `media-down` of one name never apply at the same width.
+ */
+@mixin media-down($name) {
+  $breakpoint: -breakpoint($name, media);
+  @media (width < #{map.get($breakpoint, width)}) {
     @content;
   }
+}
+
+/**
+ * Styles for a component whose named container is at least as wide as the
+ * breakpoint. The container comes from the breakpoint list.
+ */
+@mixin container-up($name) {
+  $breakpoint: -breakpoint($name, container);
+  @container #{map.get($breakpoint, container)} (width >= #{map.get($breakpoint, width)}) {
+    @content;
+  }
+}
+
+/**
+ * Styles for a component whose named container is narrower than the
+ * breakpoint. The container comes from the breakpoint list.
+ */
+@mixin container-down($name) {
+  $breakpoint: -breakpoint($name, container);
+  @container #{map.get($breakpoint, container)} (width < #{map.get($breakpoint, width)}) {
+    @content;
+  }
+}
+
+/**
+ * Makes an element a named query container for its inline size, so that
+ * components inside it can use `container-up` and `container-down`.
+ */
+@mixin query-container($name) {
+  container: #{$name} / inline-size;
 }

@@ -1,4 +1,5 @@
 @use 'sass/breakpoints';
+@use 'sass/layout';
 
 .page {
   display: grid;
@@ -11,16 +12,25 @@
     var(--surface-page-phone-bottom)
   );
 
-  @include breakpoints.from-desktop-reference {
+  @include breakpoints.media-up(header-full) {
     background: linear-gradient(to bottom, var(--surface-page-top), var(--surface-page-bottom));
   }
 }
 
-.main:focus {
-  outline: none;
+.main {
+  @include layout.page-grid;
+
+  row-gap: var(--layout-section-gap);
+
+  &:focus {
+    outline: none;
+  }
 }
 
-.contentColumn {
-  width: min(100% - 2 * var(--layout-gutter), var(--layout-content-max-width));
-  margin-inline: auto;
+/**
+ * Each child of main is a column section by default. The zero specificity of
+ * :where() lets a section module place itself with the other layout mixins.
+ */
+:where(.main > *) {
+  @include layout.column-section;
 }

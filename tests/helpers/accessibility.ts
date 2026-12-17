@@ -1,0 +1,176 @@
+import AxeBuilder from '@axe-core/playwright'
+import type { Page } from '@playwright/test'
+
+/**
+ * A text colour that the reference gives and that is below the contrast
+ * target. The owner decided that such text stays as drawn. Each case is named
+ * with its foreground colour and its measured contrast ratio.
+ */
+export type ContrastException = Readonly<{ name: string; foreground: string; ratio: number }>
+
+/**
+ * The known contrast cases. Empty while the page has no such text; a section
+ * task adds its case when it builds the text. A contrast violation outside
+ * this list fails the check.
+ */
+export const knownContrastExceptions: readonly ContrastException[] = []
+
+const contrastRatioTolerance = 0.15
+
+export const accessibilityRuleTags = [
+  'wcag2a',
+  'wcag2aa',
+  'wcag21a',
+  'wcag21aa',
+  'wcag22a',
+  'wcag22aa',
+  'best-practice',
+] as const
+
+type ContrastData = Readonly<{ fgColor?: string; contrastRatio?: number }>
+
+function isKnownContrastCase(
+  data: ContrastData | undefined,
+  exceptions: readonly ContrastException[],
+): boolean {
+  return exceptions.some(
+    (exception) =>
+      data?.fgColor?.toLowerCase() === exception.foreground.toLowerCase() &&
+      data.contrastRatio !== undefined &&
+      Math.abs(data.contrastRatio - exception.ratio) <= contrastRatioTolerance,
+  )
+}
+
+type ContrastMeasurement = Readonly<{ foreground: string; ratio: number }>
+
+const hiddenTextAttribute = 'data-contrast-measurement'
+
+/**
+ * Measures text contrast where axe cannot find the background, such as on a
+ * gradient or an image: it hides the text, takes a screenshot of the element
+ * and returns the lowest ratio of the text colour against any background
+ * pixel. A colour with alpha is blended with each pixel first.
+ */
+async function measureContrastOnPixels(page: Page, selector: string): Promise<ContrastMeasurement> {
+  const element = page.locator(selector).first()
+  const foreground = await element.evaluate((target, attribute) => {
+    const color = getComputedStyle(target).color
+    target.setAttribute(attribute, '')
+    const style = document.createElement('style')
+    style.id = attribute
+    style.textContent = `[${attribute}], [${attribute}] * { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; }`
+    document.head.append(style)
+    return color
+  }, hiddenTextAttribute)
+  const screenshot = await element.screenshot({ animations: 'disabled' })
+  await element.evaluate((target, attribute) => {
+    target.removeAttribute(attribute)
+    document.getElementById(attribute)?.remove()
+  }, hiddenTextAttribute)
+
+  return page.evaluate(
+    async ({ png, foreground }) => {
+      const [red = 0, green = 0, blue = 0, alpha = 1] = (foreground.match(/[\d.]+/g) ?? []).map(
+        Number,
+      )
+      const image = new Image()
+      image.src = `data:image/png;base64,${png}`
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.width
+      canvas.height = image.height
+      const context = canvas.getContext('2d')
+      if (!context) {
+        throw new Error('No 2D canvas context for the contrast measurement')
+      }
+      context.drawImage(image, 0, 0)
+      const pixels = context.getImageData(0, 0, image.width, image.height).data
+      const channel = (value: number) => {
+        const unit = value / 255
+        return unit <= 0.04045 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4
+      }
+      const luminance = (r: number, g: number, b: number) =>
+        0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+      let lowestRatio = Number.POSITIVE_INFINITY
+      for (let index = 0; index < pixels.length; index += 4) {
+        const backgroundRed = pixels[index] ?? 0
+        const backgroundGreen = pixels[index + 1] ?? 0
+        const backgroundBlue = pixels[index + 2] ?? 0
+        const text = luminance(
+          alpha * red + (1 - alpha) * backgroundRed,
+          alpha * green + (1 - alpha) * backgroundGreen,
+          alpha * blue + (1 - alpha) * backgroundBlue,
+        )
+        const background = luminance(backgroundRed, backgroundGreen, backgroundBlue)
+        const ratio = (Math.max(text, background) + 0.05) / (Math.min(text, background) + 0.05)
+        lowestRatio = Math.min(lowestRatio, ratio)
+      }
+      const hex = (value: number) => Math.round(value).toString(16).padStart(2, '0')
+      return {
+        foreground: `#${hex(red)}${hex(green)}${hex(blue)}${alpha < 1 ? hex(alpha * 255) : ''}`,
+        ratio: Math.round(lowestRatio * 100) / 100,
+      }
+    },
+    { png: screenshot.toString('base64'), foreground },
+  )
+}
+
+type ContrastNeedsReview = Readonly<{ selector: string; expectedRatio: number }>
+
+/**
+ * Runs the automated accessibility rules on the page, or on the part that
+ * `include` selects, and returns one line for each failing element. Text that
+ * axe cannot judge, because its background is a gradient or an image, is
+ * measured on pixels. Contrast failures in the exception list are left out.
+ */
+export async function findAccessibilityViolations(
+  page: Page,
+  {
+    include,
+    exceptions = knownContrastExceptions,
+  }: { include?: string; exceptions?: readonly ContrastException[] } = {},
+): Promise<string[]> {
+  const builder = new AxeBuilder({ page }).withTags([...accessibilityRuleTags])
+  const results = await (include ? builder.include(include) : builder).analyze()
+  const failures = results.violations.flatMap((violation) =>
+    violation.nodes
+      .filter(
+        (node) =>
+          violation.id !== 'color-contrast' ||
+          !isKnownContrastCase(node.any[0]?.data as ContrastData | undefined, exceptions),
+      )
+      .map((node) => {
+        const contrast = node.any[0]?.data as ContrastData | undefined
+        const measured =
+          violation.id === 'color-contrast' && contrast?.fgColor && contrast.contrastRatio
+            ? ` (foreground ${contrast.fgColor}, ratio ${contrast.contrastRatio})`
+            : ''
+        return `${violation.id} at ${node.target.join(' ')}: ${violation.help}${measured}`
+      }),
+  )
+
+  const contrastToMeasure: ContrastNeedsReview[] = results.incomplete
+    .filter((result) => result.id === 'color-contrast')
+    .flatMap((result) =>
+      result.nodes.map((node) => {
+        const data = node.any[0]?.data as { expectedContrastRatio?: string } | undefined
+        return {
+          selector: node.target.join(' '),
+          expectedRatio: Number.parseFloat(data?.expectedContrastRatio ?? '4.5'),
+        }
+      }),
+    )
+  for (const { selector, expectedRatio } of contrastToMeasure) {
+    const measured = await measureContrastOnPixels(page, selector)
+    const isKnown = isKnownContrastCase(
+      { fgColor: measured.foreground, contrastRatio: measured.ratio },
+      exceptions,
+    )
+    if (measured.ratio < expectedRatio && !isKnown) {
+      failures.push(
+        `color-contrast at ${selector}: text on a gradient or image is below ${expectedRatio}:1 on its background pixels (foreground ${measured.foreground}, ratio ${measured.ratio})`,
+      )
+    }
+  }
+  return failures
+}
