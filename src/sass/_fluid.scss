@@ -1,0 +1,77 @@
+@use 'sass:math';
+
+/**
+ * Fluid sizes. A fluid value passes exactly through its two reference values
+ * and stays constant outside them, so it is fixed below the phone reference
+ * and above the 1600 px desktop reference.
+ */
+$reference-phone-width: 402px;
+$reference-desktop-width: 1600px;
+
+/**
+ * The browser default root font size. It converts px design values to rem;
+ * the rendered size still follows the user's font size setting.
+ */
+$root-font-size: 16px;
+
+@function -round($value) {
+  @return math.div(math.round($value * 10000), 10000);
+}
+
+@function -to-rem($length) {
+  @return -round(math.div($length, $root-font-size)) * 1rem;
+}
+
+@function -slope($size-at-min, $size-at-max, $min-width, $max-width) {
+  @if $min-width >= $max-width {
+    @error 'The fluid range needs a minimum width below its maximum width, got #{$min-width} and #{$max-width}.';
+  }
+  @return math.div($size-at-max - $size-at-min, $max-width - $min-width);
+}
+
+@function -line-terms($size-at-min, $size-at-max, $min-width, $max-width) {
+  $slope: -slope($size-at-min, $size-at-max, $min-width, $max-width);
+  $intercept: $size-at-min - $slope * $min-width;
+  @return '#{-round($intercept)} + #{-round($slope * 100)}vw';
+}
+
+/**
+ * A length, such as a gutter or a gap, that changes with the window width
+ * between two widths and is constant outside them.
+ */
+@function fluid-length(
+  $size-at-min,
+  $size-at-max,
+  $min-width: $reference-phone-width,
+  $max-width: $reference-desktop-width
+) {
+  @return clamp(
+    #{math.min($size-at-min, $size-at-max)},
+    #{-line-terms($size-at-min, $size-at-max, $min-width, $max-width)},
+    #{math.max($size-at-min, $size-at-max)}
+  );
+}
+
+/**
+ * A font size that changes with the window width. Every part is in rem except
+ * the window term, so a larger default font size enlarges the text. The fixed
+ * part must be positive: then the physical size, fixed part times zoom plus
+ * slope times window width, grows at each browser zoom step.
+ */
+@function fluid-type(
+  $size-at-min,
+  $size-at-max,
+  $min-width: $reference-phone-width,
+  $max-width: $reference-desktop-width
+) {
+  $slope: -slope($size-at-min, $size-at-max, $min-width, $max-width);
+  $intercept: $size-at-min - $slope * $min-width;
+  @if $intercept <= 0 {
+    @error 'fluid-type(#{$size-at-min}, #{$size-at-max}) has a fixed part of #{-round($intercept)}, so browser zoom would not enlarge it. Use a smaller change or a wider range.';
+  }
+  @return clamp(
+    #{-to-rem(math.min($size-at-min, $size-at-max))},
+    #{-to-rem($intercept)} + #{-round($slope * 100)}vw,
+    #{-to-rem(math.max($size-at-min, $size-at-max))}
+  );
+}

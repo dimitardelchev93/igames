@@ -12,7 +12,7 @@ import tseslint from 'typescript-eslint'
 
 const gitignorePath = fileURLToPath(new URL('.gitignore', import.meta.url))
 const unitTestFiles = ['src/**/__tests__/**/*.{ts,tsx}', 'tests/setup/**/*.ts']
-const browserTestFiles = ['tests/e2e/**/*.ts']
+const browserTestFiles = ['tests/e2e/**/*.ts', 'tests/helpers/**/*.ts']
 
 export default defineConfig([
   includeIgnoreFile(gitignorePath, 'project/gitignore'),

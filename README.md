@@ -26,10 +26,10 @@ As implementation lands, replace this status with reproducible setup and run ins
 
 ```bash
 yarn install --frozen-lockfile
-yarn playwright install chromium
+yarn playwright install chromium firefox webkit
 ```
 
-The second command downloads the browser for the browser tests into the user cache. It installs no system packages.
+The second command downloads the browsers for the browser tests into the user cache. It installs no system packages. WebKit also needs system libraries; where they are absent, leave WebKit out of `E2E_ENGINES`. The pull request check runs all three engines.
 
 ### Scripts
 
@@ -44,7 +44,7 @@ The second command downloads the browser for the browser tests into the user cac
 | `yarn code:prettier-check` | Checks the format without changes |
 | `yarn type-check` | Generates route types, then `tsc --noEmit` |
 | `yarn test` | Unit and component tests (Jest, Testing Library) |
-| `yarn test:e2e` | Builds, starts the production server on port 3211 (or `E2E_PORT`) and runs Playwright at 1600 × 900 and 402 × 874 |
+| `yarn test:e2e` | Builds, starts the production server on port 3211 (or `E2E_PORT`) and runs Playwright in each engine of `E2E_ENGINES`, at 1600 × 900 (`<engine>-desktop`) and 402 × 874 (`<engine>-phone`) |
 | `yarn verify` | Type check, lint, format check, unit tests and build in sequence |
 
 ### Structure
@@ -54,9 +54,27 @@ The second command downloads the browser for the browser tests into the user cac
 | `src/app/` | Routes only: `layout.tsx`, `page.tsx`, `not-found.tsx`, `api/health/route.ts` |
 | `src/config/` | Shared constants, such as the id of the main landmark |
 | `src/features/<feature>/` | Feature components, hooks, helpers and their tests |
-| `src/sass/` | Design tokens, reset, breakpoint and focus mixins, global styles |
+| `src/sass/` | Design tokens, reset, fluid functions, breakpoint, layout and focus mixins, global styles |
 | `src/fonts/` | Font declarations, one CSS variable per family |
 | `tests/e2e/` | Playwright tests |
+| `tests/helpers/` | Shared browser test helpers: widths, width sweep, accessibility, layout shift, text size |
 | `tests/setup/` | Jest setup |
 
 Unit and component tests sit beside the code in `__tests__/` folders. Jest uses jsdom by default; a test of server code, such as a route handler, starts with the `/** @jest-environment node */` docblock. The `@/` import alias points to `src/`. SCSS Modules load shared partials with `@use 'sass/<name>'`. Folders are added only when they have real content.
+
+## Responsive rules
+
+- **Fluid sizes.** `src/sass/_fluid.scss` has `fluid-length` (px) and `fluid-type` (rem, so the font size setting applies). Each passes exactly through its value at 402 px and at 1600 px and is constant outside. `fluid-type` stops the build when browser zoom would not enlarge the text.
+- **Breakpoints.** `src/sass/_breakpoints.scss` holds the only list, with `media-up`, `media-down`, `container-up` and `container-down`. `src/config/breakpoints.ts` is the same list for the tests; a unit test fails when they differ. A value marked provisional is confirmed by the task that owns the component.
+- **Page grid.** `main` is a grid with the lines `window-start`, `content-start`, `content-end` and `window-end` (`src/sass/_layout.scss`). Each child of `main` is a column section and a `content` query container. A rail that continues to the window edge uses `column-to-window-end`; a band from edge to edge uses `window-wide`. Do not use `100vw` for a width: it includes the scrollbar.
+- **Query containers.** A container is one section, not the whole column. In current Chromium and Firefox, `container-type: inline-size` adds no layout containment. Older engines of the support list can add it, and then a fixed or absolute descendant takes the section as its containing block. So an overlay uses the top layer (a modal `dialog` or a popover), and a part that leaves the column belongs to a section placed with `column-to-window-end` or `window-wide`.
+- **Scrollers.** A part that is designed to scroll sideways has the attribute `data-scroller` (`src/config/scrollers.ts`) and `overflow-x: auto`. The width sweep accepts content outside the window only inside such a part. Never hide a fault with `overflow: hidden`.
+
+## Browser tests
+
+- `E2E_ENGINES` selects the engines: a comma list of `chromium`, `firefox` and `webkit`. The default is all three. One engine: `E2E_ENGINES=firefox yarn test:e2e`. One project: `yarn test:e2e --project chromium-phone`.
+- Chromium runs each test. Firefox and WebKit leave out the tests tagged `@chromium-only` (layout shift and zoom). A test tagged `@own-viewport` sets its own widths and runs only in the desktop project of each engine.
+- The width sweep checks the 23 test widths of [verification](docs/verification.md) and each breakpoint one pixel below, at and above, in Chromium, and 402, 768 and 1600 px in Firefox and WebKit. To add a section, add one line to `widthSweepTargets` in `tests/helpers/sweep-targets.ts`. `E2E_SWEEP_SCREENSHOTS=<folder>` writes one screenshot per width there.
+- To check a section's accessibility, call `findAccessibilityViolations(page, { include: '<selector>' })` from `tests/helpers/accessibility.ts` and assert its tree with `toMatchAriaSnapshot`. Text on a gradient or an image is measured on its background pixels: the whole box of the element, with the text hidden. An image or an icon of the text colour in that box gives a false failure; then measure a narrower element that holds only the text. A reference colour below the contrast target goes into `knownContrastExceptions` with its foreground and measured ratio; any other contrast failure fails the check.
+- `measureLayoutShift(page, path)` returns the layout shift from load to idle (Chromium); the target is 0. `setRootFontSize(page, '200%')` simulates a larger default font size.
+- `tests/e2e/harness.spec.ts` proves that each check fails when its fault is present.

@@ -1,0 +1,45 @@
+@use 'breakpoints';
+
+/**
+ * The page grid of the main landmark. Named lines mark the window edges and
+ * the content column: window-start | gutter | content-start | column |
+ * content-end | gutter | window-end. The tracks follow the width of the main
+ * landmark, so no section needs 100vw, which includes the scrollbar.
+ */
+@mixin page-grid {
+  display: grid;
+  grid-template-columns:
+    [window-start] minmax(var(--layout-gutter), 1fr)
+    [content-start] minmax(0, var(--layout-content-max-width))
+    [content-end] minmax(var(--layout-gutter), 1fr)
+    [window-end];
+  align-content: start;
+}
+
+/**
+ * A section in the content column. It is its own `content` query container,
+ * so the containment stays inside the section: an overlay uses the top layer,
+ * and a part that leaves the column belongs to a section that leaves it too.
+ */
+@mixin column-section {
+  grid-column: content;
+  @include breakpoints.query-container(breakpoints.$content-container);
+}
+
+/**
+ * A section that starts at the content column and continues to the right edge
+ * of the window, such as a rail. Its scrolling part must be a declared
+ * scroller, or the width sweep reports it.
+ */
+@mixin column-to-window-end {
+  grid-column: content-start / window-end;
+  container: none;
+}
+
+/**
+ * A band from one window edge to the other, such as a painted separator.
+ */
+@mixin window-wide {
+  grid-column: window-start / window-end;
+  container: none;
+}

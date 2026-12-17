@@ -1,3 +1,5 @@
+@use 'fluid';
+
 /**
  * Design tokens as CSS custom properties. Values come from the reference
  * variables and the measured surfaces. Components read these names, never the
@@ -47,7 +49,7 @@
   --font-size-label: 0.75rem;
   --font-size-body: 1rem;
   --font-size-heading: 2rem;
-  --font-size-display: 3rem;
+  --font-size-display: #{fluid.fluid-type(32px, 48px)};
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-bold: 700;
@@ -74,9 +76,17 @@
   --radius-xl: 24px;
   --radius-pill: 999px;
 
-  /* Layout */
+  /**
+   * Layout. The column is 1280 px at the desktop reference and the gutter is
+   * 16 px at the phone reference. The gutter of 12 px at 280 px and of 32 px
+   * from 1344 px, where the column reaches 1280 px, and the section gap are
+   * project decisions, not reference values. The gutter has two ranges, below
+   * and from 402 px: a clamp bound keeps it exact at 402 px, where Firefox
+   * rounds a joined line to 1/60 px below 16 px.
+   */
   --layout-content-max-width: 1280px;
-  --layout-gutter: var(--space-lg);
+  --layout-gutter: #{fluid.fluid-length(12px, 16px, 280px, fluid.$reference-phone-width)};
+  --layout-section-gap: #{fluid.fluid-length(24px, 48px)};
 
   /* Focus */
   --focus-ring-color: var(--color-brand-pink);
@@ -88,6 +98,12 @@
   --motion-duration-base: 200ms;
   --motion-duration-slow: 320ms;
   --motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (width >= fluid.$reference-phone-width) {
+  :root {
+    --layout-gutter: #{fluid.fluid-length(16px, 32px, fluid.$reference-phone-width, 1344px)};
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

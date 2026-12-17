@@ -1,0 +1,100 @@
+import { expect, test } from '@playwright/test'
+
+import { findAccessibilityViolations } from '../helpers/accessibility'
+import { findLayoutFaults } from '../helpers/layout'
+import { measureLayoutShift } from '../helpers/layout-shift'
+import { chromiumOnlyTag, ownViewportTag } from '../helpers/tags'
+
+/**
+ * Each check of the harness must fail when its fault is present. These tests
+ * add the fault to the loaded page and expect the check to report it.
+ */
+test.describe('Test harness', { tag: [chromiumOnlyTag, ownViewportTag] }, () => {
+  test('the sweep reports an element wider than the window', async ({ page }) => {
+    await page.goto('/')
+    await page.evaluate(() => {
+      const wide = document.createElement('div')
+      wide.style.cssText = 'width: 2000px; height: 10px;'
+      document.querySelector('main')?.append(wide)
+    })
+
+    expect(await findLayoutFaults(page, 'body')).toEqual([
+      'the document is 2160 px wide in a 1600 px window',
+      '<div> spans x 160 to 2160 in a 1600 px window',
+    ])
+  })
+
+  test('the sweep reports an overflow rule that hides the wide element', async ({ page }) => {
+    await page.goto('/')
+    await page.evaluate(() => {
+      document.body.style.overflowX = 'hidden'
+      const wide = document.createElement('div')
+      wide.style.cssText = 'width: 2000px; height: 10px;'
+      document.querySelector('main')?.append(wide)
+    })
+
+    const faults = await findLayoutFaults(page, 'body')
+
+    expect(faults).toContain(
+      '<body> has overflow-x: hidden, which hides content that leaves the window',
+    )
+    expect(faults).toContain('<div> spans x 160 to 2160 in a 1600 px window')
+  })
+
+  test('the rule check reports a button with no name and unlisted low contrast', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await page.evaluate(() => {
+      const button = document.createElement('button')
+      button.id = 'unnamed-button'
+      const faint = document.createElement('p')
+      faint.id = 'faint-text'
+      faint.textContent = 'Faint text'
+      faint.style.color = '#3a2a45'
+      document.querySelector('main')?.append(button, faint)
+    })
+
+    expect(await findAccessibilityViolations(page, { include: 'main' })).toEqual([
+      expect.stringMatching(/^button-name at #unnamed-button:/),
+      expect.stringMatching(/^color-contrast at #faint-text:/),
+    ])
+  })
+
+  test('the rule check accepts a listed contrast case', async ({ page }) => {
+    await page.goto('/')
+    await page.evaluate(() => {
+      const faint = document.createElement('p')
+      faint.textContent = 'Faint text'
+      faint.style.color = '#3a2a45'
+      document.querySelector('main')?.append(faint)
+    })
+    const violations = await findAccessibilityViolations(page, { include: 'main', exceptions: [] })
+    const [, foreground = '', ratio = ''] =
+      /foreground (#[0-9a-f]{6}), ratio ([\d.]+)/.exec(violations.join(' ')) ?? []
+
+    expect(violations).toHaveLength(1)
+    expect(
+      await findAccessibilityViolations(page, {
+        include: 'main',
+        exceptions: [{ name: 'test text', foreground, ratio: Number(ratio) }],
+      }),
+    ).toEqual([])
+  })
+
+  test('the layout shift check reports a late block with no reserved space', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.addEventListener('load', () => {
+        setTimeout(() => {
+          const late = document.createElement('div')
+          late.style.cssText = 'height: 200px;'
+          document.querySelector('main')?.prepend(late)
+        }, 300)
+      })
+    })
+
+    const layoutShift = await measureLayoutShift(page, '/')
+
+    expect(layoutShift.total).toBeGreaterThan(0)
+  })
+})
