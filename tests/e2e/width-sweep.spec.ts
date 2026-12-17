@@ -2,8 +2,9 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { contentContainerName } from '../../src/config/breakpoints'
 import { scrollerAttribute } from '../../src/config/scrollers'
+import { waitForHydration } from '../helpers/hydration'
 import { findLayoutFaults, setWindowWidth, sweepWidths } from '../helpers/layout'
-import { widthSweepTargets } from '../helpers/sweep-targets'
+import { gamesPagePath, siteRoutes } from '../helpers/routes'
 import { planSweep } from '../helpers/sweep-widths'
 import { ownViewportTag } from '../helpers/tags'
 import { setRootFontSize } from '../helpers/text-size'
@@ -22,7 +23,7 @@ async function measureContentColumn(page: Page) {
 }
 
 test.describe('Width sweep', { tag: [ownViewportTag] }, () => {
-  for (const target of widthSweepTargets) {
+  for (const target of siteRoutes) {
     test(`${target.name} has no layout fault at each width`, async ({
       page,
       browserName,
@@ -46,7 +47,7 @@ test.describe('Width sweep', { tag: [ownViewportTag] }, () => {
   test('keeps the content column at 1280 px from 1600 px and the gutter at 16 px at 402 px', async ({
     page,
   }) => {
-    await page.goto('/')
+    await page.goto(gamesPagePath)
 
     for (const width of [1600, 1920, 3840]) {
       await setWindowWidth(page, width)
@@ -59,7 +60,8 @@ test.describe('Width sweep', { tag: [ownViewportTag] }, () => {
   test('lets a declared scroller run from the column start to the window edge', async ({
     page,
   }) => {
-    await page.goto('/')
+    await page.goto(gamesPagePath)
+    await waitForHydration(page)
     await page.evaluate((attribute) => {
       const rail = document.createElement('div')
       rail.id = 'test-rail'
@@ -99,7 +101,8 @@ test.describe('Width sweep', { tag: [ownViewportTag] }, () => {
   })
 
   test('has no layout fault with the root font size at 200%', async ({ page }) => {
-    await page.goto('/')
+    await page.goto(gamesPagePath)
+    await waitForHydration(page)
     await setRootFontSize(page, '200%')
 
     for (const width of [402, 1600]) {
