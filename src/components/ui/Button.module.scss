@@ -36,7 +36,7 @@
   @include typography.type-style(action);
 
   /* Deposit and Read More: the label starts 33 px from the outer edge. */
-  padding-inline: calc(33px - var(--stroke-standard));
+  padding-inline: var(--space-3xl);
   background-color: var(--color-action-primary);
   border-color: var(--color-action-primary);
   border-radius: var(--radius-sm);
@@ -96,7 +96,7 @@
   inline-size: 1em;
   block-size: 1em;
   margin: auto;
-  border: 2px solid currentcolor;
+  border: var(--stroke-indicator) solid currentcolor;
   border-inline-end-color: transparent;
   border-radius: var(--radius-pill);
   animation: spin 0.8s linear infinite;

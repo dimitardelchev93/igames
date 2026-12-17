@@ -1,3 +1,4 @@
+@use 'gallery/gallery';
 @use 'sass/typography';
 
 .demo {
@@ -15,8 +16,8 @@
 
 /* The sidebar of the reference is 245 px of content inside 13 px padding. */
 .sidebar {
-  inline-size: min(100%, 271px);
-  padding: 13px;
+  inline-size: min(100%, gallery.$sidebar-width);
+  padding: calc(var(--space-md) + var(--stroke-standard));
   background-color: var(--surface-sidebar);
   border-radius: var(--radius-xs);
 }

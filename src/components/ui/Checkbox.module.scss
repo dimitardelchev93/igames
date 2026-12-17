@@ -9,7 +9,7 @@
   @include typography.type-style(filter-option);
 
   display: flex;
-  gap: 10.4px;
+  gap: var(--space-option-gap);
   align-items: center;
   min-block-size: var(--size-option);
   padding: var(--space-sm);
@@ -45,8 +45,8 @@
   border-radius: var(--radius-xs);
 
   &::before {
-    inline-size: 10px;
-    block-size: 10px;
+    inline-size: var(--size-checkbox-tick);
+    block-size: var(--size-checkbox-tick);
     content: '';
     background-color: var(--color-checkbox-tick);
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 5.2 4 7.6 8.5 2.4' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")

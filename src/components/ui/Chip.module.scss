@@ -10,10 +10,10 @@
   @include typography.type-style(chip);
 
   display: inline-flex;
-  gap: 6.72px;
+  gap: var(--space-chip-gap);
   align-items: center;
   min-block-size: var(--size-chip);
-  padding: 0 calc(17px - var(--stroke-standard));
+  padding: 0 var(--space-lg);
   color: var(--color-chip-label);
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -41,7 +41,7 @@
 .selected {
   @include typography.type-style(chip-selected);
 
-  padding-inline: calc(16px - var(--stroke-standard));
+  padding-inline: calc(var(--space-lg) - var(--stroke-standard));
   color: var(--color-chip-selected-label);
   background-color: var(--color-chip-selected);
   border-color: var(--color-chip-selected);
@@ -51,8 +51,8 @@
   display: grid;
   flex-shrink: 0;
   place-items: center;
-  inline-size: 16px;
-  block-size: 16px;
+  inline-size: var(--size-chip-icon);
+  block-size: var(--size-chip-icon);
 }
 
 .label {

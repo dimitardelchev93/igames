@@ -1,6 +1,6 @@
 # Delivery plan
 
-**Goal** — A reviewer opens the Games catalogue immediately, sees the reference layout, browses the whole page on a phone or desktop and can try an account-backed action in the same experience. Visual quality is the primary acceptance criterion. Demonstrate component reuse, loading and caching decisions, and authentication. Require clean lint, strict types and passing tests before sign-off.
+**Goal** — A visitor opens the Games catalogue immediately, sees the reference layout, browses the whole page on a phone or desktop and can try an account-backed action in the same experience. Visual quality is the primary acceptance criterion. Demonstrate component reuse, loading and caching decisions, and authentication. Require clean lint, strict types and passing tests before sign-off.
 
 ## 1. Confirm the reference and establish a baseline
 
@@ -119,4 +119,4 @@ Implement the [JWT and storage plan](auth.md). Guests can browse the entire cata
 
 Run the [verification matrix](verification.md) against a clean production build. Independently review the complete diff from the recorded baseline. Fix and rerun affected checks. Present evidence and remaining decisions to the owner. Prepare the isolated HTTPS deployment and rollback plan. Activate it only on an authorized release. Verify the exact deployed revision and all critical flows before describing the demo as live.
 
-**End result** — A complete responsive page, reproducible private repo, review evidence, concise README and working demonstration on the approved subdomain. No unrequested email or submission.
+**End result** — A complete responsive page, reproducible private repo, review evidence, concise README and working demonstration on the approved subdomain.

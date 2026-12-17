@@ -1,6 +1,8 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 
+export { knownNonTextContrastCases, type NonTextContrastCase } from './non-text-contrast'
+
 /**
  * A text colour that the reference gives and that is below the contrast
  * target. The owner decided that such text stays as drawn. Each case is named

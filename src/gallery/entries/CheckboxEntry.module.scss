@@ -1,9 +1,10 @@
+@use 'gallery/gallery';
 @use 'sass/typography';
 
 /* The sidebar list is 245 px wide in the reference. */
 .list {
   display: grid;
-  inline-size: min(100%, 245px);
+  inline-size: min(100%, gallery.$sidebar-content-width);
   min-inline-size: 0;
   padding: 0;
   border: 0;

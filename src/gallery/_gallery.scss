@@ -1,0 +1,86 @@
+@use 'sass:map';
+@use 'sass:string';
+@use 'sass/colors';
+@use 'sass/typography';
+
+/**
+ * The values that only the local gallery uses: the text styles of its own
+ * headings and captions, the widths of its demo boxes and the two pixels
+ * that the reference check samples from the reference. The page never uses
+ * these; each other value of the gallery comes from the design system.
+ */
+$gallery-type-styles: (
+  section-title: (
+    family: var(--font-family-body),
+    weight: var(--font-weight-black),
+    size: var(--font-size-heading),
+    line-height: 1.4,
+  ),
+  demo-title: (
+    family: var(--font-family-body),
+    weight: var(--font-weight-black),
+    size: 1.5rem,
+    line-height: 1.5,
+  ),
+  group-title: (
+    family: var(--font-family-interface),
+    weight: var(--font-weight-bold),
+    size: var(--font-size-body),
+    line-height: 1.5,
+  ),
+  caption: (
+    family: var(--font-family-body),
+    weight: var(--font-weight-regular),
+    size: var(--font-size-label),
+    line-height: 1.5,
+  ),
+  token-name: (
+    family: string.unquote('ui-monospace, monospace'),
+    weight: var(--font-weight-regular),
+    size: 0.875rem,
+    line-height: 1.5,
+  ),
+);
+
+/**
+ * Writes one gallery text style.
+ */
+@mixin type-style($name) {
+  $style: map.get($gallery-type-styles, $name);
+  @if not $style {
+    @error 'Unknown gallery type style "#{$name}". Known: #{map.keys($gallery-type-styles)}.';
+  }
+  @include typography.write-type-style($style);
+}
+
+/**
+ * Widths of demo boxes, from the reference parts that they stand for: the
+ * supplier sidebar and its content, the sort field, a footer column, the
+ * footer intro, the desktop and phone progress tracks, a phone menu and a
+ * notice. The licence text starts to wrap below its basis.
+ */
+$sidebar-width: 271px;
+$sidebar-content-width: 245px;
+$sort-field-width: 240px;
+$footer-column-width: 247px;
+$footer-intro-width: 360px;
+$licence-basis: 280px;
+$progress-track-desktop: 1083px;
+$progress-track-phone: 173px;
+$menu-width: 320px;
+$notice-width: 420px;
+
+/**
+ * The page gradient behind the category strip, the promotion dots and the
+ * article dots, as pixels of the 1× reference.
+ */
+$measured-strip: colors.palette(measured-strip);
+$measured-band: colors.palette(measured-band);
+
+/**
+ * The foundation pages: the size of a swatch, a radius box and an icon tile,
+ * the narrowest column of a swatch grid, and the column of a token name.
+ */
+$swatch-size: 64px;
+$swatch-column: 200px;
+$token-name-column: 280px;

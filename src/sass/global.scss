@@ -2,8 +2,13 @@
 @use 'reset';
 @use 'focus';
 
+/**
+ * Each weight that the page uses is loaded, so the browser never draws a
+ * false bold or a false italic: a missing weight shows as a wrong weight.
+ */
 html {
   color-scheme: dark;
+  font-synthesis: none;
   background-color: var(--surface-page-bottom);
 }
 
