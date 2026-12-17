@@ -13,12 +13,12 @@ Read [README](README.md), [plan](docs/master-plan.md), [decisions](docs/decision
 
 ## Code placement and quality
 
-Keep routes thin. Let features own behavior, components, fixtures and tests. Put reusable UI in shared components only after two real callers. Prefer named functions, PascalCase component files, useX hooks and descriptive helpers. Use framework-required default exports where appropriate. Validate untrusted data at boundaries. Keep server code and private configuration out of the browser bundle.
+Keep routes thin. Let features own behavior, components, fixtures and tests. Put each reusable UI primitive in the design system in `src/components/ui/` and show it in the gallery. Keep a composite that one feature uses in that feature, and add it to the gallery. Prefer named functions, PascalCase component files, useX hooks and descriptive helpers. Use framework-required default exports where appropriate. Validate untrusted data at boundaries. Keep server code and private configuration out of the browser bundle.
 
 Prefer Server Components for the frame and static content. Hydrate only the controls that need it. Start with semantic HTML, native buttons, links, labels and form elements. Each part uses the correct HTML element, and the page must work with a screen reader. Use colocated SCSS Modules, shared tokens and a small global reset. Preserve keyboard, focus, touch and reduced-motion behavior.
 
 ## Coordination and Git
 
-The main coordinator owns shared contracts, route composition, dependencies, lockfile, release configuration, integration and decisions. Each specialist owns a bounded task and returns changed paths, tests, visual evidence, assumptions and unresolved issues. Avoid simultaneous writers. Review the actual change and rerun checks on the integrated revision.
+The main coordinator owns shared contracts, route composition, dependencies, lockfile, release configuration, integration and decisions. Each specialist owns a bounded task in its own worktree and asks the owner first. It can commit its work, push its task branch, open the pull request and merge it, each on the owner's word in that session, and it tells the coordinator each change of a shared contract. One pull request merges at a time, and the session that merged verifies the release before the next merge. Avoid simultaneous writers. Review the actual change and rerun checks on the integrated revision.
 
 Only stage, commit, push or merge when expressly authorized for that action. Never rewrite user history, auto-publish or discard another contributor's edits. Keep private reference exports, local prompts, reports and secrets outside tracked files and outside the Docker build context. The build, screenshots and measurements must support every completion claim.

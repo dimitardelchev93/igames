@@ -47,18 +47,27 @@ Keep domain logic with its owner and expose it through the feature's public expo
 
 ### Reusable design system
 
-Build the system alongside the page. Map repeated Figma values to semantic CSS custom properties in `src/sass/` for surfaces, text, actions, focus, typography, spacing, radii and motion. Consume them through SCSS Modules. Document any deliberate exceptions for unique artwork.
+Build the system before the page sections, so that the sections assemble it. Map repeated Figma values to semantic CSS custom properties in `src/sass/` for surfaces, text, actions, focus, typography, spacing, radii and motion. Consume them through SCSS Modules. Document any deliberate exceptions for unique artwork.
 
-Extract shared components into `src/components/ui/` once two real usages agree on semantics. Start with these pairs and keep each feature responsible for its data and behavior.
+The design system holds each UI primitive in `src/components/ui/` from the start, and each feature stays responsible for its data and behavior.
 
-| Candidate | Real uses | What to share |
+| Primitive | Uses on the page | What it owns |
 | --- | --- | --- |
-| Button | Load More and Read More | Size, emphasis, focus and pending treatment |
-| IconButton | Header actions and rail controls | Accessible name, target size and focus ring |
+| Button | Deposit, Read More, Load More and dialog actions | Variant, focus and pending treatment; a button or a link |
+| IconButton | Header actions, rail controls and the phone menu button | Accessible name, target size, focus ring and an optional badge |
 | CarouselDots | Promotions and editorial panel | Current slide, keyboard activation and labels |
-| Dialog | Account and game details | Naming, focus containment, Escape and focus return |
+| Dialog | Account UI, game details with sign-in, filters and phone menu | Naming, focus, Escape, focus return, placements and a view change |
+| Chip | Category chips | Default and selected look, focus |
+| Checkbox | Supplier filter rows | Native control, label, checked and focus states |
+| Select | Sort | Native control, label and focus |
+| TextField | Sign-in and registration | Label, text and password with show and hide, error state |
+| Badge | Unread counts | Count, and no badge at 0 |
+| Avatar | Header and account UI | Initials and a placeholder of the same size |
+| ProgressBar | Level strip | Value from 0% to 100%, desktop and phone look |
+| NavLink | Header and phone menu | Default and current look with the dot |
+| Notice | Destinations that are not available, save results | A short accessible message |
 
-Keep game tiles, filter rules and XP content in their features. Use the same components at phone and desktop widths. Cover applicable hover, focus-visible, selected, disabled, pending and error states, including long Finnish labels and reduced motion.
+A composite that one feature uses stays in that feature and gets a gallery entry: game tile, promotion panel, article card, provider mark, level strip and footer groups. Keep filter rules and XP content in their features. Use the same components at phone and desktop widths. Cover applicable hover, focus-visible, selected, disabled, pending and error states, including long Finnish labels and reduced motion.
 
 **Review demo** — Provide a small local gallery in the same project using the actual components. Show variants, keyboard states and where each appears on the page. Change one focus-ring token temporarily, tab through two different controls, then reset it. Include a short README walkthrough. Keep the showcase outside the default Games view and its production bundle.
 
