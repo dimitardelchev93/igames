@@ -1,0 +1,37 @@
+/**
+ * The track has no radius, as in the reference. The fill is a gradient from
+ * 53% violet to violet across the filled part. Each engine draws the parts
+ * of a native progress bar with its own pseudo-elements.
+ */
+.bar {
+  display: block;
+  inline-size: 100%;
+  block-size: var(--size-progress);
+  appearance: none;
+  background-color: var(--color-progress-track);
+  border: 0;
+
+  &::-webkit-progress-bar {
+    background-color: var(--color-progress-track);
+  }
+
+  &::-webkit-progress-value {
+    background-image: linear-gradient(
+      to right,
+      var(--color-progress-fill-start),
+      var(--color-progress-fill-end)
+    );
+  }
+
+  &::-moz-progress-bar {
+    background-image: linear-gradient(
+      to right,
+      var(--color-progress-fill-start),
+      var(--color-progress-fill-end)
+    );
+  }
+
+  @media (forced-colors: active) {
+    border: var(--stroke-standard) solid CanvasText;
+  }
+}

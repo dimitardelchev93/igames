@@ -1,0 +1,50 @@
+.demo {
+  display: grid;
+  gap: var(--space-lg);
+  justify-items: start;
+  padding: var(--space-2xl);
+  background-color: var(--surface-panel);
+  border: var(--stroke-standard) solid var(--color-border-accent);
+  border-radius: var(--radius-lg);
+}
+
+.title {
+  font-family: var(--font-family-body);
+  font-size: 1.5rem;
+  font-weight: var(--font-weight-black);
+}
+
+.steps {
+  display: grid;
+  gap: var(--space-xs);
+  padding-inline-start: var(--space-xl);
+  color: var(--color-text-secondary);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-xl);
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-block-end: var(--space-sm);
+    font-weight: var(--font-weight-bold);
+  }
+}
+
+.choice {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+  min-block-size: var(--size-target-min);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-lg);
+  align-items: center;
+  padding-block: var(--space-sm);
+}

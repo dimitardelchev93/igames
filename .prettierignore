@@ -1,5 +1,6 @@
 .claude/
 .next/
+.next-gallery/
 out/
 build/
 coverage/

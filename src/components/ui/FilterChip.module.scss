@@ -1,0 +1,53 @@
+@use 'sass/accessibility';
+@use 'sass/typography';
+
+/**
+ * The default chip outline (1 px violet, radius 2, 36 px high, label 17 px
+ * from the outer edge) with a 28 px remove button 4 px from the end edge.
+ */
+.chip {
+  @include typography.type-style(chip);
+
+  display: inline-flex;
+  gap: var(--space-xs);
+  align-items: center;
+  min-block-size: var(--size-chip);
+  padding-inline: calc(17px - var(--stroke-standard)) var(--space-xs);
+  color: var(--color-chip-label);
+  border: var(--stroke-standard) solid var(--color-chip-border);
+  border-radius: var(--radius-xs);
+}
+
+.label {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.remove {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  padding: 0;
+  color: var(--color-text-primary);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-xs);
+  transition: background-color var(--motion-duration-fast) var(--motion-easing-standard);
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--color-action-quiet-hover);
+    }
+  }
+
+  &:active {
+    background-color: var(--color-action-quiet-active);
+  }
+}
+
+.removeLabel {
+  @include accessibility.visually-hidden;
+}

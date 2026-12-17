@@ -1,0 +1,38 @@
+.frames {
+  display: grid;
+  gap: var(--space-lg);
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  gap: var(--space-xs);
+  min-inline-size: 0;
+}
+
+.caption {
+  font-size: var(--font-size-label);
+  color: var(--color-text-tertiary);
+}
+
+.scroller {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+/**
+ * A query container of a fixed inline size, outlined so the edge of the
+ * space is visible. The padding stays inside the container width.
+ */
+.frame {
+  container: gallery-frame / inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  align-items: center;
+  padding: var(--space-md);
+  background-color: var(--surface-panel);
+  outline: var(--stroke-standard) dashed var(--color-border-accent);
+  outline-offset: calc(-1 * var(--stroke-standard));
+}

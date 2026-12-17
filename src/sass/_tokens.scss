@@ -20,6 +20,30 @@
   --color-text-navigation: rgb(242 236 245 / 70%);
   --color-text-on-light: #1a0e24;
 
+  /**
+   * Footer text on the footer surface, from the reference: headings white,
+   * links 58%, intro 56%, language rows 70%, the outlined mark 72%, the
+   * copyright line 46%, the licence text 38%. The licence text stays as drawn
+   * at 3.53:1, below 4.5:1, by the owner decision that text contrast follows
+   * the reference. Link hover is a project decision.
+   */
+  --color-footer-heading: #ffffff;
+  --color-footer-link: rgb(255 255 255 / 58%);
+  --color-footer-link-hover: rgb(255 255 255 / 88%);
+  --color-footer-intro: rgb(255 255 255 / 56%);
+  --color-footer-option: rgb(255 255 255 / 70%);
+  --color-footer-option-current: #ffffff;
+  --color-footer-mark: rgb(255 255 255 / 72%);
+  --color-footer-legal: rgb(255 255 255 / 38%);
+  --color-footer-copyright: rgb(255 255 255 / 46%);
+
+  /**
+   * Providers panel. The eyebrow is the brand violet as drawn, 3.09:1 on the
+   * panel, by the owner decision that text contrast follows the reference.
+   */
+  --color-providers-eyebrow: var(--color-brand-violet);
+  --color-providers-title: var(--color-brand-mist);
+
   /* Surfaces */
   --surface-page-top: #241333;
   --surface-page-bottom: #1a0e24;
@@ -35,10 +59,118 @@
   --surface-tile: #171717;
   --surface-light: #ffffff;
 
+  /**
+   * Overlays. The reference has no dialog, so the backdrop and the dialog
+   * shadow are project decisions; the dialog uses the panel surface.
+   */
+  --surface-dialog: var(--surface-panel);
+  --surface-backdrop: rgb(15 7 21 / 72%);
+
+  /**
+   * Actions. The fills, borders and labels come from Deposit, Read More, Load
+   * More, the header icon buttons and the category forward control. Hover,
+   * active and disabled are project decisions: hover and active darken the
+   * violet, because a lighter violet drops the label below 4.5:1.
+   */
+  --color-action-primary: var(--color-brand-violet);
+  --color-action-primary-hover: #7b24cf;
+  --color-action-primary-active: #6a1fb3;
+  --color-action-label: var(--color-text-primary);
+  --color-action-secondary: #000000;
+  --color-action-secondary-hover: #1c0937;
+  --color-action-secondary-border: var(--color-brand-violet);
+  --color-action-quiet-border: rgb(242 236 245 / 18%);
+  --color-action-quiet-hover: rgb(242 236 245 / 8%);
+  --color-action-quiet-active: rgb(242 236 245 / 14%);
+  --opacity-action-disabled: 0.45;
+
+  /* Count badge, on an icon button or alone */
+  --color-badge: var(--color-brand-violet);
+  --color-badge-label: var(--color-text-primary);
+
+  /**
+   * Category chips. The default chip has a violet outline and warm text; the
+   * selected chip is filled. Hover reuses the quiet action tint.
+   */
+  --color-chip-border: var(--color-brand-violet);
+  --color-chip-label: var(--color-text-warm);
+  --color-chip-selected: var(--color-brand-violet);
+  --color-chip-selected-label: var(--color-text-primary);
+
+  /**
+   * Supplier checkboxes. The box border is the reference grey; the checked
+   * fill and the tick are project decisions.
+   */
+  --color-checkbox-border: #767676;
+  --color-checkbox-checked: var(--color-brand-violet);
+  --color-checkbox-tick: var(--color-text-primary);
+  --color-option-label: var(--color-text-warm);
+
+  /* Avatar: initials on the light circle of the reference */
+  --surface-avatar: var(--color-brand-mist);
+  --color-avatar-label: var(--color-text-on-light);
+
+  /* Progress bar: a faint track and a violet fill that fades in from the start */
+  --color-progress-track: rgb(242 236 245 / 7%);
+  --color-progress-fill-start: rgb(138 43 226 / 53%);
+  --color-progress-fill-end: var(--color-brand-violet);
+
+  /* Navigation link: the current link has a violet dot */
+  --color-navigation-dot: var(--color-brand-violet);
+
+  /* Notice: a panel with a coloured start border */
+  --surface-notice: var(--surface-panel);
+  --color-notice-info: var(--color-brand-violet);
+  --color-notice-error: var(--color-field-error);
+
+  /**
+   * Slide indicators. The current dot is filled; the others are rings, at 20%
+   * in the promotion rail and at 40% in the article panel.
+   */
+  --color-indicator-current: var(--color-brand-violet);
+  --color-indicator-subtle: rgb(242 236 245 / 20%);
+  --color-indicator-muted: rgb(242 236 245 / 40%);
+
+  /**
+   * Footer lines and outlines: the dividers above the licence text and the
+   * copyright line, the outlined mark, and the language rows, where the
+   * current row has a violet tint and a violet border.
+   */
+  --color-footer-divider: rgb(255 255 255 / 10%);
+  --color-footer-divider-subtle: rgb(255 255 255 / 8%);
+  --color-footer-mark-border: rgb(255 255 255 / 20%);
+  --surface-language-option: rgb(255 255 255 / 3%);
+  --color-language-option-border: rgb(255 255 255 / 15%);
+  --surface-language-option-current: rgb(138 43 226 / 12%);
+  --color-language-option-current-border: var(--color-brand-violet);
+
+  /**
+   * Form fields. The surface and the border are the sort select of the
+   * reference; the border is below 3:1, so the visible label and the surface
+   * also mark the field. The placeholder and error colours are project
+   * decisions with at least 4.5:1 on the field and on the panel.
+   */
+  --surface-field: var(--surface-select);
+  --color-field-text: var(--color-text-primary);
+  --color-field-placeholder: var(--color-text-tertiary);
+  --color-field-border: rgb(242 236 245 / 25%);
+  --color-field-border-hover: rgb(242 236 245 / 45%);
+  --color-field-error: #ff7aa8;
+
+  /**
+   * The open list of a select. The reference shows only the closed box; the
+   * list continues it: the same surface and border, a faint row tint under
+   * the pointer and a violet tint on the chosen row. Project decisions.
+   */
+  --surface-picker: var(--surface-field);
+  --color-option-hover: rgb(242 236 245 / 8%);
+  --color-option-selected: rgb(138 43 226 / 32%);
+
   /* Borders */
   --color-border-light: #d8cdde;
   --color-border-accent: rgb(138 43 226 / 50%);
   --stroke-standard: 1px;
+  --stroke-indicator: 2px;
 
   /* Type */
   --font-family-body: var(--font-poppins), sans-serif;
@@ -69,12 +201,55 @@
   --space-5xl: 48px;
   --space-6xl: 64px;
 
-  /* Radius */
+  /**
+   * Radius. The 2, 8, 12, 24 and 999 px steps and the 4 px action corner come
+   * from the reference layers; the 32 px band corner rounds the bottom of the
+   * level row and of the article card. One-off fractional radii stay literal
+   * in their features.
+   */
   --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-indicator: 6px;
+  --radius-field: 5.333px;
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-xl: 24px;
+  --radius-band: 32px;
   --radius-pill: 999px;
+
+  /**
+   * Shadows from the reference. The dialog shadow is a project decision.
+   */
+  --shadow-tile: 0 10.4px 21.6px -14.4px rgb(26 14 36 / 76%);
+  --shadow-tile-accent: 0 0 14px rgb(255 45 142 / 72%);
+  --shadow-promotion: 12px 12px 0 rgb(138 43 226 / 14%);
+  --shadow-article: 7px 7px 0 var(--color-brand-violet);
+  --shadow-header-phone: 0 1px 2px rgb(0 0 0 / 5%);
+  --shadow-dialog: 0 24px 48px -16px rgb(0 0 0 / 60%);
+
+  /**
+   * Control sizes. Each pointer target is at least 24 px. The 40 px action
+   * height, the 36 px rail control and chip, the 12 px dot on a 24 px pitch,
+   * the 18 px badge, the 16 px checkbox in a 38 px row, the 42 px field, the
+   * 40 px avatar, the 5 px progress bar and the 7 px navigation dot are
+   * reference values. The 44 px phone menu row is a project decision.
+   */
+  --size-target-min: 24px;
+  --size-action: 40px;
+  --size-rail-control: 36px;
+  --size-indicator: 12px;
+  --size-indicator-pitch: 24px;
+  --size-badge: 18px;
+  --size-chip: 36px;
+  --size-checkbox: 16px;
+  --size-option: 38px;
+  --size-field: 42px;
+  --size-avatar: 40px;
+  --size-progress: 5px;
+  --size-navigation-dot: 7px;
+  --size-menu-link: 44px;
+  --size-dialog-center: 560px;
+  --size-dialog-drawer: 400px;
 
   /**
    * Layout. The column is 1280 px at the desktop reference and the gutter is
@@ -98,6 +273,7 @@
   --motion-duration-base: 200ms;
   --motion-duration-slow: 320ms;
   --motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --motion-easing-exit: cubic-bezier(0.3, 0, 1, 1);
 }
 
 @media (width >= fluid.$reference-phone-width) {

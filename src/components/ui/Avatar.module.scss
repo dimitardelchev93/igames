@@ -1,0 +1,28 @@
+@use 'sass/typography';
+
+/**
+ * 40 px circle with a 1 px border, as in the reference header. The initials
+ * are dark on the light surface.
+ */
+.avatar {
+  @include typography.type-style(avatar);
+
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: var(--size-avatar);
+  block-size: var(--size-avatar);
+  color: var(--color-avatar-label);
+  white-space: nowrap;
+  background-color: var(--surface-avatar);
+  border: var(--stroke-standard) solid var(--color-action-quiet-border);
+  border-radius: var(--radius-pill);
+}
+
+.placeholder {
+  color: var(--color-avatar-label);
+}
+
+.figure {
+  display: block;
+}

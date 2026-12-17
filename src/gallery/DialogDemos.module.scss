@@ -1,0 +1,48 @@
+@use 'sass/typography';
+
+.view {
+  display: grid;
+  gap: var(--space-lg);
+  justify-items: start;
+}
+
+.field {
+  inline-size: 100%;
+}
+
+.noticeSlot:empty {
+  display: none;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+
+.menu {
+  display: grid;
+  inline-size: 100%;
+  padding: 0;
+  list-style: none;
+}
+
+.options {
+  display: grid;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    @include typography.type-style(label-caps);
+
+    margin-block-end: var(--space-sm);
+  }
+}
+
+.choice {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+  min-block-size: var(--size-target-min);
+}

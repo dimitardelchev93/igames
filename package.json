@@ -15,9 +15,10 @@
   ],
   "scripts": {
     "dev": "next dev --port 3210",
+    "gallery": "IGAMES_GALLERY=1 next dev --port 3212",
     "build": "next build",
     "start": "next start",
-    "clean": "rm -rf .next coverage test-results playwright-report blob-report tsconfig.tsbuildinfo",
+    "clean": "rm -rf .next .next-gallery coverage test-results playwright-report blob-report tsconfig.tsbuildinfo",
     "code:lint": "eslint . --max-warnings 0",
     "code:prettier": "prettier --write .",
     "code:prettier-check": "prettier --check .",

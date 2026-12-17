@@ -36,6 +36,7 @@ The second command downloads the browsers for the browser tests into the user ca
 | Script | What it does |
 | --- | --- |
 | `yarn dev` | Development server on http://localhost:3210. For another port: `yarn next dev --port <n>` |
+| `yarn gallery` | Component gallery on http://localhost:3212/gallery, a development server of its own build. For another port: `yarn gallery --port <n>` |
 | `yarn build` | Production build |
 | `yarn start` | Production server (`--port` sets the port) |
 | `yarn clean` | Removes build, test and coverage output |
@@ -44,7 +45,7 @@ The second command downloads the browsers for the browser tests into the user ca
 | `yarn code:prettier-check` | Checks the format without changes |
 | `yarn type-check` | Generates route types, then `tsc --noEmit` |
 | `yarn test` | Unit and component tests (Jest, Testing Library) |
-| `yarn test:e2e` | Builds, starts the production server on port 3211 (or `E2E_PORT`) and runs Playwright in each engine of `E2E_ENGINES`, at 1600 × 900 (`<engine>-desktop`) and 402 × 874 (`<engine>-phone`) |
+| `yarn test:e2e` | Builds and starts the production server on port 3211 (or `E2E_PORT`), then the gallery build on the next port, and runs Playwright in each engine of `E2E_ENGINES`: the page at 1600 × 900 (`<engine>-desktop`) and 402 × 874 (`<engine>-phone`), and `tests/e2e/gallery/` at 1600 × 900 (`<engine>-gallery`) |
 | `yarn verify` | Type check, lint, format check, unit tests and build in sequence |
 
 ### Structure
@@ -53,14 +54,50 @@ The second command downloads the browsers for the browser tests into the user ca
 | --- | --- |
 | `src/app/` | Routes only: `layout.tsx`, `page.tsx`, `not-found.tsx`, `api/health/route.ts` |
 | `src/config/` | Shared constants, such as the id of the main landmark |
+| `src/components/ui/` | The shared UI primitives, each with its SCSS Module and tests |
+| `src/gallery/` | The component gallery: one entry file per component in `entries/` |
+| `src/assets/icons/` | Icon files that the components and the gallery import |
 | `src/features/<feature>/` | Feature components, hooks, helpers and their tests |
 | `src/sass/` | Design tokens, reset, fluid functions, breakpoint, layout and focus mixins, global styles |
 | `src/fonts/` | Font declarations, one CSS variable per family |
 | `tests/e2e/` | Playwright tests |
-| `tests/helpers/` | Shared browser test helpers: widths, width sweep, accessibility, layout shift, text size |
+| `tests/helpers/` | Shared browser test helpers: widths, width sweep, accessibility, layout shift, text size, gallery |
 | `tests/setup/` | Jest setup |
 
 Unit and component tests sit beside the code in `__tests__/` folders. Jest uses jsdom by default; a test of server code, such as a route handler, starts with the `/** @jest-environment node */` docblock. The `@/` import alias points to `src/`. SCSS Modules load shared partials with `@use 'sass/<name>'`. Folders are added only when they have real content.
+
+## Component gallery
+
+The gallery shows each primitive of `src/components/ui/` with each variant and state, where it appears on the Games page, and the same component in containers of 280, 402, 768 and 1280 px. It is a route of this app, `src/app/gallery/page.gallery.tsx`. Only a build with `IGAMES_GALLERY=1` reads the `.gallery.tsx` extension, and that build writes to `.next-gallery/`, so the production build and its container have no gallery route and no gallery code.
+
+| Primitive | Uses on the page |
+| --- | --- |
+| `Button` | Deposit, Read More, Load More and dialog actions; a button or a link, with a pending state |
+| `IconButton` | Header actions with a count, the category rail control, the phone menu button and dialog close buttons |
+| `Badge` | Unread counts; nothing at 0, "99+" above 99 |
+| `Avatar` | The account circle, with initials or a placeholder |
+| `ProgressBar` | The XP bar of the level strip, desktop and phone |
+| `NavLink` | Header navigation and the phone menu, with the current-page dot |
+| `CarouselDots` | Promotion rail and article panel |
+| `Chip` | Category chips: a link with `aria-current` or a toggle with `aria-pressed` |
+| `FilterChip` | An active filter above the results, with a separate remove button |
+| `Checkbox` | Supplier filter rows |
+| `Select` | Sort; Chromium styles the open list, other browsers keep their native list |
+| `TextField` | Sign-in and registration, with a password toggle and an error state |
+| `Notice` | A short status or alert message |
+| `Dialog` | Account UI, game details with sign-in, the filter form (`screen-then-drawer`) and the phone menu; optional `actions` and `returnFocus` |
+
+The last section, "Footer and providers foundations", shows the footer and providers tokens, type styles and icons. Their composites belong to the footer and providers features.
+
+**Walkthrough, two minutes.**
+
+1. Run `yarn gallery` and open http://localhost:3212/gallery. Use `localhost`: the development server refuses its scripts to `127.0.0.1`.
+2. In "One token, every component", pick Cyan. Press Tab from the colour choice: Deposit and the Rewards button both show a cyan focus ring. Press "Restore default": the ring is brand pink again. Both controls read one token, `--focus-ring-color`.
+3. In Dialog, press "Open game details". Focus is on "Save to favourites". Press Tab and Shift+Tab: focus stays in the dialog. Activate "Save to favourites": the same dialog shows the sign-in view, with focus in Alias, and a click outside does not close it. Press Escape: focus returns to the opener.
+4. In Dialog, open "Filters" in a window below 600 px: the form fills the screen and "Show results" stays in view. Widen the window past 1100 px with the form open: the dialog closes and focus moves to the same control in the sidebar.
+5. In "Reference check", compare each control with the 1600 px reference on its reference background.
+
+**Add a component.** Write `src/gallery/entries/<Name>Entry.tsx` that exports a `GalleryEntry` (`src/gallery/galleryEntry.ts`): a title, a summary, where it appears, an `Examples` component with each variant and state, and optionally `FrameExamples` for the container frames. Then add one line to `galleryEntries` in `src/gallery/galleryEntries.ts`. The gallery browser tests check the new section for automated accessibility rules and layout faults at each width.
 
 ## Responsive rules
 

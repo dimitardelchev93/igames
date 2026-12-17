@@ -1,0 +1,42 @@
+@use 'sass/typography';
+
+.section {
+  display: grid;
+  gap: var(--space-md);
+  padding-block-start: var(--space-2xl);
+  border-block-start: var(--stroke-standard) solid var(--color-border-accent);
+}
+
+.title {
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-black);
+  line-height: 1.4;
+
+  /* Component names are single long words; at 200% text they must wrap. */
+  overflow-wrap: anywhere;
+}
+
+.subtitle {
+  @include typography.type-style(label-caps);
+
+  margin-block-start: var(--space-sm);
+  color: var(--color-text-secondary);
+}
+
+.summary,
+.placements {
+  max-inline-size: 70ch;
+  color: var(--color-text-secondary);
+}
+
+.placements {
+  display: grid;
+  gap: var(--space-xs);
+  padding-inline-start: var(--space-xl);
+}
+
+.examples {
+  display: grid;
+  gap: var(--space-2xl);
+}

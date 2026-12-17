@@ -18,6 +18,7 @@ export default defineConfig([
   includeIgnoreFile(gitignorePath, 'project/gitignore'),
   globalIgnores([
     '.next/**',
+    '.next-gallery/**',
     'out/**',
     'build/**',
     'coverage/**',
