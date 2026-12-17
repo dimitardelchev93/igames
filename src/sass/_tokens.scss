@@ -1,178 +1,37 @@
 @use 'sass:map';
 @use 'breakpoints';
+@use 'colors';
 @use 'fluid';
 
 /**
  * Design tokens as CSS custom properties. Values come from the reference
- * variables and the measured surfaces. Components read these names, never the
- * raw values, so one change here reaches every layout.
+ * variables and the measured layers. Components read these names, never the
+ * raw values, so one change here reaches every layout. The colours, surfaces
+ * and gradients are in `_colors.scss`.
  */
+@include colors.root-tokens;
+
 :root {
-  /* Brand */
-  --color-brand-violet: #8a2be2;
-  --color-brand-pink: #ff2d8e;
-  --color-brand-ink: #1a0e24;
-  --color-brand-mist: #f2ecf5;
-
-  /* Text */
-  --color-text-primary: #f2ecf5;
-  --color-text-secondary: #c9becf;
-  --color-text-tertiary: #9f91aa;
-  --color-text-warm: #d7d0c2;
-  --color-text-navigation: rgb(242 236 245 / 70%);
-  --color-text-on-light: #1a0e24;
-
-  /**
-   * Footer text on the footer surface, from the reference: headings white,
-   * links 58%, intro 56%, language rows 70%, the outlined mark 72%, the
-   * copyright line 46%, the licence text 38%. The licence text stays as drawn
-   * at 3.53:1, below 4.5:1, by the owner decision that text contrast follows
-   * the reference. Link hover is a project decision.
-   */
-  --color-footer-heading: #ffffff;
-  --color-footer-link: rgb(255 255 255 / 58%);
-  --color-footer-link-hover: rgb(255 255 255 / 88%);
-  --color-footer-intro: rgb(255 255 255 / 56%);
-  --color-footer-option: rgb(255 255 255 / 70%);
-  --color-footer-option-current: #ffffff;
-  --color-footer-mark: rgb(255 255 255 / 72%);
-  --color-footer-legal: rgb(255 255 255 / 38%);
-  --color-footer-copyright: rgb(255 255 255 / 46%);
-
-  /**
-   * Providers panel. The eyebrow is the brand violet as drawn, 3.09:1 on the
-   * panel, by the owner decision that text contrast follows the reference.
-   */
-  --color-providers-eyebrow: var(--color-brand-violet);
-  --color-providers-title: var(--color-brand-mist);
-
-  /* Surfaces */
-  --surface-page-top: #241333;
-  --surface-page-bottom: #1a0e24;
-  --surface-page-phone-top: #0f0715;
-  --surface-page-phone-bottom: #1b0e26;
-  --surface-header: #1b0e26;
-  --surface-header-row: #1a0e24;
-  --surface-panel: #1c0e27;
-  --surface-card: #1b0e26;
-  --surface-footer: #241333;
-  --surface-sidebar: rgb(255 255 255 / 4%);
-  --surface-select: #2f2239;
-  --surface-tile: #171717;
-  --surface-light: #ffffff;
-
-  /**
-   * Overlays. The reference has no dialog, so the backdrop and the dialog
-   * shadow are project decisions; the dialog uses the panel surface.
-   */
-  --surface-dialog: var(--surface-panel);
-  --surface-backdrop: rgb(15 7 21 / 72%);
-
-  /**
-   * Actions. The fills, borders and labels come from Deposit, Read More, Load
-   * More, the header icon buttons and the category forward control. Hover,
-   * active and disabled are project decisions: hover and active darken the
-   * violet, because a lighter violet drops the label below 4.5:1.
-   */
-  --color-action-primary: var(--color-brand-violet);
-  --color-action-primary-hover: #7b24cf;
-  --color-action-primary-active: #6a1fb3;
-  --color-action-label: var(--color-text-primary);
-  --color-action-secondary: #000000;
-  --color-action-secondary-hover: #1c0937;
-  --color-action-secondary-border: var(--color-brand-violet);
-  --color-action-quiet-border: rgb(242 236 245 / 18%);
-  --color-action-quiet-hover: rgb(242 236 245 / 8%);
-  --color-action-quiet-active: rgb(242 236 245 / 14%);
+  /* Actions */
   --opacity-action-disabled: 0.45;
 
-  /* Count badge, on an icon button or alone */
-  --color-badge: var(--color-brand-violet);
-  --color-badge-label: var(--color-text-primary);
+  /**
+   * The promotion panels of the reference are a component drawn at 150 px
+   * high and scaled to 185.29 px, so their stroke, corner and inner gap are
+   * the base values times 21/17: 1 px gives 1.235 px, 12 px gives 14.824 px
+   * and 5 px gives 6.176 px.
+   */
+  --scale-promotion: 1.2353;
 
   /**
-   * Category chips. The default chip has a violet outline and warm text; the
-   * selected chip is filled. Hover reuses the quiet action tint.
+   * Border widths. A stroke of the reference takes no layout space, so a
+   * reference padding one pixel above a scale step (5, 9, 13, 17, 25 or
+   * 33 px) is the scale step inside the border.
    */
-  --color-chip-border: var(--color-brand-violet);
-  --color-chip-label: var(--color-text-warm);
-  --color-chip-selected: var(--color-brand-violet);
-  --color-chip-selected-label: var(--color-text-primary);
-
-  /**
-   * Supplier checkboxes. The box border is the reference grey; the checked
-   * fill and the tick are project decisions.
-   */
-  --color-checkbox-border: #767676;
-  --color-checkbox-checked: var(--color-brand-violet);
-  --color-checkbox-tick: var(--color-text-primary);
-  --color-option-label: var(--color-text-warm);
-
-  /* Avatar: initials on the light circle of the reference */
-  --surface-avatar: var(--color-brand-mist);
-  --color-avatar-label: var(--color-text-on-light);
-
-  /* Progress bar: a faint track and a violet fill that fades in from the start */
-  --color-progress-track: rgb(242 236 245 / 7%);
-  --color-progress-fill-start: rgb(138 43 226 / 53%);
-  --color-progress-fill-end: var(--color-brand-violet);
-
-  /* Navigation link: the current link has a violet dot */
-  --color-navigation-dot: var(--color-brand-violet);
-
-  /* Notice: a panel with a coloured start border */
-  --surface-notice: var(--surface-panel);
-  --color-notice-info: var(--color-brand-violet);
-  --color-notice-error: var(--color-field-error);
-
-  /**
-   * Slide indicators. The current dot is filled; the others are rings, at 20%
-   * in the promotion rail and at 40% in the article panel.
-   */
-  --color-indicator-current: var(--color-brand-violet);
-  --color-indicator-subtle: rgb(242 236 245 / 20%);
-  --color-indicator-muted: rgb(242 236 245 / 40%);
-
-  /**
-   * Footer lines and outlines: the dividers above the licence text and the
-   * copyright line, the outlined mark, and the language rows, where the
-   * current row has a violet tint and a violet border.
-   */
-  --color-footer-divider: rgb(255 255 255 / 10%);
-  --color-footer-divider-subtle: rgb(255 255 255 / 8%);
-  --color-footer-mark-border: rgb(255 255 255 / 20%);
-  --surface-language-option: rgb(255 255 255 / 3%);
-  --color-language-option-border: rgb(255 255 255 / 15%);
-  --surface-language-option-current: rgb(138 43 226 / 12%);
-  --color-language-option-current-border: var(--color-brand-violet);
-
-  /**
-   * Form fields. The surface and the border are the sort select of the
-   * reference; the border is below 3:1, so the visible label and the surface
-   * also mark the field. The placeholder and error colours are project
-   * decisions with at least 4.5:1 on the field and on the panel.
-   */
-  --surface-field: var(--surface-select);
-  --color-field-text: var(--color-text-primary);
-  --color-field-placeholder: var(--color-text-tertiary);
-  --color-field-border: rgb(242 236 245 / 25%);
-  --color-field-border-hover: rgb(242 236 245 / 45%);
-  --color-field-error: #ff7aa8;
-
-  /**
-   * The open list of a select. The reference shows only the closed box; the
-   * list continues it: the same surface and border, a faint row tint under
-   * the pointer and a violet tint on the chosen row. Project decisions.
-   */
-  --surface-picker: var(--surface-field);
-  --color-option-hover: rgb(242 236 245 / 8%);
-  --color-option-selected: rgb(138 43 226 / 32%);
-
-  /* Borders */
-  --color-border-light: #d8cdde;
-  --color-border-accent: rgb(138 43 226 / 50%);
   --stroke-standard: 1px;
   --stroke-indicator: 2px;
+  --stroke-promotion: calc(var(--stroke-standard) * var(--scale-promotion));
+  --stroke-promotion-arrow: 0.8px;
 
   /* Type */
   --font-family-body: var(--font-poppins), sans-serif;
@@ -204,10 +63,70 @@
   --space-6xl: 64px;
 
   /**
+   * Named spacings of the reference beside the scale, one name for each
+   * meaning, grouped by the part that uses them. Each one is fixed at every
+   * width: the phone frame uses the same values. The layout of the page
+   * (the gutter, the gaps between regions and the padding of a region) has
+   * the `--layout-` names below.
+   */
+
+  /* Header: navigation, icon buttons, reward box and level row */
+  --space-navigation-dot-gap: 6px;
+  --space-header-action-gap: 8.8px;
+  --space-badge-inset-block: -6px;
+  --space-badge-inset-inline: 26px;
+  --space-reward-gap: 7px;
+  --space-reward-inline-end: 10px;
+  --space-reward-text-gap: 3px;
+  --space-level-row-block: 7.4px;
+
+  /* Promotion panels */
+  --space-promotion-heading-gap: calc(5px * var(--scale-promotion));
+  --space-promotion-title-inline-end: 9px;
+
+  /* Category chips and rail controls */
+  --space-chip-gap: 6.72px;
+  --space-rail-inset: 1.6px;
+  --space-icon-nudge: 2px;
+
+  /* Filters and the game grid */
+  --space-option-gap: 10.4px;
+  --space-results-inline: 5px;
+  --space-results-block: 2px;
+  --space-grid-column-gap: 12.8px;
+  --space-grid-row-gap: 14.4px;
+
+  /* Article card */
+  --space-article-stack: 27px;
+
+  /* Providers panel and its marks */
+  --space-providers-stack: 21px;
+  --space-providers-star-gap: 13.6px;
+  --space-providers-title-gap: 5.6px;
+  --space-providers-panel-gap: 10px;
+  --space-provider-rail-gap: 14.4px;
+  --space-provider-rail-inset-start: 3.2px;
+  --space-provider-rail-inset-end: 14.4px;
+  --space-provider-mark-block: 10px;
+  --space-provider-mark-inline: 14px;
+
+  /* Footer columns and marks */
+  --space-footer-stack: 11.2px;
+  --space-footer-heading-gap: 9.6px;
+  --space-footer-marks-offset: 18.4px;
+  --space-heading-icon-gap: 6.4px;
+  --space-mark-block: 6.6px;
+  --space-mark-inline: 9.8px;
+
+  /* An icon beside the first line of a text, lowered to the text */
+  --space-icon-baseline: 0.1em;
+
+  /**
    * Radius. The 2, 8, 12, 24 and 999 px steps and the 4 px action corner come
    * from the reference layers; the 32 px band corner rounds the bottom of the
-   * level row and of the article card. One-off fractional radii stay literal
-   * in their features.
+   * level row and of the article card. The 1 px corner is the tile art, the
+   * 5.6 px corner the outlined footer mark. Each round shape (the 7 px dot,
+   * the 32 px arrow, the 40 px avatar) uses the pill.
    */
   --radius-xs: 2px;
   --radius-sm: 4px;
@@ -218,23 +137,30 @@
   --radius-xl: 24px;
   --radius-band: 32px;
   --radius-pill: 999px;
+  --radius-tile-art: 1px;
+  --radius-mark: 5.6px;
+  --radius-promotion: calc(var(--radius-lg) * var(--scale-promotion));
 
   /**
-   * Shadows from the reference. The dialog shadow is a project decision.
+   * Shadows from the reference. The dialog shadow is a project decision. The
+   * reference has two more shadows of zero size, which draw nothing.
    */
-  --shadow-tile: 0 10.4px 21.6px -14.4px rgb(26 14 36 / 76%);
-  --shadow-tile-accent: 0 0 14px rgb(255 45 142 / 72%);
-  --shadow-promotion: 12px 12px 0 rgb(138 43 226 / 14%);
+  --shadow-tile: 0 10.4px 21.6px -14.4px #{colors.palette(ink, 76%)};
+  --shadow-tile-accent: 0 0 14px #{colors.palette(pink, 72%)};
+  --shadow-promotion: 12px 12px 0 #{colors.palette(violet, 14%)};
   --shadow-article: 7px 7px 0 var(--color-brand-violet);
-  --shadow-header-phone: 0 1px 2px rgb(0 0 0 / 5%);
-  --shadow-dialog: 0 24px 48px -16px rgb(0 0 0 / 60%);
+  --shadow-header-phone: 0 1px 2px #{colors.palette(black, 5%)};
+  --shadow-dialog: 0 24px 48px -16px #{colors.palette(black, 60%)};
 
   /**
    * Control sizes. Each pointer target is at least 24 px. The 40 px action
    * height, the 36 px rail control and chip, the 12 px dot on a 24 px pitch,
    * the 18 px badge, the 16 px checkbox in a 38 px row, the 42 px field, the
    * 40 px avatar, the 5 px progress bar and the 7 px navigation dot are
-   * reference values. The 44 px phone menu row is a project decision.
+   * reference values. The 44 px phone menu row, the 44 px rows and the
+   * height limit of the open select list, the 28 px remove button of a filter
+   * chip and the 10 px checkbox tick are project decisions. The 16 px chip
+   * icon box and the 14 px select arrow are reference values.
    */
   --size-target-min: 24px;
   --size-action: 40px;
@@ -250,6 +176,12 @@
   --size-progress: 5px;
   --size-navigation-dot: 7px;
   --size-menu-link: 44px;
+  --size-picker-option: 44px;
+  --size-picker-max: 20rem;
+  --size-chip-icon: 16px;
+  --size-chip-remove: 28px;
+  --size-checkbox-tick: 10px;
+  --size-select-arrow: 14px;
   --size-dialog-center: 560px;
   --size-dialog-drawer: 400px;
 
@@ -314,7 +246,6 @@
     )};
 
   /* Focus */
-  --focus-ring-color: var(--color-brand-pink);
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
 
@@ -337,5 +268,16 @@
     --motion-duration-fast: 0ms;
     --motion-duration-base: 0ms;
     --motion-duration-slow: 0ms;
+  }
+}
+
+/**
+ * The reward box of the reference uses Cousine in the desktop header and
+ * Inter in the phone header. The compact header, below the full header
+ * breakpoint, takes the phone family.
+ */
+@include breakpoints.media-down(header-full) {
+  :root {
+    --font-family-reward: var(--font-family-interface);
   }
 }

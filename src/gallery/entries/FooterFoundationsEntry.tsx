@@ -1,3 +1,5 @@
+import { Divider } from '@/components/ui/Divider'
+
 import { GalleryIcon } from '../GalleryIcon'
 import type { GalleryEntry } from '../galleryEntry'
 import { Specimen, SpecimenGroup } from '../Specimen'
@@ -45,7 +47,11 @@ function FooterFoundationsExamples() {
               <p className={styles.mark}>Demo mark</p>
             </div>
             <div className={styles.legal}>
-              <p>Demo licence text in white at 38%, as drawn: 3.53:1 on the footer surface.</p>
+              <Divider />
+              <p className={styles.licence}>
+                Demo licence text in white at 38%, as drawn: 3.53:1 on the footer surface.
+              </p>
+              <Divider tone="subtle" className={styles.copyrightLine} />
               <p className={styles.copyright}>© Demo · All rights reserved</p>
             </div>
           </div>

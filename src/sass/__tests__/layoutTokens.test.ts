@@ -4,12 +4,11 @@ import { evaluateClamp } from './evaluateClamp'
 
 function readLayoutTokens(): Map<string, string> {
   const css = compileSass(`@use 'tokens';`)
-  const rootRule = /:root \{([^}]*)\}/.exec(css)?.[1] ?? ''
+  const topLevelRootRules = [...css.matchAll(/^:root \{([^}]*)\}/gm)].map(([, body = '']) => body)
   return new Map(
-    [...rootRule.matchAll(/(--layout-[\w-]+):\s*([^;]+);/g)].map(([, name = '', value = '']) => [
-      name,
-      value.trim().replace(/\s+/g, ' '),
-    ]),
+    [...topLevelRootRules.join('\n').matchAll(/(--layout-[\w-]+):\s*([^;]+);/g)].map(
+      ([, name = '', value = '']) => [name, value.trim().replace(/\s+/g, ' ')],
+    ),
   )
 }
 

@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 
 import { setWindowWidth } from '../helpers/layout'
 import { measureLayoutShift } from '../helpers/layout-shift'
+import { gamesPagePath } from '../helpers/routes'
 import { chromiumOnlyTag, ownViewportTag } from '../helpers/tags'
 
 const zoomFactors = [1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4] as const
@@ -11,7 +12,7 @@ test.describe('Layout stability', { tag: [chromiumOnlyTag, ownViewportTag] }, ()
     test(`shifts no layout from load to idle at ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
 
-      const layoutShift = await measureLayoutShift(page, '/')
+      const layoutShift = await measureLayoutShift(page, gamesPagePath)
 
       expect(layoutShift.entries).toEqual([])
       expect(layoutShift.total).toBe(0)
@@ -24,7 +25,7 @@ test.describe('Layout stability', { tag: [chromiumOnlyTag, ownViewportTag] }, ()
    */
   for (const width of [1920, 2560]) {
     test(`enlarges the heading at each zoom step at ${width} px`, async ({ page }) => {
-      await page.goto('/')
+      await page.goto(gamesPagePath)
       const heading = page.getByRole('heading', { level: 1 })
       const screenSizes: number[] = []
 

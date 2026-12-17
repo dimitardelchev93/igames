@@ -1,8 +1,10 @@
+@use 'gallery/gallery';
+
 .demo {
   display: grid;
   gap: var(--space-md);
   justify-items: start;
-  inline-size: min(100%, 420px);
+  inline-size: min(100%, gallery.$notice-width);
 }
 
 .slot {

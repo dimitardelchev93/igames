@@ -47,12 +47,13 @@ export const focusRingColorToken = '--focus-ring-color'
 
 /**
  * The focus ring colours of the token demonstration. Each has at least 3:1
- * on every page surface.
+ * on every page surface. The colours are in the palette of the design
+ * system; the demonstration stylesheet names them on the root element.
  */
 export const focusRingChoices = [
   { id: 'brand-pink', label: 'Brand pink (default)', value: null },
-  { id: 'cyan', label: 'Cyan', value: '#00e5ff' },
-  { id: 'yellow', label: 'Yellow', value: '#ffd400' },
+  { id: 'cyan', label: 'Cyan', value: 'var(--gallery-focus-cyan)' },
+  { id: 'yellow', label: 'Yellow', value: 'var(--gallery-focus-yellow)' },
 ] as const
 
 export type FocusRingChoiceId = (typeof focusRingChoices)[number]['id']

@@ -32,7 +32,8 @@
   inline-size: 100%;
   min-block-size: var(--size-field);
   padding-block: 0;
-  padding-inline: calc(17px - var(--stroke-standard)) calc(17px + 14px + var(--space-sm));
+  padding-inline: var(--space-lg)
+    calc(var(--space-lg) + var(--stroke-standard) + var(--size-select-arrow) + var(--space-sm));
   color: var(--color-field-text);
   color-scheme: dark;
   text-overflow: ellipsis;
@@ -63,7 +64,7 @@
 .chevron {
   position: absolute;
   inset-block-start: 50%;
-  inset-inline-end: 17px;
+  inset-inline-end: calc(var(--space-lg) + var(--stroke-standard));
   pointer-events: none;
   translate: 0 -50%;
   transition: rotate var(--motion-duration-fast) var(--motion-easing-standard);
@@ -97,7 +98,7 @@
     }
 
     &::picker(select) {
-      max-block-size: min(20rem, 50dvh);
+      max-block-size: min(var(--size-picker-max), 50dvh);
       padding: var(--space-xs);
       margin-block: var(--space-xs);
       overflow-y: auto;
@@ -114,8 +115,8 @@
       display: flex;
       gap: var(--space-sm);
       align-items: center;
-      min-block-size: 44px;
-      padding-inline: calc(17px - var(--stroke-standard) - var(--space-xs));
+      min-block-size: var(--size-picker-option);
+      padding-inline: calc(var(--space-lg) - var(--space-xs));
       overflow-wrap: anywhere;
       cursor: pointer;
       background-color: transparent;

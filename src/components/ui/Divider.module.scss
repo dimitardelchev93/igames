@@ -1,0 +1,14 @@
+/**
+ * One stroke across the full inline size, with no margin of its own: the
+ * parent sets the space around it.
+ */
+.divider {
+  inline-size: 100%;
+  margin: 0;
+  border: 0;
+  border-block-start: var(--stroke-standard) solid var(--color-footer-divider);
+}
+
+.subtle {
+  border-block-start-color: var(--color-footer-divider-subtle);
+}

@@ -1,15 +1,20 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
+import { waitForHydration } from './hydration'
+
 export const galleryPath = '/gallery'
 
 /**
  * Opens the component gallery with reduced motion, so a dialog is in its
- * final place as soon as it opens.
+ * final place as soon as it opens, and waits until React has hydrated it:
+ * gallery tests add styles to the page and read values that the browser
+ * fills in after hydration.
  */
 export async function openGallery(page: Page): Promise<void> {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(galleryPath)
   await expect(page.getByRole('heading', { level: 1, name: 'Component gallery' })).toBeVisible()
+  await waitForHydration(page)
 }
 
 /**

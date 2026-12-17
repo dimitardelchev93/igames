@@ -52,7 +52,7 @@
   inline-size: 0;
   min-inline-size: 0;
   min-block-size: calc(var(--size-field) - 2 * var(--stroke-standard));
-  padding-inline: calc(17px - var(--stroke-standard));
+  padding-inline: var(--space-lg);
   color: inherit;
   background: transparent;
   border: 0;
@@ -94,6 +94,6 @@
 
   svg {
     flex-shrink: 0;
-    margin-block-start: 0.1em;
+    margin-block-start: var(--space-icon-baseline);
   }
 }

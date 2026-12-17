@@ -1,3 +1,4 @@
+import { siteRoutes } from '../../../tests/helpers/routes'
 import { gamesPagePath, homePagePath, simplePages } from '../routes'
 
 describe('site routes', () => {
@@ -29,5 +30,17 @@ describe('site routes', () => {
     for (const reserved of ['/api', '/gallery', '/fi', '/casino']) {
       expect(simplePagePaths).not.toContain(reserved)
     }
+  })
+
+  it('matches the hand-written route table of the browser tests', () => {
+    const pagesInTable = siteRoutes
+      .filter(({ status }) => status === 200)
+      .map(({ path, heading }) => ({ path, heading }))
+
+    expect(pagesInTable).toEqual([
+      { path: homePagePath, heading: 'Homepage' },
+      { path: gamesPagePath, heading: 'Casino Games' },
+      ...Object.values(simplePages).map(({ path, name }) => ({ path, heading: name })),
+    ])
   })
 })

@@ -1,8 +1,7 @@
+@use 'sass/typography';
+
 .heading {
-  font-family: var(--font-family-display-heavy);
-  font-size: var(--font-size-display);
-  font-weight: var(--font-weight-black);
-  line-height: normal;
-  letter-spacing: var(--letter-spacing-display);
+  @include typography.type-style(page-heading);
+
   color: var(--color-text-primary);
 }

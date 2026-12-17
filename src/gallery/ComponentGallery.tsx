@@ -2,14 +2,16 @@ import { mainContentId } from '@/config/landmarks'
 
 import styles from './ComponentGallery.module.scss'
 import { FocusRingTokenDemo } from './FocusRingTokenDemo'
+import { galleryFoundations } from './foundations/galleryFoundations'
 import { galleryEntries } from './galleryEntries'
 import { galleryMarker, galleryPageLayoutPath } from './galleryContent'
 import { GallerySection } from './GallerySection'
 import { ReferenceCheck } from './ReferenceCheck'
 
 /**
- * The local component gallery: the token demonstration, the reference
- * check and one section for each entry of `galleryEntries`.
+ * The local component gallery: the foundation pages, the token
+ * demonstration, the reference check and one section for each entry of
+ * `galleryEntries`.
  */
 export function ComponentGallery() {
   return (
@@ -26,7 +28,7 @@ export function ComponentGallery() {
         </p>
         <nav aria-label="Gallery sections">
           <ul className={styles.contents}>
-            {galleryEntries.map(({ id, title }) => (
+            {[...galleryFoundations, ...galleryEntries].map(({ id, title }) => (
               <li key={id}>
                 <a href={`#${id}`}>{title}</a>
               </li>
@@ -34,6 +36,9 @@ export function ComponentGallery() {
           </ul>
         </nav>
       </div>
+      {galleryFoundations.map(({ id, Page }) => (
+        <Page key={id} />
+      ))}
       <FocusRingTokenDemo />
       <ReferenceCheck />
       {galleryEntries.map((entry) => (
