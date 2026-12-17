@@ -1,0 +1,70 @@
+@use 'sass:map';
+@use 'sass/breakpoints';
+
+$game-grid-container: map.get(breakpoints.$breakpoints, grid-4-columns, container);
+
+.frame {
+  padding-block: var(--layout-catalogue-padding-block-start)
+    var(--layout-catalogue-padding-block-end);
+}
+
+.heading {
+  margin-block-end: var(--layout-catalogue-heading-gap);
+}
+
+/**
+ * One column below the breakpoint, where the sidebar row holds only the
+ * closed dialog and has no height. From the breakpoint the sidebar spans the
+ * rows of the results column, and the last row takes any extra height, so a
+ * tall sidebar never moves the results or Load More.
+ */
+.body {
+  display: grid;
+  grid-template-areas:
+    'sidebar'
+    'toolbar'
+    'results'
+    'load-more';
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+
+  @include breakpoints.container-up(filters-sidebar) {
+    grid-template-areas:
+      'sidebar toolbar'
+      'sidebar results'
+      'sidebar load-more';
+    grid-template-rows: auto auto 1fr;
+    grid-template-columns: var(--layout-sidebar-width) minmax(0, 1fr);
+    column-gap: var(--layout-sidebar-gap);
+  }
+}
+
+.sidebar {
+  grid-area: sidebar;
+  min-width: 0;
+}
+
+/**
+ * In sidebar mode the toolbar has no gap: the reference shows nothing there,
+ * and the catalogue adds its own spacing if it shows a part.
+ */
+.toolbar {
+  grid-area: toolbar;
+  min-width: 0;
+
+  @include breakpoints.container-down(filters-sidebar) {
+    margin-block-end: var(--layout-catalogue-toolbar-gap);
+  }
+}
+
+.results {
+  grid-area: results;
+  min-width: 0;
+
+  @include breakpoints.query-container($game-grid-container);
+}
+
+.loadMore {
+  grid-area: load-more;
+  min-width: 0;
+}

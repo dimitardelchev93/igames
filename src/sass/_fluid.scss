@@ -29,10 +29,10 @@ $root-font-size: 16px;
   @return math.div($size-at-max - $size-at-min, $max-width - $min-width);
 }
 
-@function -line-terms($size-at-min, $size-at-max, $min-width, $max-width) {
+@function -line-terms($size-at-min, $size-at-max, $min-width, $max-width, $unit: vw) {
   $slope: -slope($size-at-min, $size-at-max, $min-width, $max-width);
   $intercept: $size-at-min - $slope * $min-width;
-  @return '#{-round($intercept)} + #{-round($slope * 100)}vw';
+  @return '#{-round($intercept)} + #{-round($slope * 100)}#{$unit}';
 }
 
 /**
@@ -48,6 +48,20 @@ $root-font-size: 16px;
   @return clamp(
     #{math.min($size-at-min, $size-at-max)},
     #{-line-terms($size-at-min, $size-at-max, $min-width, $max-width)},
+    #{math.max($size-at-min, $size-at-max)}
+  );
+}
+
+/**
+ * A length that changes with the inline size of its query container between
+ * two container widths and is constant outside them. The `cqi` unit resolves
+ * against the nearest container of the element that uses the value, so a
+ * custom property with this value follows the container where it is read.
+ */
+@function fluid-container-length($size-at-min, $size-at-max, $min-width, $max-width) {
+  @return clamp(
+    #{math.min($size-at-min, $size-at-max)},
+    #{-line-terms($size-at-min, $size-at-max, $min-width, $max-width, cqi)},
     #{math.max($size-at-min, $size-at-max)}
   );
 }

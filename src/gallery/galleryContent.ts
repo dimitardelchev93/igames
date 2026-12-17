@@ -5,6 +5,12 @@
 export const galleryMarker = 'igames-component-gallery'
 
 /**
+ * The address of the gallery page that shows the page layout with a
+ * placeholder block in each slot.
+ */
+export const galleryPageLayoutPath = '/gallery/page-layout'
+
+/**
  * The container widths at which the gallery shows each component, in CSS px:
  * the narrowest supported width, the phone reference, a tablet and the
  * desktop column.
