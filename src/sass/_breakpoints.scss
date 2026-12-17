@@ -1,0 +1,18 @@
+/**
+ * Layouts are mobile first: styles without a query target the 402 px phone
+ * reference, and the mixins add the wider layouts up to the 1600 px desktop
+ * reference.
+ */
+$desktop-reference-width: 1600px;
+
+@mixin from-width($min-width) {
+  @media (min-width: $min-width) {
+    @content;
+  }
+}
+
+@mixin from-desktop-reference {
+  @include from-width($desktop-reference-width) {
+    @content;
+  }
+}

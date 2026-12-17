@@ -1,0 +1,99 @@
+/**
+ * Design tokens as CSS custom properties. Values come from the reference
+ * variables and the measured surfaces. Components read these names, never the
+ * raw values, so one change here reaches every layout.
+ */
+:root {
+  /* Brand */
+  --color-brand-violet: #8a2be2;
+  --color-brand-pink: #ff2d8e;
+  --color-brand-ink: #1a0e24;
+  --color-brand-mist: #f2ecf5;
+
+  /* Text */
+  --color-text-primary: #f2ecf5;
+  --color-text-secondary: #c9becf;
+  --color-text-tertiary: #9f91aa;
+  --color-text-warm: #d7d0c2;
+  --color-text-navigation: rgb(242 236 245 / 70%);
+  --color-text-on-light: #1a0e24;
+
+  /* Surfaces */
+  --surface-page-top: #241333;
+  --surface-page-bottom: #1a0e24;
+  --surface-page-phone-top: #0f0715;
+  --surface-page-phone-bottom: #1b0e26;
+  --surface-header: #1b0e26;
+  --surface-header-row: #1a0e24;
+  --surface-panel: #1c0e27;
+  --surface-card: #1b0e26;
+  --surface-footer: #241333;
+  --surface-sidebar: rgb(255 255 255 / 4%);
+  --surface-select: #2f2239;
+  --surface-tile: #171717;
+  --surface-light: #ffffff;
+
+  /* Borders */
+  --color-border-light: #d8cdde;
+  --color-border-accent: rgb(138 43 226 / 50%);
+  --stroke-standard: 1px;
+
+  /* Type */
+  --font-family-body: var(--font-poppins), sans-serif;
+  --font-family-interface: var(--font-inter), sans-serif;
+  --font-family-display: var(--font-archivo-black), sans-serif;
+  --font-family-display-heavy: var(--font-archivo), sans-serif;
+  --font-family-reward: var(--font-cousine), monospace;
+  --font-size-label: 0.75rem;
+  --font-size-body: 1rem;
+  --font-size-heading: 2rem;
+  --font-size-display: 3rem;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+  --font-weight-extra-bold: 800;
+  --font-weight-black: 900;
+  --letter-spacing-display: -0.0225em;
+
+  /* Spacing */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 20px;
+  --space-2xl: 24px;
+  --space-3xl: 32px;
+  --space-4xl: 40px;
+  --space-5xl: 48px;
+  --space-6xl: 64px;
+
+  /* Radius */
+  --radius-xs: 2px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+
+  /* Layout */
+  --layout-content-max-width: 1280px;
+  --layout-gutter: var(--space-lg);
+
+  /* Focus */
+  --focus-ring-color: var(--color-brand-pink);
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+
+  /* Motion */
+  --motion-duration-fast: 120ms;
+  --motion-duration-base: 200ms;
+  --motion-duration-slow: 320ms;
+  --motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-duration-fast: 0ms;
+    --motion-duration-base: 0ms;
+    --motion-duration-slow: 0ms;
+  }
+}

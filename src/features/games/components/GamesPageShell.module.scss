@@ -1,0 +1,26 @@
+@use 'sass/breakpoints';
+
+.page {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100dvh;
+  background: linear-gradient(
+    to bottom,
+    var(--surface-page-phone-top),
+    var(--surface-page-phone-bottom)
+  );
+
+  @include breakpoints.from-desktop-reference {
+    background: linear-gradient(to bottom, var(--surface-page-top), var(--surface-page-bottom));
+  }
+}
+
+.main:focus {
+  outline: none;
+}
+
+.contentColumn {
+  width: min(100% - 2 * var(--layout-gutter), var(--layout-content-max-width));
+  margin-inline: auto;
+}
