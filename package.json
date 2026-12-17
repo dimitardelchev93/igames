@@ -15,7 +15,7 @@
   ],
   "scripts": {
     "dev": "next dev --port 3210",
-    "gallery": "IGAMES_GALLERY=1 next dev --port 3212",
+    "gallery": "IGAMES_GALLERY=1 next dev --port 3213",
     "build": "next build",
     "start": "next start",
     "clean": "rm -rf .next .next-gallery coverage test-results playwright-report blob-report tsconfig.tsbuildinfo",

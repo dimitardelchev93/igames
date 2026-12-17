@@ -36,7 +36,7 @@ The second command downloads the browsers for the browser tests into the user ca
 | Script | What it does |
 | --- | --- |
 | `yarn dev` | Development server on http://localhost:3210. For another port: `yarn next dev --port <n>` |
-| `yarn gallery` | Component gallery on http://localhost:3212/gallery, a development server of its own build. For another port: `yarn gallery --port <n>` |
+| `yarn gallery` | Component gallery on http://localhost:3213/gallery, a development server of its own build. For another port: `yarn gallery --port <n>` |
 | `yarn build` | Production build |
 | `yarn start` | Production server (`--port` sets the port) |
 | `yarn clean` | Removes build, test and coverage output |
@@ -58,7 +58,7 @@ The second command downloads the browsers for the browser tests into the user ca
 | `src/gallery/` | The component gallery: one entry file per component in `entries/` |
 | `src/assets/icons/` | Icon files that the components and the gallery import |
 | `src/features/<feature>/` | Feature components, hooks, helpers and their tests |
-| `src/sass/` | Design tokens, reset, fluid functions, breakpoint, layout and focus mixins, global styles |
+| `src/sass/` | Design tokens, the colour palette, named text styles, reset, fluid functions, breakpoint, layout and focus mixins, global styles |
 | `src/fonts/` | Font declarations, one CSS variable per family |
 | `tests/e2e/` | Playwright tests |
 | `tests/helpers/` | Shared browser test helpers: widths, width sweep, accessibility, layout shift, text size, gallery |
@@ -86,12 +86,15 @@ The gallery shows each primitive of `src/components/ui/` with each variant and s
 | `TextField` | Sign-in and registration, with a password toggle and an error state |
 | `Notice` | A short status or alert message |
 | `Dialog` | Account UI, game details with sign-in, the filter form (`screen-then-drawer`) and the phone menu; optional `actions` and `returnFocus` |
+| `Divider` | The lines above the licence text and the copyright line of the footer; an `hr` with a `standard` or `subtle` tone |
+
+The first five sections draw the foundations: every text style with an English and a Finnish specimen, every spacing value and size, every colour, line width, radius and shadow, and every icon file. All colour values live in one palette, `src/sass/_colors.scss`; a part takes a named text style and a spacing, colour, radius, line or shadow name, and a unit test fails on a literal value in a part.
 
 The last section, "Footer and providers foundations", shows the footer and providers tokens, type styles and icons. Their composites belong to the footer and providers features.
 
 **Walkthrough, two minutes.**
 
-1. Run `yarn gallery` and open http://localhost:3212/gallery. Use `localhost`: the development server refuses its scripts to `127.0.0.1`.
+1. Run `yarn gallery` and open http://localhost:3213/gallery. Use `localhost`: the development server refuses its scripts to `127.0.0.1`.
 2. In "One token, every component", pick Cyan. Press Tab from the colour choice: Deposit and the Rewards button both show a cyan focus ring. Press "Restore default": the ring is brand pink again. Both controls read one token, `--focus-ring-color`.
 3. In Dialog, press "Open game details". Focus is on "Save to favourites". Press Tab and Shift+Tab: focus stays in the dialog. Activate "Save to favourites": the same dialog shows the sign-in view, with focus in Alias, and a click outside does not close it. Press Escape: focus returns to the opener.
 4. In Dialog, open "Filters" in a window below 600 px: the form fills the screen and "Show results" stays in view. Widen the window past 1100 px with the form open: the dialog closes and focus moves to the same control in the sidebar.

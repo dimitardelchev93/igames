@@ -1,12 +1,12 @@
+@use 'gallery/gallery';
+
 .group {
   display: grid;
   gap: var(--space-sm);
 }
 
 .groupTitle {
-  font-family: var(--font-family-interface);
-  font-size: var(--font-size-body);
-  font-weight: var(--font-weight-bold);
+  @include gallery.type-style(group-title);
 }
 
 .list {
@@ -30,7 +30,8 @@
 }
 
 .state {
-  font-size: var(--font-size-label);
+  @include gallery.type-style(caption);
+
   color: var(--color-text-tertiary);
 }
 

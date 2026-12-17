@@ -1,0 +1,208 @@
+@use 'gallery/gallery';
+@use 'sass/typography';
+
+$family-names: ('body', 'interface', 'display', 'display-heavy', 'reward');
+$weight-names: ('regular', 'medium', 'bold', 'extra-bold', 'black');
+
+.groups {
+  display: grid;
+  gap: var(--space-2xl);
+
+  /* A token name; a value in a caption keeps the caption style. */
+  code:not(.value code) {
+    @include gallery.type-style(token-name);
+
+    overflow-wrap: anywhere;
+    color: var(--color-text-primary);
+  }
+}
+
+.group {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.rows {
+  display: grid;
+  gap: var(--space-lg);
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  gap: var(--space-xs);
+  min-inline-size: 0;
+  padding-block-end: var(--space-lg);
+  border-block-end: var(--stroke-standard) solid var(--color-border-light);
+}
+
+.value {
+  @include gallery.type-style(caption);
+
+  overflow-wrap: anywhere;
+  color: var(--color-text-tertiary);
+}
+
+/* Type */
+
+.familySample {
+  @include typography.type-style(body);
+
+  overflow-wrap: anywhere;
+  color: var(--color-text-primary);
+}
+
+@each $name in $family-names {
+  .family-#{$name} {
+    font-family: var(--font-family-#{$name});
+  }
+}
+
+@each $name in $weight-names {
+  .weight-#{$name} {
+    font-weight: var(--font-weight-#{$name});
+  }
+}
+
+.typeSample {
+  overflow-wrap: anywhere;
+  color: var(--color-text-primary);
+}
+
+@each $name, $style in typography.$type-styles {
+  .style-#{$name} {
+    @include typography.type-style($name);
+  }
+}
+
+.typeValues {
+  @include gallery.type-style(caption);
+
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-lg);
+  margin-block-start: var(--space-xs);
+  color: var(--color-text-tertiary);
+
+  div {
+    display: flex;
+    gap: var(--space-xs);
+    min-inline-size: 0;
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: var(--color-text-secondary);
+  }
+}
+
+/* Spacing and sizes */
+
+.measureRow {
+  display: grid;
+  grid-template-columns: minmax(0, gallery.$token-name-column) minmax(0, 1fr);
+  gap: var(--space-xs) var(--space-lg);
+  align-items: center;
+}
+
+.bar {
+  grid-column: 1 / -1;
+  display: block;
+  inline-size: max(var(--sample), calc(var(--sample) * -1));
+  block-size: var(--space-lg);
+  background-color: var(--color-brand-violet);
+}
+
+.cappedBar {
+  max-inline-size: 100%;
+}
+
+/* Swatches, lines, radii and shadows */
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, gallery.$swatch-column), 1fr));
+  gap: var(--space-lg);
+  padding: 0;
+  list-style: none;
+}
+
+.swatchItem {
+  display: grid;
+  gap: var(--space-xs);
+  align-content: start;
+  min-inline-size: 0;
+}
+
+.swatch {
+  display: block;
+  block-size: gallery.$swatch-size;
+  background: var(--sample);
+  border: var(--stroke-standard) solid var(--color-border-light);
+  border-radius: var(--radius-sm);
+}
+
+.pair {
+  @include typography.type-style(body);
+
+  padding: var(--space-md);
+  color: var(--sample-text);
+  background: var(--sample-surface);
+  border-radius: var(--radius-sm);
+}
+
+.stroke {
+  display: block;
+  margin-block: var(--space-lg);
+  border-block-start: var(--sample) solid var(--color-text-primary);
+}
+
+.radius,
+.shadow {
+  display: block;
+  inline-size: gallery.$swatch-size;
+  block-size: gallery.$swatch-size;
+  border-radius: var(--sample);
+}
+
+.radius {
+  border: var(--stroke-standard) solid var(--color-text-primary);
+}
+
+.shadow {
+  margin: var(--space-lg);
+  background-color: var(--surface-card);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--sample);
+}
+
+/* Icons */
+
+.icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, gallery.$swatch-column), 1fr));
+  gap: var(--space-lg);
+  padding: 0;
+  list-style: none;
+}
+
+.iconItem {
+  display: grid;
+  gap: var(--space-xs);
+  align-content: start;
+  min-inline-size: 0;
+}
+
+.iconTile {
+  display: grid;
+  place-items: center;
+  block-size: gallery.$swatch-size;
+  background-color: var(--surface-panel);
+  border-radius: var(--radius-sm);
+}
+
+.onLight {
+  background-color: var(--surface-chip-light);
+}

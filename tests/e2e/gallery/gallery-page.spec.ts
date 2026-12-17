@@ -14,12 +14,17 @@ test.describe('Component gallery', () => {
     expect(await findAccessibilityViolations(page)).toEqual([])
   })
 
-  test('has one section for each primitive and four width frames for each part that uses them', async ({
+  test('has one section for each foundation and primitive and four width frames for each part that uses them', async ({
     page,
   }) => {
     await openGallery(page)
 
     for (const title of [
+      'Type',
+      'Spacing',
+      'Colours',
+      'Lines, radius and shadows',
+      'Icons',
       'NavLink',
       'Button',
       'IconButton',
@@ -33,11 +38,19 @@ test.describe('Component gallery', () => {
       'TextField',
       'Notice',
       'Dialog',
+      'Divider',
       'Footer and providers foundations',
     ]) {
       await expect(page.getByRole('heading', { level: 2, name: title, exact: true })).toBeVisible()
     }
-    for (const title of ['Button', 'IconButton', 'ProgressBar', 'CarouselDots', 'Chip']) {
+    for (const title of [
+      'Button',
+      'IconButton',
+      'ProgressBar',
+      'CarouselDots',
+      'Chip',
+      'Divider',
+    ]) {
       for (const width of [280, 402, 768, 1280]) {
         await expect(
           page.getByRole('region', { name: `${title} in a ${width} px container`, exact: true }),

@@ -1,0 +1,324 @@
+@use 'sass:color';
+@use 'sass:list';
+@use 'sass:map';
+@use 'sass:math';
+@use 'sass:string';
+
+/**
+ * Every raw colour of the page, each one time. The tokens below and the
+ * gallery read these through `palette()`, and no other stylesheet writes a
+ * colour value. The names say what the colour is; the tokens say what it
+ * does.
+ */
+$palette: (
+  violet: #8a2be2,
+  violet-dark: #7b24cf,
+  violet-darker: #6a1fb3,
+  violet-deep: #2a123f,
+  pink: #ff2d8e,
+  pink-light: #ff7aa8,
+  ink: #1a0e24,
+  mist: #f2ecf5,
+  lilac: #c9becf,
+  mauve: #9f91aa,
+  heather: #d8cdde,
+  warm: #d7d0c2,
+  umber: #4f4b42,
+  cream: #f7f5ef,
+  white: #ffffff,
+  black: #000000,
+  grey: #767676,
+  charcoal: #171717,
+  plum: #241333,
+  night: #0f0715,
+  aubergine: #1b0e26,
+  panel: #1c0e27,
+  grape: #2f2239,
+  midnight: #1c0937,
+  /* Pixels measured in the 1× reference, for the reference check of the gallery */
+  measured-strip: #231231,
+  measured-band: #1d0f28,
+  // Two focus ring colours that the token demonstration of the gallery offers
+  demo-cyan: #00e5ff,
+  demo-yellow: #ffd400,
+);
+
+/**
+ * One colour of the palette, at full strength or at an opacity in percent.
+ */
+@function palette($name, $opacity: 100%) {
+  $colour: map.get($palette, $name);
+  @if not $colour {
+    @error 'Unknown palette colour "#{$name}". Known: #{map.keys($palette)}.';
+  }
+  @if $opacity == 100% {
+    @return $colour;
+  }
+  @return string.unquote('rgb(#{-channels($colour)} / #{$opacity})');
+}
+
+@function -channels($colour) {
+  $channels: ();
+  @each $channel in ('red', 'green', 'blue') {
+    $channels: list.append($channels, color.channel($colour, $channel, $space: rgb));
+  }
+  @return $channels;
+}
+
+/**
+ * A radial gradient that an SVG image draws, for an ellipse that CSS cannot
+ * draw: a skewed one. The matrix and the stops are the reference values; the
+ * image stretches with its box, as in the reference.
+ */
+@function -svg-radial($width, $height, $matrix, $stops) {
+  $stop-markup: '';
+  @each $name, $opacity, $offset in $stops {
+    $stop-markup: '#{$stop-markup}%3Cstop offset=%22#{$offset}%22 stop-color=%22rgb(#{-channels(map.get($palette, $name))})%22 stop-opacity=%22#{math.div($opacity, 100%)}%22/%3E';
+  }
+  @return string.unquote(
+    'url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 #{$width} #{$height}%22 preserveAspectRatio=%22none%22%3E%3CradialGradient id=%22g%22 gradientUnits=%22userSpaceOnUse%22 cx=%220%22 cy=%220%22 r=%2210%22 gradientTransform=%22matrix(#{$matrix})%22%3E#{$stop-markup}%3C/radialGradient%3E%3Crect width=%22100%25%22 height=%22100%25%22 fill=%22url(%23g)%22/%3E%3C/svg%3E")'
+  );
+}
+
+/**
+ * Colour, surface and gradient tokens. Values come from the reference
+ * variables and the measured surfaces. Components read these names, never the
+ * raw values, so one change here reaches every layout. `_tokens.scss` writes
+ * them once; a stylesheet that needs only `palette()` can load this file
+ * without a copy of the tokens.
+ */
+@mixin root-tokens {
+  :root {
+    /* Brand */
+    --color-brand-violet: #{palette(violet)};
+    --color-brand-pink: #{palette(pink)};
+    --color-brand-ink: #{palette(ink)};
+    --color-brand-mist: #{palette(mist)};
+
+    /* Text */
+    --color-text-primary: #{palette(mist)};
+    --color-text-secondary: #{palette(lilac)};
+    --color-text-tertiary: #{palette(mauve)};
+    --color-text-warm: #{palette(warm)};
+    --color-text-navigation: #{palette(mist, 70%)};
+    --color-text-on-light: #{palette(ink)};
+
+    /**
+     * Footer text on the footer surface, from the reference: headings white,
+     * links 58%, intro 56%, language rows 70%, the outlined mark 72%, the
+     * copyright line 46%, the licence text 38%. The licence text stays as drawn
+     * at 3.53:1, below 4.5:1, by the owner decision that text contrast follows
+     * the reference. Link hover is a project decision.
+     */
+    --color-footer-heading: #{palette(white)};
+    --color-footer-link: #{palette(white, 58%)};
+    --color-footer-link-hover: #{palette(white, 88%)};
+    --color-footer-intro: #{palette(white, 56%)};
+    --color-footer-option: #{palette(white, 70%)};
+    --color-footer-option-current: #{palette(white)};
+    --color-footer-mark: #{palette(white, 72%)};
+    --color-footer-legal: #{palette(white, 38%)};
+    --color-footer-copyright: #{palette(white, 46%)};
+
+    /**
+     * Providers panel. The eyebrow is the brand violet as drawn, 3.09:1 on the
+     * panel, by the owner decision that text contrast follows the reference.
+     */
+    --color-providers-eyebrow: var(--color-brand-violet);
+    --color-providers-title: var(--color-brand-mist);
+
+    /* Surfaces */
+    --surface-page-top: #{palette(plum)};
+    --surface-page-bottom: #{palette(ink)};
+    --surface-page-phone-top: #{palette(night)};
+    --surface-page-phone-bottom: #{palette(aubergine)};
+    --surface-header: #{palette(aubergine)};
+    --surface-header-row: #{palette(ink)};
+    --surface-panel: #{palette(panel)};
+    --surface-card: #{palette(aubergine)};
+    --surface-footer: #{palette(plum)};
+    --surface-sidebar: #{palette(white, 4%)};
+    --surface-select: #{palette(grape)};
+    --surface-tile: #{palette(charcoal)};
+    --surface-light: #{palette(white)};
+
+    /**
+     * Overlays. The reference has no dialog, so the backdrop and the dialog
+     * shadow are project decisions; the dialog uses the panel surface.
+     */
+    --surface-dialog: var(--surface-panel);
+    --surface-backdrop: #{palette(night, 72%)};
+
+    /**
+     * Actions. The fills, borders and labels come from Deposit, Read More, Load
+     * More, the header icon buttons and the category forward control. Hover,
+     * active and disabled are project decisions: hover and active darken the
+     * violet, because a lighter violet drops the label below 4.5:1.
+     */
+    --color-action-primary: var(--color-brand-violet);
+    --color-action-primary-hover: #{palette(violet-dark)};
+    --color-action-primary-active: #{palette(violet-darker)};
+    --color-action-label: var(--color-text-primary);
+    --color-action-secondary: #{palette(black)};
+    --color-action-secondary-hover: #{palette(midnight)};
+    --color-action-secondary-border: var(--color-brand-violet);
+    --color-action-quiet-border: #{palette(mist, 18%)};
+    --color-action-quiet-hover: #{palette(mist, 8%)};
+    --color-action-quiet-active: #{palette(mist, 14%)};
+
+    /* Count badge, on an icon button or alone */
+    --color-badge: var(--color-brand-violet);
+    --color-badge-label: var(--color-text-primary);
+
+    /**
+     * Category chips. The default chip has a violet outline and warm text; the
+     * selected chip is filled. Hover reuses the quiet action tint. The last two
+     * chips of the reference use a light style: a cream surface and an umber
+     * label.
+     */
+    --color-chip-border: var(--color-brand-violet);
+    --color-chip-label: var(--color-text-warm);
+    --color-chip-selected: var(--color-brand-violet);
+    --color-chip-selected-label: var(--color-text-primary);
+    --surface-chip-light: #{palette(cream)};
+    --color-chip-light-label: #{palette(umber)};
+
+    /**
+     * Supplier checkboxes. The box border is the reference grey; the checked
+     * fill and the tick are project decisions.
+     */
+    --color-checkbox-border: #{palette(grey)};
+    --color-checkbox-checked: var(--color-brand-violet);
+    --color-checkbox-tick: var(--color-text-primary);
+    --color-option-label: var(--color-text-warm);
+
+    /* Avatar: initials on the light circle of the reference */
+    --surface-avatar: var(--color-brand-mist);
+    --color-avatar-label: var(--color-text-on-light);
+
+    /* Progress bar: a faint track and a violet fill that fades in from the start */
+    --color-progress-track: #{palette(mist, 7%)};
+    --color-progress-fill-start: #{palette(violet, 53%)};
+    --color-progress-fill-end: var(--color-brand-violet);
+
+    /* Navigation link: the current link has a violet dot */
+    --color-navigation-dot: var(--color-brand-violet);
+
+    /* Notice: a panel with a coloured start border */
+    --surface-notice: var(--surface-panel);
+    --color-notice-info: var(--color-brand-violet);
+    --color-notice-error: var(--color-field-error);
+
+    /**
+     * Slide indicators. The current dot is filled; the others are rings, at 20%
+     * in the promotion rail and at 40% in the article panel.
+     */
+    --color-indicator-current: var(--color-brand-violet);
+    --color-indicator-subtle: #{palette(mist, 20%)};
+    --color-indicator-muted: #{palette(mist, 40%)};
+
+    /**
+     * Footer lines and outlines: the dividers above the licence text and the
+     * copyright line, the outlined mark, and the language rows, where the
+     * current row has a violet tint and a violet border.
+     */
+    --color-footer-divider: #{palette(white, 10%)};
+    --color-footer-divider-subtle: #{palette(white, 8%)};
+    --color-footer-mark-border: #{palette(white, 20%)};
+    --surface-language-option: #{palette(white, 3%)};
+    --color-language-option-border: #{palette(white, 15%)};
+    --surface-language-option-current: #{palette(violet, 12%)};
+    --color-language-option-current-border: var(--color-brand-violet);
+
+    /**
+     * Form fields. The surface and the border are the sort select of the
+     * reference; the border is below 3:1, so the visible label and the surface
+     * also mark the field. The placeholder and error colours are project
+     * decisions with at least 4.5:1 on the field and on the panel.
+     */
+    --surface-field: var(--surface-select);
+    --color-field-text: var(--color-text-primary);
+    --color-field-placeholder: var(--color-text-tertiary);
+    --color-field-border: #{palette(mist, 25%)};
+    --color-field-border-hover: #{palette(mist, 45%)};
+    --color-field-error: #{palette(pink-light)};
+
+    /**
+     * The open list of a select. The reference shows only the closed box; the
+     * list continues it: the same surface and border, a faint row tint under
+     * the pointer and a violet tint on the chosen row. Project decisions.
+     */
+    --surface-picker: var(--surface-field);
+    --color-option-hover: #{palette(mist, 8%)};
+    --color-option-selected: #{palette(violet, 32%)};
+
+    /* Borders */
+    --color-border-light: #{palette(heather)};
+    --color-border-accent: #{palette(violet, 50%)};
+
+    /**
+     * Section lines and outlines of the reference: the header rows, the line
+     * below the category band, the reward box (violet on desktop, pink on the
+     * phone), the promotion panels, the providers panel and its marks, the
+     * game tiles and the article card.
+     */
+    --color-header-border: #{palette(violet, 45%)};
+    --color-category-border: #{palette(plum)};
+    --color-reward-border: #{palette(violet, 44%)};
+    --color-reward-border-phone: #{palette(pink, 44%)};
+    --color-promotion-border: #{palette(violet, 68%)};
+    --color-providers-border: #{palette(violet, 42%)};
+    --color-provider-mark-border: #{palette(violet, 40%)};
+    --surface-provider-mark: #{palette(mist, 4%)};
+    --color-tile-border: #{palette(warm, 16%)};
+    --color-article-border: #{palette(plum, 16%)};
+
+    /* The dark backdrop behind the art of a promotion panel */
+    --surface-promotion-art: #{palette(violet-deep, 36%)};
+
+    /**
+     * Gradients of the reference, one token for each whole gradient. The page
+     * background and the progress fill keep their stops above.
+     *
+     * - promotion-band: a violet glow at the top right of the promotion band.
+     * - promotion-panel: a violet glow from the lower right of a panel; the
+     *   ellipse is skewed, so an SVG image draws it.
+     * - promotion-art-fade: the dark fade from the text into the art.
+     * - promotion-art-tint: the violet tint at both ends of the fourth panel.
+     * - category-fade, providers-fade, grid-fade: the fades at the end of a
+     *   rail or a row that shows more content beyond its edge.
+     * - providers-panel: a violet glow from the top left over the panel surface.
+     */
+    --gradient-promotion-band: radial-gradient(
+      383.875px 213.695px at 92% 0,
+      #{palette(violet, 11%)},
+      #{palette(violet, 0%)}
+    );
+    --gradient-promotion-panel: #{-svg-radial(
+        480,
+        185.29,
+        '-18.239 -21.791 -14.452 9.2609 460.79 179.7',
+        ((violet, 20%, 0), (violet, 0%, 1))
+      )};
+    --gradient-promotion-art-fade: linear-gradient(
+      to right,
+      #{palette(ink)} 16.602%,
+      #{palette(ink, 0%)}
+    );
+    --gradient-promotion-art-tint: linear-gradient(
+      to right,
+      #{palette(violet, 30%)},
+      #{palette(violet, 0%)} 51.442%,
+      #{palette(violet, 30%)}
+    );
+    --gradient-category-fade: linear-gradient(to right, #{palette(ink, 0%)}, #{palette(ink)} 82%);
+    --gradient-providers-fade: linear-gradient(to right, #{palette(ink, 0%)}, #{palette(plum)} 82%);
+    --gradient-grid-fade: linear-gradient(to right, #{palette(panel, 0%)}, #{palette(panel)} 82%);
+    --gradient-providers-panel:
+      linear-gradient(154.662deg, #{palette(violet, 8%)} 8.4861%, #{palette(violet, 0%)} 43.358%),
+      linear-gradient(var(--surface-panel), var(--surface-panel));
+
+    /* Focus */
+    --focus-ring-color: var(--color-brand-pink);
+  }
+}
