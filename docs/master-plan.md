@@ -62,6 +62,20 @@ Keep game tiles, filter rules and XP content in their features. Use the same com
 
 **Review demo** — Provide a small local gallery in the same project using the actual components. Show variants, keyboard states and where each appears on the page. Change one focus-ring token temporarily, tab through two different controls, then reset it. Include a short README walkthrough. Keep the showcase outside the default Games view and its production bundle.
 
+### Responsive strategy
+
+Build one fluid layout system for the whole page, from 280 CSS px to 3840 CSS px. Each width gets the same attention. The two reference frames stay exact: the page at 1600 px and the header at 402 px.
+
+- **Reference and own decisions.** A value from a reference frame is a verified specification. A layout at any other width is our decision. Record each such decision and its reason in [decisions](decisions.md).
+- **One implementation.** The same components, state and rules serve each width. No device-specific copy of a component or of its logic. The reading order in the markup is the same at each width.
+- **Fluid first.** A component is fluid from its first version. A size that changes with the width passes through the exact reference value at the reference width. A value that the frame fixes stays literal.
+- **Breakpoints come from content.** A layout changes where its content stops fitting, not at a device width. Use a container query when a component depends on its own space, and a media query for the structure of the page. Keep the short list of real breakpoints in one place. The widths in [verification](verification.md) are test points, not breakpoints.
+- **Grid density.** The game grid takes its column count from the available space and a readable tile size.
+- **No hidden faults.** Never hide a layout problem with a blanket overflow restriction. Only a rail or a list that is designed to scroll may scroll.
+- **Stable layout.** Each image, font and late-loading part reserves its final space. The target for layout shift is 0.
+- **Semantic structure.** Each part uses the HTML element that matches its meaning, at each width, so a screen reader gets the same page as the eye.
+- **Design exploration.** Where the reference gives no layout and more than one good answer exists, compare alternatives visually before the build, then record the choice. A straightforward adaptation needs no exploration.
+
 ### Loading and caching in the App Router
 
 Target a prerendered public catalogue. Record the pinned Next.js version, whether Cache Components is enabled and the production build result. Make decisions per resource and verify them against [Next.js caching](https://nextjs.org/docs/app/getting-started/caching) and [self-hosting](https://nextjs.org/docs/app/guides/self-hosting).
@@ -77,12 +91,12 @@ Use [localized Suspense fallbacks](https://nextjs.org/docs/app/getting-started/f
 
 ## 3. Complete the reference page
 
-1. Implement the desktop and phone headers and level strip, then the main content width, background texture, typography and spacing. Compare both header crops immediately.
+1. Complete the responsive foundation first: fluid tokens, the list of real breakpoints, the width sweep, the accessibility tree check and the three browser engines. Then implement the desktop and phone headers and level strip, then the main content width, background texture, typography and spacing. Compare both header crops immediately.
 2. Build the promotion and category rails, heading, sidebar, catalogue, first 20 games, result total, Load More, divider, editorial panel, providers and entire footer. Compare desktop full height before adding extra states.
 3. Wire every interaction in the [behavior table](design-reference.md). Keep keyboard order, URL history for shareable choices, touch and narrow layouts coherent. Test loading, error, empty and reset paths. Never display transaction success or claim live data.
-4. Reflow at intermediate widths. Compare the first broken width before and after each breakpoint fix. Capture the precise issue, correction and regression check.
+4. Sweep each section from 280 px to 3840 px when it lands, not at the end of the work. Compare the first broken width before and after each fix. Capture the precise issue, correction and regression check.
 
-**Exit check** — No missing sections or inert controls. The 1600 px initial desktop state and the 402 px header have manually inspected evidence. The entire body works on mobile even though only the header was specified.
+**Exit check** — No missing sections or inert controls. The 1600 px initial desktop state and the 402 px header have manually inspected evidence. The entire body works on mobile even though only the header was specified. Each tested width from 280 px to 3840 px has no unintended overflow, clipping or overlap, and each layout without a reference has a reviewed target.
 
 ## 4. Complete account behavior in the same app
 
