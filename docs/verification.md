@@ -1,5 +1,43 @@
 # Verification and release
 
+## Required quality checks
+
+Run the same checks locally and in CI from a clean checkout. Record results for the reviewed revision. A failing check blocks sign-off.
+
+1. **Lint.** Use [Next.js and TypeScript ESLint rules](https://nextjs.org/docs/app/api-reference/config/eslint) and [`eslint . --max-warnings 0`](https://eslint.org/docs/latest/use/command-line-interface#--max-warnings). Require zero errors and zero warnings across application, tests, scripts and configuration. Exclude generated output and dependencies.
+2. **Types.** Require strict TypeScript and zero diagnostics. For supported Next.js versions run [`next typegen && tsc --noEmit`](https://nextjs.org/docs/app/api-reference/cli/next#next-typegen-options) with tests and route types included. Keep build type checks enabled. Fix causes without broad suppressions, blanket exclusions or relaxed rules.
+3. **Tests.** Map each meaningful behavior and failure mode below to a check. Use unit tests for filter combinations, ordering, URL parsing, pagination, expiry and validation. Test component behavior for keyboard controls, localized labels, dialogs, loading and retry. Exercise real handlers with isolated storage for authorization, duplicate saves, failure recovery, cache headers and revocation. Include a regression test with each reproducible defect. Review coverage gaps in branches that matter.
+4. **Production.** Build, start the production server and run Playwright on desktop and phone. Cover the guest path below, filter and history restoration, account isolation and keyboard flows. Keep manual design comparison alongside browser tests.
+5. **Duplication review.** Require zero avoidable duplication before sign-off. Check each specialist's changes and the integrated codebase for copied blocks and equivalent logic under different names. Compare desktop and phone paths, handlers, utilities, JSX, SCSS and test setup. Search by behavior, constants and repeated expressions. Consolidate each shared rule at its owner, remove obsolete copies and rerun the affected tests. Verify the same filter inputs produce identical IDs, order and totals on both layouts. Record the paths reviewed, findings, fixes and reasons for any necessary repetition. Lint and type checks alone cannot establish this.
+
+### First Playwright smoke test
+
+Proposed `tests/e2e/catalogue.spec.ts`. Use a fresh guest context, an English fixture, a configured base URL and a named game list whose items expose stable public game IDs. Adapt selectors to the actual accessible markup. Use [retrying assertions](https://playwright.dev/docs/test-assertions) and avoid fixed waits.
+
+```ts
+import { expect, test } from '@playwright/test'
+
+test('a guest can load the next 20 games without losing the first 20', async ({ page }) => {
+  await page.goto('/')
+  const games = page.getByRole('list', { name: 'Games', exact: true })
+  const tiles = games.getByRole('listitem')
+  const ids = () => tiles.evaluateAll(items => items.map(item => item.getAttribute('data-game-id')))
+
+  await expect(page.getByText('73 Results', { exact: true })).toBeVisible()
+  await expect(tiles).toHaveCount(20)
+  const first = await ids()
+
+  await page.getByRole('button', { name: 'Load More', exact: true }).click()
+  await expect(tiles).toHaveCount(40)
+  await expect(tiles.nth(20)).toBeVisible()
+  const expanded = await ids()
+  expect(expanded.every(Boolean)).toBe(true)
+  expect(expanded.slice(0, 20)).toEqual(first)
+  expect(new Set(expanded).size).toBe(40)
+  await expect(page.getByText('73 Results', { exact: true })).toBeVisible()
+})
+```
+
 ## Build and evidence
 
 Run a clean, locked Yarn install, lint, type-check, unit and component tests, production build and headless browser tests. Document the scripts that exist, the exact revision, Node and package versions, test data, browser versions, results and any skipped steps. No production secrets in CI. Use isolated temporary databases and browsers. Disable or redact traces, request bodies and screenshots during credential entry.
@@ -14,6 +52,9 @@ Run a clean, locked Yarn install, lint, type-check, unit and component tests, pr
 | Accessibility | Keyboard-only full traversal, Escape, return focus, labels, accessible names, current and selected states, live result count, high zoom, motion preference, touch targets, automated checks and manual review. Include long Finnish text. |
 | Catalogue | Unit-test stable ordering, multi-supplier union plus category intersection, empty/reset, deduplication, 20 → 40 → 60 → 73 and exhaustion. Test keyboard and touch for both carousels, rails, menu, sort, filter sheet, details, language and footer. |
 | Identity | Registration, wrong credentials, rate limiting, sign-in, save, repeated save, removal, persistence on reload, 401 without session, invalid IDs, malformed or expired session, logout, revoked session, CSRF rejection and failure recovery. Two tabs share the login and react to logout. Two separate browser contexts never see each other's data. Verify cookie attributes and no authentication values in Web Storage or client-visible data. |
+| Design system | Show the same component in two production sections, run its interaction tests and demonstrate a reversible token change in the local gallery. Restore defaults and compare both reference widths. Verify the gallery stays out of the production page bundle. |
+| Loading | Compare cold and repeat visits at desktop and phone widths with throttling. Inspect initial HTML, the request waterfall, LCP resource, image sizes, layout shifts and duplicate requests. Delay or fail private calls and verify the catalogue remains usable. |
+| Cache isolation | Compare a hashed asset, public HTML and private success and error responses at the app and any available proxy. Verify private responses have `private, no-store`. Test saving, removing, logout in another tab, switching users in the same browser, Back/Forward and an old response arriving after logout. No stale private content may appear. Verify a fixture change appears after rebuilding. |
 | Rendering | Inspect production route output and initial HTML with JavaScript disabled. Identify what was rendered at build time, what was produced per request and what hydrated. Compare two users' network responses. Inspect actual cache headers at the app and proxy. |
 | Performance | Measure mobile and desktop on a production build. Record conditions and median of repeat runs for LCP, CLS, transfer size and JS, plus an interaction trace for filtering. Investigate layout shifts, hydration warnings and waterfalls. Distinguish lab traces from field data. |
 | Review | Use an independent read-only review on a stable revision. Compare the whole baseline-to-final diff, untracked files and dependencies alongside small incremental tests. Record a concrete issue or tradeoff and the reason for the final choice. Rerun the affected tests and compare the integrated output. |
