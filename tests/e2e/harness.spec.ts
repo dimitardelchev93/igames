@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test'
 
 import { findAccessibilityViolations } from '../helpers/accessibility'
+import { waitForHydration } from '../helpers/hydration'
 import { findLayoutFaults } from '../helpers/layout'
 import { measureLayoutShift } from '../helpers/layout-shift'
+import { gamesPagePath } from '../helpers/routes'
 import { chromiumOnlyTag, ownViewportTag } from '../helpers/tags'
 
 /**
@@ -11,7 +13,8 @@ import { chromiumOnlyTag, ownViewportTag } from '../helpers/tags'
  */
 test.describe('Test harness', { tag: [chromiumOnlyTag, ownViewportTag] }, () => {
   test('the sweep reports an element wider than the window', async ({ page }) => {
-    await page.goto('/')
+    await page.goto(gamesPagePath)
+    await waitForHydration(page)
     await page.evaluate(() => {
       const wide = document.createElement('div')
       wide.style.cssText = 'width: 2000px; height: 10px;'
@@ -25,7 +28,8 @@ test.describe('Test harness', { tag: [chromiumOnlyTag, ownViewportTag] }, () => 
   })
 
   test('the sweep reports an overflow rule that hides the wide element', async ({ page }) => {
-    await page.goto('/')
+    await page.goto(gamesPagePath)
+    await waitForHydration(page)
     await page.evaluate(() => {
       document.body.style.overflowX = 'hidden'
       const wide = document.createElement('div')
@@ -44,7 +48,8 @@ test.describe('Test harness', { tag: [chromiumOnlyTag, ownViewportTag] }, () => 
   test('the rule check reports a button with no name and unlisted low contrast', async ({
     page,
   }) => {
-    await page.goto('/')
+    await page.goto(gamesPagePath)
+    await waitForHydration(page)
     await page.evaluate(() => {
       const button = document.createElement('button')
       button.id = 'unnamed-button'
@@ -62,7 +67,8 @@ test.describe('Test harness', { tag: [chromiumOnlyTag, ownViewportTag] }, () => 
   })
 
   test('the rule check accepts a listed contrast case', async ({ page }) => {
-    await page.goto('/')
+    await page.goto(gamesPagePath)
+    await waitForHydration(page)
     await page.evaluate(() => {
       const faint = document.createElement('p')
       faint.textContent = 'Faint text'
@@ -93,7 +99,7 @@ test.describe('Test harness', { tag: [chromiumOnlyTag, ownViewportTag] }, () => 
       })
     })
 
-    const layoutShift = await measureLayoutShift(page, '/')
+    const layoutShift = await measureLayoutShift(page, gamesPagePath)
 
     expect(layoutShift.total).toBeGreaterThan(0)
   })
