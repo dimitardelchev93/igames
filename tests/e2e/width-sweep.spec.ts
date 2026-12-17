@@ -1,61 +1,57 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
-import { contentContainerName } from '../../src/config/breakpoints'
 import { scrollerAttribute } from '../../src/config/scrollers'
+import { readBreakpoints } from '../helpers/breakpoints'
+import { measureContentColumn } from '../helpers/expected-layouts'
 import { waitForHydration } from '../helpers/hydration'
 import { findLayoutFaults, setWindowWidth, sweepWidths } from '../helpers/layout'
 import { gamesPagePath, siteRoutes } from '../helpers/routes'
 import { planSweep } from '../helpers/sweep-widths'
 import { ownViewportTag } from '../helpers/tags'
-import { setRootFontSize } from '../helpers/text-size'
-
-async function measureContentColumn(page: Page) {
-  return page.evaluate((name) => {
-    const column = [...document.querySelectorAll('main > *')].find((element) => {
-      const style = getComputedStyle(element)
-      const isSizeContainer =
-        style.containerType === 'inline-size' || style.containerType === 'size'
-      return isSizeContainer && style.containerName.split(' ').includes(name)
-    })
-    const rect = column?.getBoundingClientRect()
-    return rect ? { left: rect.left, width: rect.width } : null
-  }, contentContainerName)
-}
+import { findWindowShapeFaults } from '../helpers/window-shapes'
 
 test.describe('Width sweep', { tag: [ownViewportTag] }, () => {
-  for (const target of siteRoutes) {
-    test(`${target.name} has no layout fault at each width`, async ({
+  for (const route of siteRoutes) {
+    test(`${route.name} has no layout fault at each width, in both resize directions`, async ({
       page,
-      browserName,
     }, testInfo) => {
-      await page.goto(target.path)
-      const plan = await planSweep(page, browserName)
-      for (const container of plan.containersNotOnPage) {
-        testInfo.annotations.push({ type: 'container not on page', description: container })
+      await page.goto(route.path)
+      const plan = await planSweep(page, route)
+      for (const breakpoint of plan.unlistedBreakpoints) {
+        testInfo.annotations.push({ type: 'container not required here', description: breakpoint })
       }
+      testInfo.annotations.push({
+        type: 'sweep plan',
+        description: `${plan.widths.length} widths up, ${plan.returnWidths.length} down: ${plan.widths.join(' ')}`,
+      })
+      for (const crossing of plan.crossings) {
+        testInfo.annotations.push({
+          type: 'container crossing',
+          description: `${crossing.breakpoint} ${crossing.direction} at ${crossing.windowWidth} px (${crossing.component})`,
+        })
+      }
+      expect(plan.missingComponents).toEqual([])
 
-      const faults = await sweepWidths(page, testInfo, {
-        name: target.name,
-        rootSelector: target.rootSelector,
+      const growing = await sweepWidths(page, testInfo, {
+        name: route.name,
+        rootSelector: route.rootSelector,
         widths: plan.widths,
       })
+      const narrowing = await sweepWidths(page, testInfo, {
+        name: `${route.name} narrowing`,
+        rootSelector: route.rootSelector,
+        widths: plan.returnWidths,
+      })
 
-      expect(faults).toEqual([])
+      expect([...growing, ...narrowing]).toEqual([])
+    })
+
+    test(`${route.name} has no layout fault in each window shape`, async ({ page }) => {
+      await page.goto(route.path)
+
+      expect(await findWindowShapeFaults(page, route.rootSelector)).toEqual([])
     })
   }
-
-  test('keeps the content column at 1280 px from 1600 px and the gutter at 16 px at 402 px', async ({
-    page,
-  }) => {
-    await page.goto(gamesPagePath)
-
-    for (const width of [1600, 1920, 3840]) {
-      await setWindowWidth(page, width)
-      expect(await measureContentColumn(page)).toEqual({ left: (width - 1280) / 2, width: 1280 })
-    }
-    await setWindowWidth(page, 402)
-    expect(await measureContentColumn(page)).toEqual({ left: 16, width: 370 })
-  })
 
   test('lets a declared scroller run from the column start to the window edge', async ({
     page,
@@ -75,7 +71,7 @@ test.describe('Width sweep', { tag: [ownViewportTag] }, () => {
     }, scrollerAttribute)
     const rail = page.locator('#test-rail')
     const railContainer = await rail.evaluate((element) => getComputedStyle(element).containerName)
-    expect(railContainer).not.toContain(contentContainerName)
+    expect(railContainer).not.toContain(readBreakpoints().contentContainer)
 
     for (const width of [402, 1600, 2560]) {
       await setWindowWidth(page, width)
@@ -98,16 +94,5 @@ test.describe('Width sweep', { tag: [ownViewportTag] }, () => {
     expect(await findLayoutFaults(page, 'body')).toEqual([
       expect.stringMatching(/^<div> spans x \d+ to 3\d{3} in a 2560 px window$/),
     ])
-  })
-
-  test('has no layout fault with the root font size at 200%', async ({ page }) => {
-    await page.goto(gamesPagePath)
-    await waitForHydration(page)
-    await setRootFontSize(page, '200%')
-
-    for (const width of [402, 1600]) {
-      await setWindowWidth(page, width)
-      expect(await findLayoutFaults(page, 'body')).toEqual([])
-    }
   })
 })

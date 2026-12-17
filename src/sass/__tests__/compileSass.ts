@@ -4,8 +4,8 @@ import { compileString } from 'sass'
 
 const sassFolder = path.resolve(__dirname, '..')
 
-export function compileSass(source: string): string {
-  return compileString(source, { loadPaths: [sassFolder], style: 'expanded' }).css
+export function compileSass(source: string, loadPaths: readonly string[] = [sassFolder]): string {
+  return compileString(source, { loadPaths: [...loadPaths], style: 'expanded' }).css
 }
 
 /**

@@ -20,6 +20,14 @@ export const releaseCheckedText = 'Casino Games'
  */
 export type TopLevelLandmark = 'banner' | 'main' | 'contentinfo'
 
+/**
+ * A component that a route must show, and the query container that it uses.
+ * `component` is a CSS selector of the component element. The width sweep
+ * fails when the component or its container is not on the page, and it
+ * probes each breakpoint of that container from this component.
+ */
+export type RequiredContainer = Readonly<{ container: string; component: string }>
+
 export type SiteRoute = Readonly<{
   /** The name of the page in test titles. */
   name: string
@@ -31,6 +39,12 @@ export type SiteRoute = Readonly<{
   /** The width sweep checks this element and each element below it. */
   rootSelector: string
   landmarks: readonly TopLevelLandmark[]
+  /**
+   * The containers that must be on the page. A section task adds its
+   * container here when its component is built; a breakpoint whose
+   * container is not listed is an annotation of the sweep.
+   */
+  requiredContainers: readonly RequiredContainer[]
 }>
 
 type SiteRouteInput = Readonly<{ path: string; heading: string }> &
@@ -51,6 +65,7 @@ function siteRoute({ path, heading, ...rest }: SiteRouteInput): SiteRoute {
     heading,
     rootSelector: 'body',
     landmarks: frameLandmarks,
+    requiredContainers: [],
     ...rest,
   }
 }
