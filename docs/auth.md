@@ -29,7 +29,8 @@ One Next.js Node runtime handles the whole flow. A local SQLite file on a privat
 | Mechanism | Appropriate use on this page | Proof |
 | --- | --- | --- |
 | Session cookie | Browser stores the session from Set-Cookie and automatically adds Cookie to eligible requests. | Observe attributes and header presence with values redacted. A private action works with the session and fails without it. |
-| localStorage | Non-sensitive English or Finnish UI preference, if read after hydration without a language flash. Consider a separate non-sensitive language cookie if server-rendered locale is needed. Choose one source. | Reload and open another same-origin tab. Test blocked storage and invalid language values. |
+| Language cookie | The address is the source of the language: `/` is English and `/fi` is Finnish. A non-sensitive cookie remembers the last choice only for a later first visit to `/`. | Open `/fi` with no cookie and get Finnish. Choose English in the switch and stay in English. Reload and open another same-origin tab. Test blocked cookies and an invalid cookie value. |
+| localStorage | No use on this page, because the language is in the address. Never put the session, account data or the language there. | Use the page as a guest and as a signed-in visitor, then confirm that localStorage is empty. |
 | sessionStorage | Per-tab convenience such as an unsubmitted mobile supplier-filter draft, cleared on apply or reset. | Reload the same tab, then open a fresh independent tab. Confirm draft isolation. |
 | URL and React state | Shareable applied filters and sort in URL where useful. Dialog, focus and transient hover state in memory. | Back, forward, reload and reset preserve predictable state. |
 
