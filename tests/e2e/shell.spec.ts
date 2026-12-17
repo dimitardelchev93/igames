@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test'
 
+import {
+  findUnexpectedConsoleErrors,
+  readConsoleEntry,
+  type ConsoleEntry,
+} from '../helpers/console-errors'
 import { releaseCheckedPath, releaseCheckedText, siteRoutes } from '../helpers/routes'
 
 test.describe('Page shell', () => {
@@ -19,19 +24,10 @@ test.describe('Page shell', () => {
     test(`${route.name} loads with its heading, no console error and no horizontal scroll`, async ({
       page,
     }) => {
-      const consoleErrors: string[] = []
-      page.on('console', (message) => {
-        const isOwnStatus =
-          route.status >= 400 &&
-          message.location().url === new URL(route.path, page.url()).href &&
-          message.text().includes(`status of ${route.status}`)
-        if (message.type() === 'error' && !isOwnStatus) {
-          consoleErrors.push(message.text())
-        }
-      })
-      page.on('pageerror', (error) => {
-        consoleErrors.push(error.message)
-      })
+      const consoleEntries: ConsoleEntry[] = []
+      const pageErrors: string[] = []
+      page.on('console', (message) => consoleEntries.push(readConsoleEntry(message)))
+      page.on('pageerror', (error) => pageErrors.push(error.message))
 
       const response = await page.goto(route.path)
       expect(response?.status()).toBe(route.status)
@@ -45,7 +41,8 @@ test.describe('Page shell', () => {
         )
         .toBe(0)
 
-      expect(consoleErrors).toEqual([])
+      expect(findUnexpectedConsoleErrors(consoleEntries, route)).toEqual([])
+      expect(pageErrors).toEqual([])
     })
 
     test(`moves focus to main from the skip link on ${route.name}`, async ({ page }) => {
