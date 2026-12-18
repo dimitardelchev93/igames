@@ -12,7 +12,7 @@ jobs:
   verify:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 15
     concurrency:
       group: igames-release-verify
       cancel-in-progress: true
@@ -33,10 +33,6 @@ jobs:
           yarn install --frozen-lockfile --non-interactive
       - name: Type checks, lint, formatting, unit tests and build
         run: yarn verify
-      - name: Run production browser tests
-        run: |
-          yarn playwright install --with-deps chromium firefox webkit
-          yarn test:e2e
       - name: Build standalone package and validate restricted receiver
         run: |
           IGAMES_STANDALONE=1 yarn build
@@ -62,8 +58,49 @@ jobs:
           retention-days: 1
           compression-level: 0
 
+  browser-tests:
+    name: Browser tests (${{ matrix.engine }})
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    concurrency:
+      group: igames-release-browser-tests-${{ matrix.engine }}
+      cancel-in-progress: true
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      E2E_ENGINES: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.23.2'
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: |
+          corepack enable
+          yarn --version
+          yarn install --frozen-lockfile --non-interactive
+      - name: Read the Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Restore the browser download
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-ubuntu-24.04-${{ matrix.engine }}-${{ steps.playwright.outputs.version }}
+      - name: Install the browser and its system packages
+        run: yarn playwright install --with-deps "$E2E_ENGINES"
+      - name: Run production browser tests
+        run: yarn test:e2e
+
   deploy:
-    needs: verify
+    needs: [verify, browser-tests]
     if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15

@@ -34,7 +34,7 @@ function isEngine(name: string): name is Engine {
 
 /**
  * E2E_ENGINES selects the browser engines, for example "chromium,firefox".
- * The default is all three, because both workflows install them.
+ * The default is all three. Each browser job of the workflows sets one engine.
  */
 function readEngines(rawEngines: string | undefined): readonly Engine[] {
   if (rawEngines === undefined || rawEngines === '') {
