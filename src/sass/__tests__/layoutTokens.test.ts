@@ -29,6 +29,7 @@ describe('layout tokens of the page regions', () => {
     ['--layout-footer-area-gap', 40, 80],
     ['--layout-footer-providers-gap', 32, 48.4],
     ['--layout-footer-padding-block-start', 40, 56],
+    ['--layout-footer-padding-block-end', 32, 56],
     ['--layout-article-divider-gap', 64, 120],
   ])('gives %s %d px at 402 px and %d px at 1600 px', (name, atPhone, atDesktop) => {
     expect(valueAt(name, 402)).toBeCloseTo(atPhone, 2)

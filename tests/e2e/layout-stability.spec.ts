@@ -1,11 +1,28 @@
 import { expect, test } from '@playwright/test'
 
+import { siteFontFiles } from '../../src/fonts/siteFonts'
 import { setWindowWidth } from '../helpers/layout'
-import { measureLayoutShift } from '../helpers/layout-shift'
-import { gamesPagePath } from '../helpers/routes'
+import { emulateSlowConnection, measureLayoutShift } from '../helpers/layout-shift'
+import { allSiteRoutes, gamesPagePath } from '../helpers/routes'
 import { chromiumOnlyTag, ownViewportTag } from '../helpers/tags'
 
 const zoomFactors = [1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4] as const
+
+/**
+ * One English route of each page type: the home page, the Games page, the
+ * first simple page and the not-found page. The other routes repeat one of
+ * these templates.
+ */
+const pageTypeRoutes = allSiteRoutes.filter(
+  ({ language, repeatsTemplate }) => language === 'en' && !repeatsTemplate,
+)
+
+/** The phone and desktop windows, and a tall desktop window. */
+const footerWindows = [
+  { width: 402, height: 900 },
+  { width: 1600, height: 900 },
+  { width: 1600, height: 2000 },
+] as const
 
 test.describe('Layout stability', { tag: [chromiumOnlyTag, ownViewportTag] }, () => {
   for (const width of [402, 1600]) {
@@ -16,6 +33,106 @@ test.describe('Layout stability', { tag: [chromiumOnlyTag, ownViewportTag] }, ()
 
       expect(layoutShift.entries).toEqual([])
       expect(layoutShift.total).toBe(0)
+    })
+  }
+
+  /**
+   * On a slow connection the first paint comes before the fonts and before
+   * the end of the HTML. Nothing painted may move after it.
+   */
+  for (const { name, path } of pageTypeRoutes) {
+    for (const width of [402, 1600]) {
+      test(`shifts no layout on a slow connection at ${width} px: ${name}`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 })
+        await emulateSlowConnection(page)
+
+        const layoutShift = await measureLayoutShift(page, path)
+
+        expect(layoutShift.entries).toEqual([])
+        expect(layoutShift.total).toBe(0)
+      })
+    }
+  }
+
+  /**
+   * A font with the display value `optional` is used only when it is ready at
+   * the first paint, so it never moves text later. The fallback faces of
+   * `src/sass/_fonts.scss` use local fonts and keep the default value.
+   */
+  test('loads each web font with the display value optional', async ({ page }) => {
+    await page.goto(gamesPagePath)
+    const faces = await page.evaluate(async () => {
+      await document.fonts.ready
+      return [...document.fonts]
+        .filter((face) => !face.family.endsWith(' Fallback'))
+        .map((face) => `${face.family} ${face.weight}: ${face.display}`)
+    })
+
+    expect(faces.length).toBeGreaterThan(0)
+    expect(faces.filter((face) => !face.endsWith(': optional'))).toEqual([])
+  })
+
+  /**
+   * The head of the server HTML of each page type, the not-found document
+   * too, preloads each font file, so the fonts load before any script runs.
+   * Each file name holds its content hash, and the browser keeps the file
+   * without asking the server again. A pull request check runs this test on
+   * the packaged release server, so it also proves that the release bundle
+   * holds the files and the cache rule. A licence text keeps the default.
+   */
+  test('preloads each web font on each page type and caches it for good', async ({ request }) => {
+    const preloadsByPage: Record<string, string[]> = {}
+    for (const { name, path } of pageTypeRoutes) {
+      const html = await (await request.get(path)).text()
+      const head = html.slice(0, html.indexOf('</head>'))
+      const fontLinks = [...head.matchAll(/<link\b[^>]*\bas="font"[^>]*>/g)].map(
+        ([link]) => /\bhref="([^"]+)"/.exec(link)?.[1] ?? '',
+      )
+      preloadsByPage[name] = [...new Set(fontLinks)].sort()
+    }
+    const fontResponses = await Promise.all(
+      siteFontFiles.map(async (file) => {
+        const response = await request.get(file)
+        return `${response.status()} ${response.headers()['content-type']}; ${response.headers()['cache-control']}`
+      }),
+    )
+    const licence = await request.get('/fonts/licenses/inter-OFL.txt')
+
+    expect(preloadsByPage).toEqual(
+      Object.fromEntries(
+        pageTypeRoutes.map(({ name }) => [name, [...siteFontFiles].sort()] as const),
+      ),
+    )
+    expect(new Set(fontResponses)).toEqual(
+      new Set(['200 font/woff2; public, max-age=31536000, immutable']),
+    )
+    expect(licence.status()).toBe(200)
+    expect(licence.headers()['cache-control']).toBe('public, max-age=0')
+  })
+
+  /**
+   * Main fills at least one window height, so the footer cannot start in the
+   * first screen, where its size or its late HTML would move what is painted.
+   */
+  for (const { width, height } of footerWindows) {
+    test(`starts the footer below the first screen at ${width} by ${height} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height })
+      const footerTops: { name: string; top: number }[] = []
+
+      for (const { name, path } of pageTypeRoutes) {
+        await page.goto(path)
+        const top = await page
+          .getByRole('contentinfo')
+          .evaluate((footer) => footer.getBoundingClientRect().top + window.scrollY)
+        footerTops.push({ name, top })
+      }
+
+      expect(
+        footerTops.filter(({ top }) => top < height),
+        'footer tops in the first screen',
+      ).toEqual([])
     })
   }
 

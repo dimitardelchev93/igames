@@ -85,6 +85,7 @@ const frameLandmarks: readonly TopLevelLandmark[] = ['banner', 'main', 'contenti
 const gamesCatalogueContainers: readonly RequiredContainer[] = [
   { container: 'game-grid', component: '[data-layout-slot="results"] > *' },
   { container: 'content', component: '[data-layout-slot="results"]' },
+  { container: 'footer', component: '[data-layout-slot="footer"] > * > :first-child' },
 ]
 
 /**
