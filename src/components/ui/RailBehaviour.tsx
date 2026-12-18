@@ -297,7 +297,8 @@ export function RailBehaviour({
     /**
      * A wheel, a touch, a pointer press or a key in the rail is the visitor's
      * own move. The rail then leaves the row where the visitor put it until
-     * the current item changes.
+     * the current item changes. A scroll event is not such a sign: a resize
+     * that clamps the scroll position sends one too.
      */
     let visitorMoved = false
     const visitorMoves = () => {
