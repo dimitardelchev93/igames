@@ -46,7 +46,12 @@ export function FooterContent({
       <div className={styles.columns}>
         <div className={styles.brand}>
           <p className={styles.intro}>{content.intro}</p>
-          <FooterMarks label={text.marksLabel} marks={content.marks} />
+          <FooterMarks
+            label={text.marksLabel}
+            marks={content.marks}
+            links={content.markLinks}
+            addresses={addresses}
+          />
         </div>
         {content.linkGroups.map((group) => (
           <FooterLinkGroup

@@ -1,3 +1,5 @@
+@use 'sass/accessibility';
+@use 'sass/focus';
 @use 'sass/typography';
 
 /* The reference row: 64 px high, the marks centred with a 12 px gap. */
@@ -12,8 +14,29 @@
   list-style: none;
 }
 
+.mark {
+  display: flex;
+}
+
+/*
+ * Each mark is a link with the look of the reference at rest. Hover and focus
+ * change only colour, brightness and the outline, so nothing moves.
+ */
+.imageMark,
+.textMark {
+  cursor: pointer;
+
+  &:focus-visible {
+    @include focus.focus-ring;
+  }
+}
+
 .imageMark {
   display: flex;
+
+  &:hover .image {
+    filter: brightness(1.15);
+  }
 }
 
 /* An image keeps its box before it loads, and its aspect ratio. */
@@ -26,10 +49,22 @@
 .textMark {
   @include typography.type-style(footer-mark);
 
+  position: relative;
+  display: block;
   padding: calc(var(--space-mark-block) - var(--stroke-standard))
     calc(var(--space-mark-inline) - var(--stroke-standard));
   color: var(--color-footer-mark);
+  text-decoration: none;
   white-space: nowrap;
   border: var(--stroke-standard) solid var(--color-footer-mark-border);
   border-radius: var(--radius-mark);
+
+  &:hover {
+    color: var(--color-footer-link-hover);
+  }
+}
+
+/* The rest of the name of a text mark, for assistive technology only. */
+.description {
+  @include accessibility.visually-hidden;
 }
