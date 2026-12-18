@@ -26,6 +26,7 @@ import {
   stepOf,
   type Reach,
 } from './railGeometry'
+import { autoplayStartDelay } from './railAutoplay'
 import { prefersLessMotion } from './railMotion'
 import {
   coastingAttribute,
@@ -33,6 +34,7 @@ import {
   useRailDrag,
   type RailDragMotion,
 } from './useRailDrag'
+import { useRailAutoplay } from './useRailAutoplay'
 
 export type RailControlLabels = Readonly<{ previous: string; next: string }>
 
@@ -118,6 +120,8 @@ export type RailBehaviourProps = Readonly<{
    * glides to a slide target, and with snapping one slide at most.
    */
   dragMomentum?: boolean
+  /** The row moves by itself for at most five seconds of motion each time it comes on the screen. */
+  autoplay?: boolean
   /**
    * With pagination, the track and its fades. The client part then draws the
    * box around them that holds the controls, and the dots after it.
@@ -134,7 +138,7 @@ export type RailBehaviourProps = Readonly<{
  * With pagination it draws the dots, marks the current slide when the
  * scrolling settles and goes to the slide of a pressed dot; the step controls
  * then go to the previous or the next slide. With a mouse drag, a mouse can
- * drag the track.
+ * drag the track. With autoplay the row moves by itself for a short time.
  */
 export function RailBehaviour({
   controls,
@@ -142,6 +146,7 @@ export function RailBehaviour({
   snap = false,
   mouseDrag = false,
   dragMomentum = false,
+  autoplay = false,
   children,
 }: RailBehaviourProps) {
   const anchorRef = useRef<HTMLDivElement>(null)
@@ -226,6 +231,7 @@ export function RailBehaviour({
     [dragMomentum, paginated, snap],
   )
   useRailDrag(findTrack, mouseDrag, releaseDrag, dragMotion)
+  useRailAutoplay(findTrack, autoplay, autoplayStartDelay)
 
   useEffect(() => {
     const track = findTrack()

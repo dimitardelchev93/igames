@@ -28,6 +28,9 @@ export const stopTime = 1000
 /** A frame longer than this counts as this long, so a late frame never makes a jump. */
 export const longestFrame = 50
 
+/** The first motion waits this long after the rail starts, so the page settles first. */
+export const autoplayStartDelay = 1500
+
 /** After a hover ends the movement waits this long before it resumes. */
 export const resumeDelay = 5000
 

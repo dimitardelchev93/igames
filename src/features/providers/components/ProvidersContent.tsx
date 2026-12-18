@@ -18,8 +18,10 @@ export type ProvidersContentProps = Readonly<{
 /**
  * The providers panel: the star, the eyebrow and the heading, then one rail
  * of provider tiles. A fade shows at each edge only while a tile is beyond
- * that edge. The rail scrolls inside the panel and has no step controls: a mouse can drag it, and touch, a wheel, a
- * trackpad and keyboard focus scroll it.
+ * that edge. The rail scrolls inside the panel and has no step controls: a
+ * mouse can drag it, and a flick coasts on; touch, a wheel, a trackpad and
+ * keyboard focus scroll it. The row moves by itself for at most five seconds
+ * each time it comes on the screen.
  */
 export function ProvidersContent({
   eyebrow,
@@ -38,7 +40,14 @@ export function ProvidersContent({
           </h2>
         </hgroup>
       </div>
-      <Rail labelledBy={headingId} fade="overflow" mouseDrag className={styles.rail}>
+      <Rail
+        labelledBy={headingId}
+        fade="overflow"
+        mouseDrag
+        dragMomentum
+        autoplay
+        className={styles.rail}
+      >
         {providers.map(({ provider, target }) => (
           <RailItem key={provider.supplier} className={styles.item}>
             <ProviderTile

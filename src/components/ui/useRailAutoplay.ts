@@ -57,7 +57,11 @@ export function useRailAutoplay(
       lastSet = motion.position
       track.scrollLeft = motion.position
       state = autoplayStateAfter(state, { type: 'moved', spent: motion.spent })
-      if (isAutoplayRunning(state, now)) {
+      /**
+       * The frame time can be earlier than the time at which the movement
+       * started, so the check reads the clock itself.
+       */
+      if (isAutoplayRunning(state, performance.now())) {
         frame = window.requestAnimationFrame(step)
       } else {
         frame = 0

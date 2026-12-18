@@ -63,6 +63,13 @@ export type RailProps = RailName &
      */
     dragMomentum?: boolean
     /**
+     * The row moves by itself, slowly, for at most five seconds of motion
+     * each time it comes on the screen, and needs no pause control. A hover
+     * holds it; manual input and keyboard focus end it for that time; with
+     * the reduced motion preference it never moves.
+     */
+    autoplay?: boolean
+    /**
      * The caller's class. It sets the item gap, the padding and the fade
      * through the custom properties `--rail-gap`, `--rail-padding-block-start`,
      * `--rail-padding-block-end`, `--rail-padding-inline-start`,
@@ -91,6 +98,7 @@ export function Rail({
   snap,
   mouseDrag = false,
   dragMomentum = false,
+  autoplay = false,
   className,
   label,
   labelledBy,
@@ -130,8 +138,9 @@ export function Rail({
     snap: snap === 'start',
     mouseDrag,
     dragMomentum: mouseDrag && dragMomentum,
+    autoplay,
   }
-  const hasBehaviour = fade !== 'none' || controls || pagination || mouseDrag
+  const hasBehaviour = fade !== 'none' || controls || pagination || mouseDrag || autoplay
   return (
     <div
       className={joinClassNames(styles.rail, className)}
