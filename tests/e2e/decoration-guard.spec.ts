@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 import { decorationAttribute } from '../../src/config/decorations'
 import { findLayoutFaults, setWindowWidth } from '../helpers/layout'
-import { ownViewportTag } from '../helpers/tags'
+import { fullRunTag, ownViewportTag } from '../helpers/tags'
 
 type DecorationFixture = Readonly<{
   hidden?: boolean
@@ -40,7 +40,7 @@ async function faultsOf(page: Parameters<typeof findLayoutFaults>[0], fixture: D
   return findLayoutFaults(page, 'body')
 }
 
-test.describe('Layout fault finder and decorations', { tag: [ownViewportTag] }, () => {
+test.describe('Layout fault finder and decorations', { tag: [ownViewportTag, fullRunTag] }, () => {
   test.beforeEach(async ({ page }) => {
     await setWindowWidth(page, 402)
   })

@@ -23,9 +23,11 @@
     "code:prettier": "prettier --write .",
     "code:prettier-check": "prettier --check .",
     "type-check": "next typegen && tsc --noEmit",
+    "docs:links": "node scripts/check-documents.mts",
+    "docs:check": "prettier --check README.md docs && yarn docs:links",
     "test": "jest",
     "test:e2e": "playwright test",
-    "verify": "yarn type-check && yarn code:lint && yarn code:prettier-check && yarn test && yarn build"
+    "verify": "yarn type-check && yarn code:lint && yarn code:prettier-check && yarn docs:links && yarn test && yarn build"
   },
   "dependencies": {
     "next": "16.5.3",

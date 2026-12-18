@@ -6,7 +6,7 @@ import { setWindowWidth } from '../helpers/layout'
 import { gamesPagePath } from '../helpers/routes'
 import { checkWithEachScrollbar } from '../helpers/scrollbars'
 import { planSweep } from '../helpers/sweep-widths'
-import { ownViewportTag } from '../helpers/tags'
+import { fullRunTag, ownViewportTag } from '../helpers/tags'
 
 async function readColumnsAndSidebar(page: Page) {
   const grid = await measureGrid(page, gridFixture.grid)
@@ -38,7 +38,7 @@ const approvedColumns = [
   { width: 1600, columns: 5, sidebar: true },
 ] as const
 
-test.describe('Grid helpers on the catalogue fixture', { tag: [ownViewportTag] }, () => {
+test.describe('Grid helpers on a catalogue fixture', { tag: [ownViewportTag, fullRunTag] }, () => {
   test('shows the approved column counts at fixed widths', async ({ page }) => {
     await openFixture(page)
     const measured = []

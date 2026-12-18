@@ -11,7 +11,7 @@ import {
 import { findContainerCrossings, readQueryContainerWidth } from '../helpers/container-probe'
 import { setWindowWidth } from '../helpers/layout'
 import { planSweep } from '../helpers/sweep-widths'
-import { ownViewportTag } from '../helpers/tags'
+import { fullRunTag, ownViewportTag } from '../helpers/tags'
 
 function containerBreakpoint(name: string, width: number, container: string): ContainerBreakpoint {
   return { name, width, query: 'container', container, provisional: false }
@@ -51,7 +51,7 @@ async function readCustomProperty(page: Page, selector: string, property: string
     .evaluate((element, name) => getComputedStyle(element).getPropertyValue(name).trim(), property)
 }
 
-test.describe('Container probe', { tag: [ownViewportTag] }, () => {
+test.describe('Container probe', { tag: [ownViewportTag, fullRunTag] }, () => {
   test('finds each crossing of a container that gets narrower while the window grows', async ({
     page,
   }) => {

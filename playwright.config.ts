@@ -1,8 +1,10 @@
 import { defineConfig, devices, type Project } from '@playwright/test'
 
+import { scope } from './tests/helpers/scope'
 import {
   chromiumOnlyTag,
   enginesWithoutStyledSelect,
+  fullRunTag,
   ownViewportTag,
   styledSelectTag,
 } from './tests/helpers/tags'
@@ -34,7 +36,7 @@ function isEngine(name: string): name is Engine {
 
 /**
  * E2E_ENGINES selects the browser engines, for example "chromium,firefox".
- * The default is all three, because both workflows install them.
+ * The default is all three. Each browser job of the workflows sets one engine.
  */
 function readEngines(rawEngines: string | undefined): readonly Engine[] {
   if (rawEngines === undefined || rawEngines === '') {
@@ -81,6 +83,7 @@ function excludedTags(engine: Engine, setsOwnViewport: boolean): RegExp | undefi
     ...(engine === 'chromium' ? [] : [chromiumOnlyTag]),
     ...(setsOwnViewport ? [] : [ownViewportTag]),
     ...(enginesWithoutStyledSelect.includes(engine) ? [styledSelectTag] : []),
+    ...(scope === 'critical' ? [fullRunTag] : []),
   ]
   return tags.length === 0 ? undefined : new RegExp(tags.join('|'))
 }

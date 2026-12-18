@@ -9,7 +9,10 @@ const config: Config = {
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
   },
-  testMatch: ['<rootDir>/src/**/__tests__/**/*.test.{ts,tsx}'],
+  testMatch: [
+    '<rootDir>/src/**/__tests__/**/*.test.{ts,tsx}',
+    '<rootDir>/scripts/__tests__/**/*.test.ts',
+  ],
   testPathIgnorePatterns: [
     '<rootDir>/.claude/',
     '<rootDir>/.next/',

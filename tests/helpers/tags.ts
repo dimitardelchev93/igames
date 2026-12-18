@@ -9,8 +9,12 @@
  *   (`appearance: base-select`). The engines in `enginesWithoutStyledSelect`
  *   leave it out; a gallery test fails when that list no longer matches what
  *   an engine supports.
+ * - fullRunTag: the test runs in the full run only: a local run and the
+ *   release workflow. The pull request check sets E2E_SCOPE=critical and
+ *   leaves it out. Use it for a test that proves a test helper.
  */
 export const chromiumOnlyTag = '@chromium-only'
 export const ownViewportTag = '@own-viewport'
 export const styledSelectTag = '@styled-select'
+export const fullRunTag = '@full-run'
 export const enginesWithoutStyledSelect: readonly string[] = ['firefox']

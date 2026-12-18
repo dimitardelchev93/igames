@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { isHydrated, waitForHydration } from '../helpers/hydration'
 import { gamesPagePath } from '../helpers/routes'
-import { ownViewportTag } from '../helpers/tags'
+import { fullRunTag, ownViewportTag } from '../helpers/tags'
 
 const schedulerDelayMs = 1500
 
@@ -29,7 +29,7 @@ async function addNodeToMain(page: Page): Promise<void> {
   })
 }
 
-test.describe('Hydration wait', { tag: [ownViewportTag] }, () => {
+test.describe('Hydration wait', { tag: [ownViewportTag, fullRunTag] }, () => {
   test('a node added after the wait stays when hydration comes after the load event', async ({
     page,
   }) => {

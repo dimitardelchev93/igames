@@ -5,13 +5,13 @@ import { waitForHydration } from '../helpers/hydration'
 import { findLayoutFaults } from '../helpers/layout'
 import { measureLayoutShift } from '../helpers/layout-shift'
 import { gamesPagePath } from '../helpers/routes'
-import { chromiumOnlyTag, ownViewportTag } from '../helpers/tags'
+import { chromiumOnlyTag, fullRunTag, ownViewportTag } from '../helpers/tags'
 
 /**
  * Each check of the harness must fail when its fault is present. These tests
  * add the fault to the loaded page and expect the check to report it.
  */
-test.describe('Test harness', { tag: [chromiumOnlyTag, ownViewportTag] }, () => {
+test.describe('Test harness', { tag: [chromiumOnlyTag, ownViewportTag, fullRunTag] }, () => {
   test('the sweep reports an element wider than the window', async ({ page }) => {
     await page.goto(gamesPagePath)
     await waitForHydration(page)
