@@ -108,6 +108,7 @@ function SignInToSaveSpecimen({ text }: Readonly<{ text: AccountText }>) {
     language: 'en',
     submit: () => neverAnswered(),
     onSucceeded: () => setView('details'),
+    active: view === 'sign-in',
   })
   const signingIn = view === 'sign-in'
   return (
@@ -249,7 +250,7 @@ export function AccountDemos({ text }: Readonly<{ text: AccountText }>) {
         />
         <AccountDialogSpecimen
           text={text}
-          state="Failed"
+          state="Failed: not an empty list; Retry reads it again and focus goes to the title"
           opens="favourites"
           overrides={{
             session: signedIn,
@@ -276,6 +277,14 @@ export function AccountDemos({ text }: Readonly<{ text: AccountText }>) {
           overrides={{ session: { status: 'guest' } }}
         />
       </SpecimenGroup>
+      <SpecimenGroup title="account dialog: Log out not confirmed">
+        <AccountDialogSpecimen
+          text={text}
+          state="The sign-out answer was lost and the session still exists: Log out again"
+          opens="sign-out-unconfirmed"
+          overrides={{ session: { status: 'guest' }, signOutState: 'unconfirmed' }}
+        />
+      </SpecimenGroup>
       <SpecimenGroup title="save to favourites in the game details">
         {saveStates.map(({ state, name }) => (
           <Specimen key={state} state={name}>
@@ -297,6 +306,23 @@ export function AccountDemos({ text }: Readonly<{ text: AccountText }>) {
         <Specimen state="Signed in, on a page with no catalogue: Favourites is a link">
           <div className={styles.actions}>
             <StaticAccount text={text} overrides={{ session: signedIn }}>
+              <AccountActions />
+            </StaticAccount>
+          </div>
+        </Specimen>
+        <Specimen state="Service not reached (outage, not accounts off): Retry">
+          <div className={styles.actions}>
+            <StaticAccount text={text} overrides={{ session: { status: 'unavailable' } }}>
+              <AccountActions />
+            </StaticAccount>
+          </div>
+        </Specimen>
+        <Specimen state="Log out not confirmed: the guest values show, with Log out again">
+          <div className={styles.actions}>
+            <StaticAccount
+              text={text}
+              overrides={{ session: { status: 'guest' }, signOutState: 'unconfirmed' }}
+            >
               <AccountActions />
             </StaticAccount>
           </div>

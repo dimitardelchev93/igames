@@ -70,6 +70,38 @@ function CloseFromInsideExample() {
 }
 
 /**
+ * A panel whose Retry button goes away when pressed. Focus would fall to the
+ * page body; the panel moves it to its title instead.
+ */
+function FocusFallbackExample() {
+  const [retried, setRetried] = useState(false)
+  const panel = usePopover({ onOpenChange: (open) => open && setRetried(false) })
+  return (
+    <>
+      <IconButton {...panel.trigger} variant="quiet" label="Rewards example">
+        <GalleryIcon name="gift" />
+      </IconButton>
+      <PopoverPanel {...panel.panel} title="Rewards">
+        {retried ? (
+          <p className={styles.body} role="status">
+            The list is loaded again (demo: nothing is fetched).
+          </p>
+        ) : (
+          <>
+            <p className={styles.body} role="alert">
+              The list could not load.
+            </p>
+            <Button variant="secondary" onClick={() => setRetried(true)}>
+              Retry
+            </Button>
+          </>
+        )}
+      </PopoverPanel>
+    </>
+  )
+}
+
+/**
  * Popovers with a trigger in the gallery. The trigger is drawn by a function,
  * so the examples are a client component.
  */
@@ -120,6 +152,9 @@ export function PopoverDemo() {
         </Specimen>
         <Specimen state="close(): an action in the panel closes the panel first; focus returns to the trigger">
           <CloseFromInsideExample />
+        </Specimen>
+        <Specimen state="The panel removes the focused control (Retry); focus goes to the panel title">
+          <FocusFallbackExample />
         </Specimen>
       </SpecimenGroup>
       <SpecimenGroup title="before hydration and with scripts off">

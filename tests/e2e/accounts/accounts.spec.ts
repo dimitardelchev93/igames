@@ -15,6 +15,7 @@ import { finnishDictionary } from '../../../src/i18n/dictionaries/fi'
 import { isPhoneProject as isPhone, openAccountPanel } from '../../helpers/accountPanel'
 import { accountsTestDemo } from '../../helpers/accountsServer'
 import { waitForHydration } from '../../helpers/hydration'
+import { emulateSlowConnection, measureLayoutShift } from '../../helpers/layout-shift'
 import { gamesPagePath } from '../../helpers/routes'
 import { chromiumOnlyTag } from '../../helpers/tags'
 
@@ -552,4 +553,45 @@ test.describe('A guest save in Finnish', () => {
     ).toBeVisible()
     expect(saves).toHaveLength(1)
   })
+})
+
+/**
+ * The guest and the signed-in states, from load to idle and on a slow
+ * connection: the session check, the gate and the account values must move
+ * nothing that is painted. The accounts-off pages have their own cases in
+ * `layout-stability.spec.ts`.
+ */
+const connections = [
+  { connection: 'load to idle', prepare: (): Promise<void> => Promise.resolve() },
+  { connection: 'slow connection', prepare: emulateSlowConnection },
+] as const
+
+test.describe('Layout stability with accounts on', { tag: [chromiumOnlyTag] }, () => {
+  for (const path of [gamesPagePath, '/deposit']) {
+    for (const { connection, prepare } of connections) {
+      test(`a guest sees no layout shift on ${path}, ${connection}`, async ({ page }) => {
+        await prepare(page)
+
+        const layoutShift = await measureLayoutShift(page, path)
+
+        expect(layoutShift.entries).toEqual([])
+        expect(layoutShift.total).toBe(0)
+      })
+
+      test(`a signed-in visitor sees no layout shift on ${path}, ${connection}`, async ({
+        browser,
+        signedInState,
+      }, testInfo) => {
+        const page = await signedInPage(browser, signedInState, testInfo)
+        await prepare(page)
+
+        const layoutShift = await measureLayoutShift(page, path)
+
+        expect(layoutShift.entries).toEqual([])
+        expect(layoutShift.total).toBe(0)
+        const session = await page.request.get('/api/account/session')
+        expect(await session.json()).toMatchObject({ account: { level: 0 } })
+      })
+    }
+  }
 })

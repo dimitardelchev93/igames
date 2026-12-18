@@ -19,7 +19,8 @@ export const dynamicParams = false
 /**
  * The simple pages that show the account gate to a guest while accounts are
  * on. Each stays a simple page: the gate adds one notice and one Log in
- * button below the heading.
+ * button in the slot below the heading, so the heading does not move when
+ * the gate appears after the session check.
  */
 const pagesThatNeedAnAccount: readonly SimplePageKey[] = ['deposit', 'banking', 'profile']
 
@@ -51,8 +52,7 @@ export default async function SimplePageRoute({ params }: PageProps<'/[lang]/[pa
         />
       }
       footer={<SiteFooter language={language} pagePath={simplePages[key].path} />}
-    >
-      {pagesThatNeedAnAccount.includes(key) ? <AccountGate /> : null}
-    </SimplePage>
+      {...(pagesThatNeedAnAccount.includes(key) ? { slot: <AccountGate /> } : {})}
+    />
   )
 }

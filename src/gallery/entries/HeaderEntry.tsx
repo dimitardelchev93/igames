@@ -32,6 +32,16 @@ const stripCases: readonly (readonly [string, AccountDisplay, 'en' | 'fi'])[] = 
   ['Widest values, Finnish', wideAccountDisplay, 'fi'],
 ]
 
+/** The read texts of an account list panel, from the account dictionary. */
+function accountListReadText(list: 'rewards' | 'notifications') {
+  const { listLoading, retry, rewardsFailed, notificationsFailed } = englishDictionary.account
+  return {
+    loading: listLoading,
+    failed: list === 'rewards' ? rewardsFailed : notificationsFailed,
+    retry,
+  }
+}
+
 const accountCases: readonly (readonly [string, AccountDisplay])[] = [
   ['Guest preview', guestAccountDisplay],
   ['Seeded demo account', seededAccountDisplay],
@@ -111,6 +121,45 @@ function HeaderExamples() {
               emptyText={english.infoCentreEmpty}
               linkText={english.openInfoCentre}
               href={englishAddresses.infoCentre}
+            />
+          </PanelSurface>
+        </Specimen>
+        <Specimen state="Rewards of an account: loading">
+          <PanelSurface title={english.rewardsTitle}>
+            <ItemListPanelContent
+              text={english}
+              items={[]}
+              emptyText={english.rewardsEmpty}
+              linkText={english.openRewards}
+              href={englishAddresses.rewards}
+              status="loading"
+              readText={accountListReadText('rewards')}
+            />
+          </PanelSurface>
+        </Specimen>
+        <Specimen state="Rewards of an account: the read failed, not an empty list; Retry reads it again on the page">
+          <PanelSurface title={english.rewardsTitle}>
+            <ItemListPanelContent
+              text={english}
+              items={[]}
+              emptyText={english.rewardsEmpty}
+              linkText={english.openRewards}
+              href={englishAddresses.rewards}
+              status="failed"
+              readText={accountListReadText('rewards')}
+            />
+          </PanelSurface>
+        </Specimen>
+        <Specimen state="Info centre of an account: the read failed">
+          <PanelSurface title={english.infoCentreTitle}>
+            <ItemListPanelContent
+              text={english}
+              items={[]}
+              emptyText={english.infoCentreEmpty}
+              linkText={english.openInfoCentre}
+              href={englishAddresses.infoCentre}
+              status="failed"
+              readText={accountListReadText('notifications')}
             />
           </PanelSurface>
         </Specimen>
