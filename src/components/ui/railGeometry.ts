@@ -56,7 +56,9 @@ export function stepOf(track: HTMLElement): number {
  * not every browser counts the scroll padding, so the rail checks it itself.
  * The distance is rounded away from 0 to whole pixels: WebKit keeps a scroll
  * position in whole pixels, so a fraction would leave the item part under the
- * fade, and each check would ask again for the same fraction.
+ * fade, and each check would ask again for the same fraction. An item wider
+ * than the clear space is aligned at the start, so the check never moves it
+ * back and forth.
  */
 export function distanceToClear(track: HTMLElement, item: HTMLElement): number {
   const trackBox = track.getBoundingClientRect()
@@ -64,6 +66,7 @@ export function distanceToClear(track: HTMLElement, item: HTMLElement): number {
   const padding = scrollPaddingOf(track)
   const start = trackBox.left + padding.start
   const end = trackBox.right - padding.end
+  if (itemBox.width > end - start) return Math.floor(itemBox.left - start)
   if (itemBox.left < start) return Math.floor(itemBox.left - start)
   if (itemBox.right > end) return Math.ceil(itemBox.right - end)
   return 0
