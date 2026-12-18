@@ -25,6 +25,9 @@ export const dragThreshold = 6
 /** The track carries this attribute while a drag moves it. */
 export const draggingAttribute = 'data-dragging'
 
+/** A press on one of these keeps its native focus. */
+const nativeControls = 'button, summary, input, select, textarea, label'
+
 /** The track carries this attribute while it coasts or glides after a drag. */
 export const coastingAttribute = 'data-coasting'
 
@@ -291,11 +294,14 @@ export function useRailDrag(
 
     /**
      * The second press of a double click selects a word, as elsewhere in a
-     * page, and starts no drag; each other press of the main button keeps the
-     * focus and the selection where they are.
+     * page, and starts no drag. A press on a native control, such as the
+     * summary of a disclosure, focuses it as elsewhere in a page. Each other
+     * press of the main button keeps the focus and the selection where they
+     * are.
      */
     const keepFocusAndSelection = (event: MouseEvent) => {
       if (event.button !== 0) return
+      if (event.target instanceof Element && event.target.closest(nativeControls)) return
       if (event.detail >= 2) {
         if (gesture && !gesture.dragging) finish()
         return

@@ -77,6 +77,7 @@ function DragRow({
         <li key={name}>
           <a href={`#${name}`}>{name}</a>
           <p>Text of {name}</p>
+          <button type="button">Open {name}</button>
         </li>
       ))}
     </ul>
@@ -336,6 +337,16 @@ describe('useRailDrag resting positions', () => {
 })
 
 describe('useRailDrag text', () => {
+  it('lets a press on a native control focus it, and keeps the focus for a link', () => {
+    showRow()
+    expect(
+      fireEvent.mouseDown(screen.getByRole('button', { name: 'Open Two' }), { button: 0 }),
+    ).toBe(true)
+    expect(fireEvent.mouseDown(screen.getByRole('link', { name: 'Two' }), { button: 0 })).toBe(
+      false,
+    )
+  })
+
   it('lets a double click select a word and start no drag', () => {
     const { list } = showRow()
     const text = screen.getByText('Text of Two')
