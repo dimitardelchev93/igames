@@ -62,7 +62,7 @@ The second command downloads the browsers for the browser tests into the user ca
 | `src/assets/icons/` | Icon files that the components and the gallery import |
 | `src/features/<feature>/` | Feature components, hooks, helpers and their tests |
 | `src/i18n/` | Languages, the language of an address, the language cookie, and the dictionary of interface text for each language |
-| `src/content/` | The data access layer of editorial content: a mock CMS entry for each section, read on the server |
+| `src/content/` | The data access layer of the mock CMS, read on the server: an entry for each section, the catalogue entries (games, suppliers, categories, tile pictures) and the picture files |
 | `src/sass/` | Design tokens, the colour palette, named text styles, reset, fluid functions, breakpoint, layout and focus mixins, global styles |
 | `src/fonts/` | Font declarations, one CSS variable per family |
 | `tests/e2e/` | Playwright tests |
@@ -118,7 +118,7 @@ The section "Footer and providers foundations" shows the footer and providers to
 ## Language, text and content
 
 - **The address is the language.** English is at `/` and Finnish is the same path after `/fi`. The server renders each address in its language and sets `lang` on the root element; nothing in the browser stores the language. `src/i18n/languageAddress.ts` gives the language of a path, the path of a page in a language, and `addressInLanguage`, which keeps the whole query string and the hash. Never build a language path by hand.
-- **Two kinds of text.** Interface text (headings, labels, messages that the code owns) is in the dictionary, `src/i18n/dictionaries/<language>.ts`, grouped by feature: `common`, `footer`, `header`, `catalogue`, `promotions`, `account`. Editorial text (intros, legal lines, lists and their order) is content, `src/content/entries/<section>.ts`. Product names, game names, supplier names and the brand stay the same in each language.
+- **Two kinds of text.** Interface text (headings, labels, messages that the code owns) is in the dictionary, `src/i18n/dictionaries/<language>.ts`, grouped by feature: `common`, `footer`, `header`, `catalogue`, `promotions`, `account`. Editorial text (intros, legal lines, lists and their order) is content, `src/content/entries/<section>.ts`. Product names, game names, supplier names and the brand stay the same in each language. Game, supplier and category names come from the catalogue entries, `src/content/entries/catalogue/`, through `getCatalogue(language)`; a category name has one value for each language.
 - **A new string.** Interface text: add the key to `en.ts`, then to `fi.ts`; the type of the Finnish dictionary refuses a missing key. Content: add a field to the shared part when it is the same in each language, or to each language of the localized part.
 - **Server only.** A Server Component calls `getDictionary(language)` and `await getSectionContent(section, language)` and passes a client component only the strings that it needs, as props. So the text of the other language is not in the browser bundle of a page. A unit test fails when a `'use client'` file imports a dictionary or the content layer.
 - **A real CMS later.** Only the body of `getSectionContent` changes: it fetches the entry, checks the response at that boundary and returns the same shape. Keep secrets and `process.env` in that layer. A page calls the layer directly, not an API route of its own: the pages are prerendered at build time, when no server runs.
