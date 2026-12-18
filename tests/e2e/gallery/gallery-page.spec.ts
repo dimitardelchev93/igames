@@ -54,7 +54,7 @@ const gallerySectionIds = [
 const pixelSharesOfSection: Readonly<Partial<Record<(typeof gallerySectionIds)[number], number>>> =
   {
     rail: 5,
-    promotions: 7,
+    promotions: 8,
     providers: 2,
   }
 

@@ -111,6 +111,12 @@ const spacingTokensWithoutReferenceValue = {
     'the reference space from the visible article dots to the end of the article region, 25.05 px',
   '--space-providers-panel-inline-end':
     'the providers panel padding, fluid from 16 px on a phone to 43 px at 1600 px: 32 px of padding and the 11 px that the 1187 px content column of the reference leaves free',
+  '--space-promotion-details-end':
+    'the space below the content of a promotion page on one column, a project decision',
+  '--space-promotion-details-end-wide':
+    'the space below the content of a promotion page on two columns, a project decision',
+  '--space-promotion-art-overhang':
+    'how far a narrow promotion panel may crop its art past the end edge, a project decision',
   '--space-footer-row-gap':
     'the space between the rows of footer columns, which the reference does not draw: fluid from --space-3xl on a phone to --space-5xl at 1600 px',
 } as const

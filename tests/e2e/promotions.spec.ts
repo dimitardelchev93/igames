@@ -52,18 +52,19 @@ async function settledScrollLeftOf(rail: Locator, from: number): Promise<number>
 
 for (const { language, path, text, catalogue } of pages) {
   test.describe(`Promotion rail in ${language}`, () => {
-    test('shows four panels and leads each arrow to its catalogue filter', async ({ page }) => {
+    test('shows four panels and leads each link to its address', async ({ page }) => {
       await page.goto(path)
       const rail = railOf(page, text.regionLabel, text.listLabel)
 
       await expect(rail.getByRole('listitem')).toHaveCount(4)
       const links = rail.getByRole('link')
-      await expect(links).toHaveCount(2)
+      await expect(links).toHaveCount(3)
       expect(
         await links.evaluateAll((anchors) => anchors.map((a) => a.getAttribute('href'))),
       ).toEqual([
         `${catalogue}${gamesPagePath}?category=jackpots`,
         `${catalogue}${gamesPagePath}?suppliers=pragmatic-play`,
+        `${catalogue}/promotions/push-pots`,
       ])
 
       await waitForHydration(page)

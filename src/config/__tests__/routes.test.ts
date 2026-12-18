@@ -1,8 +1,15 @@
 import { allSiteRoutes } from '../../../tests/helpers/routes'
+import { promotionsEntry } from '@/content/entries/promotions'
 import { englishDictionary } from '@/i18n/dictionaries/en'
 import { finnishDictionary } from '@/i18n/dictionaries/fi'
 
-import { gamesPagePath, homePagePath, simplePages, type SimplePageKey } from '../routes'
+import {
+  gamesPagePath,
+  homePagePath,
+  pushPotsPagePath,
+  simplePages,
+  type SimplePageKey,
+} from '../routes'
 
 describe('site routes', () => {
   const simplePagePaths = Object.values(simplePages).map(({ path }) => path)
@@ -52,6 +59,10 @@ describe('site routes', () => {
           path: `${prefix}${simplePages[key].path}`,
           heading: common.pageNames[key],
         })),
+        {
+          path: `${prefix}${pushPotsPagePath}`,
+          heading: promotionsEntry.localized[language].detailsText['push-pots'].heading,
+        },
       ])
       expect(
         allSiteRoutes.find((route) => route.status === 404 && route.language === language),
@@ -65,7 +76,8 @@ describe('site routes', () => {
   })
 
   /**
-   * One route of each template, and the Finnish home page and Games page:
+   * One route of each template, the Push Pots page among them, and the
+   * Finnish home page and Games page:
    * the language changes their document and their text. The Finnish simple
    * pages and the Finnish not-found page repeat a template.
    */
@@ -78,6 +90,7 @@ describe('site routes', () => {
       homePagePath,
       gamesPagePath,
       '/sports',
+      pushPotsPagePath,
       '/missing-page',
       '/fi',
       `/fi${gamesPagePath}`,

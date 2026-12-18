@@ -1,0 +1,95 @@
+@use 'sass/breakpoints';
+@use 'sass/focus';
+@use 'sass/typography';
+
+/**
+ * The page content, centred in main as on a simple page. On a narrow window
+ * it is one column, with the art between the heading and the sentences.
+ * Where the header shows its full row, the heading and the sentences take
+ * five parts at the start and the art six parts at the end, across both
+ * rows.
+ */
+.details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2xl) var(--space-6xl);
+  padding-block: var(--space-3xl) var(--space-promotion-details-end);
+  text-align: start;
+
+  @include breakpoints.media-up(header-full) {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: center;
+    padding-block: var(--space-6xl) var(--space-promotion-details-end-wide);
+  }
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  align-self: end;
+  text-wrap: balance;
+}
+
+.eyebrow {
+  @include typography.type-style(promotion-label);
+
+  margin: 0;
+  color: var(--color-promotion-details-label);
+}
+
+/* The art in the frame of a promotion panel. */
+.picture {
+  overflow: clip;
+  aspect-ratio: 481 / 193;
+  background: var(--surface-promotion);
+  border: var(--stroke-promotion) solid var(--color-promotion-border);
+  border-radius: var(--radius-promotion);
+  box-shadow: var(--shadow-promotion);
+
+  @include breakpoints.media-up(header-full) {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+
+  img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  align-items: flex-start;
+  align-self: start;
+}
+
+.paragraph {
+  @include typography.type-style(promotion-details);
+
+  max-inline-size: var(--size-promotion-details-measure);
+  margin: 0;
+  color: var(--color-text-warm);
+}
+
+/* The link back to the Games page: a 44 px target with a violet underline. */
+.back {
+  @include typography.type-style(action);
+
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--size-header-target);
+  margin-block-start: var(--space-md);
+  color: var(--color-text-primary);
+  text-decoration: underline;
+  text-decoration-color: var(--color-brand-violet);
+  text-decoration-thickness: var(--stroke-indicator);
+
+  &:focus-visible {
+    @include focus.focus-ring;
+  }
+}
