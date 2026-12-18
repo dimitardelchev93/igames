@@ -1,36 +1,33 @@
-@use 'sass/breakpoints';
 @use 'sass/layout';
 
-.page {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  grid-template-columns: minmax(0, 1fr);
-  min-height: 100dvh;
-  background: linear-gradient(
-    to bottom,
-    var(--surface-page-phone-top),
-    var(--surface-page-phone-bottom)
-  );
-
-  @include breakpoints.media-up(header-full) {
-    background: linear-gradient(to bottom, var(--surface-page-top), var(--surface-page-bottom));
-  }
-}
-
-.main {
-  @include layout.page-grid;
-
-  row-gap: var(--layout-section-gap);
-
-  &:focus {
-    outline: none;
-  }
-}
-
 /**
- * Each child of main is a column section by default. The zero specificity of
- * :where() lets a section module place itself with the other layout mixins.
+ * The regions of the Games page touch each other: the space between two
+ * regions is the block padding of each region.
  */
-:where(.main > *) {
+.promotions {
+  @include layout.window-wide;
+
+  margin-block-start: 0;
+  padding-block: var(--layout-promotions-padding-block-start)
+    var(--layout-promotions-padding-block-end);
+}
+
+.categories {
+  margin-block-start: 0;
+  padding-block: var(--layout-categories-padding-block-start)
+    var(--layout-categories-padding-block-end);
+}
+
+.catalogue {
+  margin-block-start: 0;
+}
+
+.article {
+  @include layout.window-wide;
+
+  margin-block-start: 0;
+}
+
+.providers {
   @include layout.column-section;
 }

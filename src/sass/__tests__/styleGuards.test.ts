@@ -59,7 +59,7 @@ describe('style guards', () => {
       expect.arrayContaining([
         'components/ui/Button.module.scss',
         'components/ui/Divider.module.scss',
-        'features/games/components/GamesHeading.module.scss',
+        'components/layout/PageHeading.module.scss',
         'gallery/foundations/Foundations.module.scss',
       ]),
     )

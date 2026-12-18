@@ -3,6 +3,7 @@ import path from 'node:path'
 
 import type { Page, TestInfo } from '@playwright/test'
 
+import { decorationAttribute } from '../../src/config/decorations'
 import { scrollerAttribute } from '../../src/config/scrollers'
 import { sweepWindowHeight } from './widths'
 
@@ -17,10 +18,15 @@ export type WidthFault = Readonly<{ width: number; fault: string }>
  * - an element that is not a declared scroller hides part of its content with
  *   overflow-x hidden or clip;
  * - a declared scroller does not scroll.
+ * A declared decoration may crop its picture, and the content inside it is
+ * not checked. The decoration itself must stay inside the window, and it is a
+ * fault unless it is hidden from assistive technology, holds no text and no
+ * focusable or interactive element, and is absolutely positioned, so it adds
+ * no space to the layout.
  */
 export async function findLayoutFaults(page: Page, rootSelector: string): Promise<string[]> {
   return page.evaluate(
-    ({ rootSelector, scrollerAttribute }) => {
+    ({ rootSelector, scrollerAttribute, decorationAttribute }) => {
       const faults: string[] = []
       const documentElement = document.documentElement
       const windowWidth = documentElement.clientWidth
@@ -31,6 +37,24 @@ export async function findLayoutFaults(page: Page, rootSelector: string): Promis
         const classes = [...element.classList].map((name) => `.${name}`).join('')
         const text = (element.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40)
         return `<${element.tagName.toLowerCase()}${id}${classes}>${text ? ` "${text}"` : ''}`
+      }
+
+      const interactiveSelector =
+        'a[href], button, input, select, textarea, [tabindex], [contenteditable]'
+      const findDecorationFaults = (element: Element, style: CSSStyleDeclaration) => {
+        const name = describeElement(element)
+        return [
+          element.getAttribute('aria-hidden') === 'true'
+            ? null
+            : `decoration ${name} is not hidden with aria-hidden="true"`,
+          (element.textContent ?? '').trim() === '' ? null : `decoration ${name} holds text`,
+          element.matches(interactiveSelector) || element.querySelector(interactiveSelector)
+            ? `decoration ${name} holds a focusable or interactive element`
+            : null,
+          style.position === 'absolute'
+            ? null
+            : `decoration ${name} has position: ${style.position}, so it takes space in the layout`,
+        ].filter((fault): fault is string => fault !== null)
       }
 
       if (documentElement.scrollWidth > windowWidth) {
@@ -66,10 +90,18 @@ export async function findLayoutFaults(page: Page, rootSelector: string): Promis
         if (!isScroller && element.closest(`[${scrollerAttribute}]`)) {
           continue
         }
+        const isDecoration = element.hasAttribute(decorationAttribute)
+        if (isDecoration) {
+          faults.push(...findDecorationFaults(element, style))
+        }
+        if (!isDecoration && element.parentElement?.closest(`[${decorationAttribute}]`)) {
+          continue
+        }
         const rect = element.getBoundingClientRect()
         const isVisuallyHiddenText = rect.width <= 1 && rect.height <= 1
         if (
           !isScroller &&
+          !isDecoration &&
           !isVisuallyHiddenText &&
           clips(style.overflowX) &&
           element.scrollWidth > element.clientWidth + 1
@@ -86,7 +118,7 @@ export async function findLayoutFaults(page: Page, rootSelector: string): Promis
       }
       return faults
     },
-    { rootSelector, scrollerAttribute },
+    { rootSelector, scrollerAttribute, decorationAttribute },
   )
 }
 

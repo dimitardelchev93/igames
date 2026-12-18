@@ -1,0 +1,87 @@
+@use 'sass/breakpoints';
+@use 'sass/layout';
+
+/**
+ * The page is its own stacking context, so a decoration with a negative
+ * z-index paints above the page background and below the content.
+ */
+.page {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
+  isolation: isolate;
+  min-height: 100dvh;
+  background: linear-gradient(
+    to bottom,
+    var(--surface-page-phone-top),
+    var(--surface-page-phone-bottom)
+  );
+
+  @include breakpoints.media-up(header-full) {
+    background: linear-gradient(to bottom, var(--surface-page-top), var(--surface-page-bottom));
+  }
+}
+
+.main {
+  @include layout.page-grid;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+/**
+ * A simple page centres its few lines in the space between the header and
+ * the footer.
+ */
+.centered {
+  align-content: center;
+  text-align: center;
+}
+
+/**
+ * Each child of main is a column section by default, and consecutive
+ * sections keep the section gap. The zero specificity of :where() lets a
+ * region place itself with the other layout mixins and set its own gap.
+ */
+:where(.main > *) {
+  @include layout.column-section;
+}
+
+:where(.main > * + *) {
+  margin-block-start: var(--layout-section-gap);
+}
+
+/**
+ * The footer area uses the page grid too, so a part of it can sit in the
+ * content column while the footer content spans the window.
+ */
+.footerArea {
+  @include layout.page-grid;
+
+  position: relative;
+  margin-block-start: var(--layout-footer-area-gap);
+}
+
+.footerContent {
+  @include layout.window-wide;
+
+  padding-block-start: var(--layout-footer-padding-block-start);
+
+  &:not(:first-child) {
+    margin-block-start: var(--layout-footer-providers-gap);
+  }
+}
+
+/**
+ * The backdrop box covers the footer area from one window edge to the other
+ * and crops its picture at each edge of the area, so the picture adds no
+ * width or height to the page.
+ */
+.footerBackdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: clip;
+  pointer-events: none;
+}
