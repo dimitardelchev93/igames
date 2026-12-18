@@ -1,26 +1,58 @@
 import { expect, test } from '@playwright/test'
 
 import { scrollerAttribute } from '../../src/config/layoutAttributes'
-import { readBreakpoints } from '../helpers/breakpoints'
+import { isContainerBreakpoint, readBreakpoints } from '../helpers/breakpoints'
 import { measureContentColumn } from '../helpers/expected-layouts'
 import { waitForHydration } from '../helpers/hydration'
 import { findLayoutFaults, setWindowWidth, sweepWidths } from '../helpers/layout'
-import { gamesPagePath, siteRoutes } from '../helpers/routes'
+import { gamesPagePath, siteRoutes, type SiteRoute } from '../helpers/routes'
 import { planSweep } from '../helpers/sweep-widths'
 import { ownViewportTag } from '../helpers/tags'
 import { findWindowShapeFaults } from '../helpers/window-shapes'
+
+/**
+ * The time limit of a sweep follows its work, so a new breakpoint or
+ * container does not bring a page near a fixed limit. The plan searches each
+ * container probe for its crossings, and then the sweep checks each width.
+ * Local WebKit, the slowest engine, needs about 11 s for each probe and
+ * 0.7 s for each width; the values leave about three times that.
+ */
+const sweepTime = { base: 30_000, eachProbe: 30_000, eachWidth: 2_000 } as const
+
+/**
+ * Counts the container probes of the route: one for each container breakpoint
+ * and each required component of that container.
+ */
+function countContainerProbes({ requiredContainers }: Pick<SiteRoute, 'requiredContainers'>) {
+  return readBreakpoints()
+    .breakpoints.filter(isContainerBreakpoint)
+    .reduce(
+      (count, breakpoint) =>
+        count +
+        requiredContainers.filter(({ container }) => container === breakpoint.container).length,
+      0,
+    )
+}
 
 test.describe('Width sweep', { tag: [ownViewportTag] }, () => {
   for (const route of siteRoutes) {
     test(`${route.name} has no layout fault at each width, in both resize directions`, async ({
       page,
     }, testInfo) => {
-      test.slow(
-        route.requiredContainers.length > 0,
-        'the sweep adds the widths around each container crossing of the route',
-      )
+      const started = Date.now()
+      test.setTimeout(sweepTime.base + countContainerProbes(route) * sweepTime.eachProbe)
       await page.goto(route.path)
       const plan = await planSweep(page, route)
+      const timeLimit =
+        Date.now() -
+        started +
+        sweepTime.base +
+        (plan.widths.length + plan.returnWidths.length) * sweepTime.eachWidth
+      test.setTimeout(timeLimit)
+      testInfo.annotations.push({
+        type: 'sweep time limit',
+        description: `${Math.round(timeLimit / 1000)} s, after a plan of ${Math.round((Date.now() - started) / 1000)} s`,
+      })
       for (const breakpoint of plan.unlistedBreakpoints) {
         testInfo.annotations.push({ type: 'container not required here', description: breakpoint })
       }

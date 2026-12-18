@@ -21,8 +21,6 @@ const text = englishDictionary.catalogue
 const gridSelector = `ul[aria-label="${text.gamesLabel}"]`
 const resultsSlot = '[data-layout-slot="results"]'
 const totalGames = 73
-/** The width of the fade at the end of the category rail. */
-const fadeWidth = 59
 
 const filterForm: FilterFormParts = {
   dialogName: text.filters,
@@ -644,17 +642,33 @@ test.describe('the Games catalogue', () => {
     const chips = strip.getByRole('link')
     const count = await chips.count()
 
+    /**
+     * The rail corrects the position in the frame after the focus, so the
+     * check waits for the settled state instead of reading at once. It reads
+     * the end fade from the page, so a change of the fade width keeps the
+     * check true to what a person sees.
+     */
     async function expectClearOfFade(index: number) {
       const chip = chips.nth(index)
       await expect(chip).toBeFocused()
-      const clear = await chip.evaluate((element, fade) => {
-        const area = element.closest('ul')?.getBoundingClientRect()
-        const box = element.getBoundingClientRect()
-        return (
-          area !== undefined && box.left >= area.left - 0.5 && box.right <= area.right - fade + 0.5
+      await expect
+        .poll(
+          () =>
+            chip.evaluate((element) => {
+              const track = element.closest('ul')
+              const fade = track?.parentElement?.querySelector(
+                ':scope > span[aria-hidden="true"]:last-of-type',
+              )
+              if (!track || !fade) return false
+              const box = element.getBoundingClientRect()
+              return (
+                box.left >= track.getBoundingClientRect().left - 0.5 &&
+                box.right <= fade.getBoundingClientRect().left + 0.5
+              )
+            }),
+          `chip ${index + 1} is clear of the fade`,
         )
-      }, fadeWidth)
-      expect(clear, `chip ${index + 1} is clear of the fade`).toBe(true)
+        .toBe(true)
     }
 
     await chips.first().focus()

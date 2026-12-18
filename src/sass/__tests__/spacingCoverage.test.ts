@@ -107,6 +107,8 @@ const spacingTokensWithoutReferenceValue = {
     'the providers panel padding, fluid from 16 px on a phone to --space-5xl at 1600 px',
   '--space-providers-panel-inline-end':
     'the providers panel padding, fluid from 16 px on a phone to 43 px at 1600 px: 32 px of padding and the 11 px that the 1187 px content column of the reference leaves free',
+  '--space-footer-row-gap':
+    'the space between the rows of footer columns, which the reference does not draw: fluid from --space-3xl on a phone to --space-5xl at 1600 px',
 } as const
 
 describe('spacing coverage', () => {

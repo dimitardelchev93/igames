@@ -1,4 +1,4 @@
-import { Rail, RailItem } from '@/components/ui/Rail'
+import { Rail, RailItem, type RailControlsReveal } from '@/components/ui/Rail'
 
 import type { GalleryEntry } from '../galleryEntry'
 import { Specimen, SpecimenGroup } from '../Specimen'
@@ -6,17 +6,45 @@ import styles from './RailEntry.module.scss'
 
 const sampleItems = Array.from({ length: 12 }, (_, index) => `Item ${index + 1}`)
 
+type SampleRailProps = Readonly<{
+  name: string
+  fade: 'none' | 'end' | 'both'
+  withControls: boolean
+  controlsReveal?: RailControlsReveal
+  mouseDrag?: boolean
+  withDots?: boolean
+  snap?: 'start'
+}>
+
 function SampleRail({
   name,
   fade,
   withControls,
-}: Readonly<{ name: string; fade: 'none' | 'end' | 'both'; withControls: boolean }>) {
+  controlsReveal,
+  mouseDrag,
+  withDots = false,
+  snap,
+}: SampleRailProps) {
   return (
     <Rail
       label={name}
       fade={fade}
       className={styles.rail}
       controls={withControls ? { previous: `Previous ${name}`, next: `Next ${name}` } : undefined}
+      controlsReveal={controlsReveal}
+      mouseDrag={mouseDrag}
+      snap={snap}
+      pagination={
+        withDots
+          ? {
+              label: `${name} slides`,
+              slideLabels: sampleItems.map(
+                (_, index) => `Slide ${index + 1} of ${sampleItems.length}`,
+              ),
+              tone: 'subtle',
+            }
+          : undefined
+      }
     >
       {sampleItems.map((item) => (
         <RailItem key={item} className={styles.item}>
@@ -31,9 +59,31 @@ function SampleRail({
 
 function RailExamples() {
   return (
-    <SpecimenGroup title="fades and controls">
+    <SpecimenGroup title="fades, controls, dots and drag">
       <Specimen state="end fade, controls for a fine pointer" wide>
         <SampleRail name="sample rail with controls" fade="end" withControls />
+      </Specimen>
+      <Specimen state="controls only while a mouse is over the rail, mouse drag" wide>
+        <SampleRail
+          name="sample rail with hover controls"
+          fade="end"
+          withControls
+          controlsReveal="hover"
+          mouseDrag
+        />
+      </Specimen>
+      <Specimen state="dots: the current slide follows the scroll, a dot goes to its slide" wide>
+        <SampleRail name="sample rail with dots" fade="end" withControls withDots />
+      </Specimen>
+      <Specimen state="dots, each item snaps to the start" wide>
+        <SampleRail
+          name="sample rail with dots and snapping"
+          fade="none"
+          withControls={false}
+          withDots
+          snap="start"
+          mouseDrag
+        />
       </Specimen>
       <Specimen state="fade at both ends, no controls" wide>
         <SampleRail name="sample rail with two fades" fade="both" withControls={false} />
@@ -53,8 +103,14 @@ export const railGalleryEntry: GalleryEntry = {
   id: 'rail',
   title: 'Rail',
   summary:
-    'One row of items that scrolls sideways inside itself, so the page never does. It is a named list; touch, wheel, trackpad and keyboard focus move it, and a focused item scrolls clear of the fade. The fade is a decoration. A fine pointer also gets previous and next controls, which show only when the rail can move that way; they are out of the tab order and hidden from assistive technology, since each item is reachable directly. The caller sets the gap, the padding and the fade through custom properties.',
-  placements: [{ variant: 'end fade with controls', uses: ['Providers panel'] }],
+    'One row of items that scrolls sideways inside itself, so the page never does. It is a named list; touch, wheel, trackpad and keyboard focus move it, and a focused item scrolls clear of the fade. The fade is a decoration. A fine pointer also gets previous and next controls, which show only when the rail can move that way; they are out of the tab order and hidden from assistive technology, since each item is reachable directly. Optionally the controls show only while a mouse is over the rail, a mouse can drag the row, the items snap to the start, and dots after the row mark the current slide and go to a slide. The caller sets the gap, the padding and the fade through custom properties.',
+  placements: [
+    {
+      variant: 'end fade, controls on hover, mouse drag',
+      uses: ['Providers panel'],
+    },
+    { variant: 'end fade with controls', uses: ['Category strip'] },
+  ],
   Examples: RailExamples,
   FrameExamples: RailFrameExamples,
 }

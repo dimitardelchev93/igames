@@ -120,6 +120,7 @@ export const namedSpaceTokens = [
   '--space-footer-stack',
   '--space-footer-heading-gap',
   '--space-footer-marks-offset',
+  '--space-footer-row-gap',
   '--space-heading-icon-gap',
   '--space-mark-block',
   '--space-mark-inline',

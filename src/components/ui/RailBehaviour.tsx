@@ -1,18 +1,39 @@
 'use client'
 
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 
 import chevronRight from '@/assets/icons/chevron-right.svg'
+import { joinClassNames } from '@/utils/classNames'
 
+import { CarouselDots, type CarouselDotsTone } from './CarouselDots'
 import { IconButton } from './IconButton'
 import styles from './Rail.module.scss'
+import {
+  currentSlideOf,
+  distanceToClear,
+  itemsOf,
+  positionTolerance,
+  reachOf,
+  slideTargetsOf,
+  stepOf,
+  type Reach,
+} from './railGeometry'
+import { draggingAttribute, useRailDrag } from './useRailDrag'
 
 export type RailControlLabels = Readonly<{ previous: string; next: string }>
 
-type Reach = Readonly<{ back: boolean; forward: boolean }>
-
-/** The scroll position may stop a fraction of a pixel short of its end. */
-const endTolerance = 1
+/**
+ * The dots of a rail: one dot for each item, in order. The labels name the
+ * dots, for example "Slide 2 of 4". Every value is serialisable, so a server
+ * page can pass it.
+ */
+export type RailPagination = Readonly<{
+  /** The name of the group of dots, for example "Promotions slides". */
+  label: string
+  slideLabels: readonly string[]
+  tone: CarouselDotsTone
+  className?: string
+}>
 
 /**
  * A browser can run its own focus scroll after the rail's correction, or
@@ -23,31 +44,11 @@ const endTolerance = 1
 const focusSettleDelay = 100
 const focusSettleWindow = 800
 
+/** Where a browser has no `scrollend` event, the scrolling has settled after this quiet time. */
+const scrollSettleDelay = 100
+
 function trackOf(anchor: HTMLElement | null): HTMLElement | null {
   return anchor?.parentElement?.querySelector<HTMLElement>(':scope > ul') ?? null
-}
-
-function reachOf(track: HTMLElement): Reach {
-  return {
-    back: track.scrollLeft > endTolerance,
-    forward: track.scrollLeft + track.clientWidth < track.scrollWidth - endTolerance,
-  }
-}
-
-function scrollPaddingOf(track: HTMLElement): Readonly<{ start: number; end: number }> {
-  const style = getComputedStyle(track)
-  return {
-    start: Number.parseFloat(style.scrollPaddingInlineStart) || 0,
-    end: Number.parseFloat(style.scrollPaddingInlineEnd) || 0,
-  }
-}
-
-/**
- * One step: the visible width less the part under the end fade, so the item
- * under the fade becomes the first fully visible one.
- */
-function stepOf(track: HTMLElement): number {
-  return Math.max(track.clientWidth - scrollPaddingOf(track).end, track.clientWidth / 2)
 }
 
 /**
@@ -67,33 +68,50 @@ function prefersLessMotion(): boolean {
  * behaviour value, so each engine does the same: on a phone screen, WebKit
  * left a focused item under the fade with `behavior: 'instant'`.
  */
-function jumpBy(track: HTMLElement, distance: number) {
-  track.scrollLeft += distance
+function jumpTo(track: HTMLElement, position: number) {
+  track.scrollLeft = Math.round(position)
 }
 
-/**
- * The distance that brings an item clear of the fades: negative to move it
- * toward the end, positive toward the start, 0 when it is already clear. A
- * browser scrolls a focused item into view only when it is hidden enough, and
- * not every browser counts the scroll padding, so the rail checks it itself.
- * The distance is rounded away from 0 to whole pixels: WebKit keeps a scroll
- * position in whole pixels, so a fraction would leave the item part under the
- * fade, and each check would ask again for the same fraction.
- */
-export function distanceToClear(track: HTMLElement, item: HTMLElement): number {
-  const trackBox = track.getBoundingClientRect()
-  const itemBox = item.getBoundingClientRect()
-  const padding = scrollPaddingOf(track)
-  const start = trackBox.left + padding.start
-  const end = trackBox.right - padding.end
-  if (itemBox.left < start) return Math.floor(itemBox.left - start)
-  if (itemBox.right > end) return Math.ceil(itemBox.right - end)
-  return 0
+function moveTo(track: HTMLElement, position: number) {
+  if (prefersLessMotion()) jumpTo(track, position)
+  else track.scrollTo({ left: Math.round(position), behavior: 'smooth' })
+}
+
+/** Calls `settled` each time the scrolling of the track comes to rest. */
+function onScrollSettled(track: HTMLElement, settled: () => void): () => void {
+  if ('onscrollend' in window) {
+    track.addEventListener('scrollend', settled)
+    return () => track.removeEventListener('scrollend', settled)
+  }
+  let timer = 0
+  const scrolled = () => {
+    window.clearTimeout(timer)
+    timer = window.setTimeout(settled, scrollSettleDelay)
+  }
+  track.addEventListener('scroll', scrolled, { passive: true })
+  return () => {
+    window.clearTimeout(timer)
+    track.removeEventListener('scroll', scrolled)
+  }
 }
 
 function keepFocusWhereItIs(event: MouseEvent<HTMLButtonElement>) {
   event.preventDefault()
 }
+
+export type RailBehaviourProps = Readonly<{
+  controls?: RailControlLabels
+  pagination?: RailPagination
+  /** The rail snaps each item to its start; positions that the rail sets are slide targets. */
+  snap?: boolean
+  /** A mouse can drag the track sideways. */
+  mouseDrag?: boolean
+  /**
+   * With pagination, the track and its fades. The client part then draws the
+   * box around them that holds the controls, and the dots after it.
+   */
+  children?: ReactNode
+}>
 
 /**
  * The client part of a rail. It keeps a focused item clear of the fades, and
@@ -101,22 +119,121 @@ function keepFocusWhereItIs(event: MouseEvent<HTMLButtonElement>) {
  * another fine pointer. Each control shows only when the rail can move that
  * way. Keyboard and screen reader users reach each item directly, so the
  * controls are out of the tab order and hidden from assistive technology.
+ * With pagination it draws the dots, marks the current slide when the
+ * scrolling settles and goes to the slide of a pressed dot; the step controls
+ * then go to the previous or the next slide. With a mouse drag, a mouse can
+ * drag the track.
  */
-export function RailBehaviour({ controls }: Readonly<{ controls?: RailControlLabels }>) {
+export function RailBehaviour({
+  controls,
+  pagination,
+  snap = false,
+  mouseDrag = false,
+  children,
+}: RailBehaviourProps) {
   const anchorRef = useRef<HTMLDivElement>(null)
   const [reach, setReach] = useState<Reach>({ back: false, forward: false })
+  const [current, setCurrent] = useState(0)
+  const currentRef = useRef(0)
+  /** The slide of the last press on a dot or a control, while the track stays at its target. */
+  const pickedRef = useRef<number | null>(null)
+  /** True while a move that the rail started has not settled. */
+  const goingRef = useRef(false)
+  const paginated = pagination !== undefined
+
+  const findTrack = useCallback(() => trackOf(anchorRef.current), [])
+
+  const showCurrent = useCallback((index: number) => {
+    currentRef.current = index
+    setCurrent(index)
+  }, [])
+
+  const markSettledSlide = useCallback(
+    (track: HTMLElement) => {
+      if (track.hasAttribute(draggingAttribute)) return
+      goingRef.current = false
+      const targets = slideTargetsOf(track, !snap)
+      const picked = pickedRef.current
+      const pickedTarget = picked === null ? undefined : targets[picked]
+      if (
+        pickedTarget === undefined ||
+        Math.abs(pickedTarget - track.scrollLeft) > positionTolerance
+      ) {
+        pickedRef.current = null
+      }
+      showCurrent(currentSlideOf(targets, track.scrollLeft, pickedRef.current))
+    },
+    [snap, showCurrent],
+  )
+
+  const goToSlide = useCallback(
+    (index: number) => {
+      const track = findTrack()
+      const target = track ? slideTargetsOf(track, !snap)[index] : undefined
+      if (!track || target === undefined) return
+      pickedRef.current = index
+      showCurrent(index)
+      if (Math.abs(track.scrollLeft - target) <= positionTolerance) return
+      goingRef.current = true
+      moveTo(track, target)
+    },
+    [findTrack, snap, showCurrent],
+  )
+
+  /** At the end of a drag a snapping rail settles on the nearest slide. */
+  const settleAfterDrag = useCallback(
+    (track: HTMLElement) => {
+      if (snap) {
+        const targets = slideTargetsOf(track, !snap)
+        const target = targets[currentSlideOf(targets, track.scrollLeft)]
+        if (target !== undefined && Math.abs(target - track.scrollLeft) > positionTolerance) {
+          moveTo(track, target)
+          return
+        }
+      }
+      if (paginated) markSettledSlide(track)
+    },
+    [snap, paginated, markSettledSlide],
+  )
+  const releaseDrag = useRef(settleAfterDrag)
+  useEffect(() => {
+    releaseDrag.current = settleAfterDrag
+  }, [settleAfterDrag])
+
+  useRailDrag(findTrack, mouseDrag, releaseDrag)
 
   useEffect(() => {
-    const track = trackOf(anchorRef.current)
+    const track = findTrack()
     if (!track) return undefined
     const update = () => setReach(reachOf(track))
+    /**
+     * A press of a pointer can focus the item that it presses (Firefox
+     * focuses a link on a mouse press). A move then would take the item away
+     * from under the pointer, and the release would miss it. So a focus that
+     * a press gives is left where it is; the item is already in view where
+     * the visitor pressed it. Keyboard focus is still corrected.
+     */
+    let pressing = false
+    const pressStarted = () => {
+      pressing = true
+    }
+    const pressEnded = () => {
+      window.setTimeout(() => {
+        pressing = false
+      }, 0)
+    }
     const keepFocusClear = (event: FocusEvent) => {
+      if (pressing) return
       const item = event.target instanceof Element ? event.target.closest('li') : null
       if (!item || item.parentElement !== track) return
       const correct = () => {
         if (!item.contains(document.activeElement)) return
         const distance = distanceToClear(track, item)
-        if (distance !== 0) jumpBy(track, distance)
+        if (distance === 0) return
+        const slideTarget = snap
+          ? slideTargetsOf(track, false)[itemsOf(track).indexOf(item)]
+          : undefined
+        jumpTo(track, slideTarget ?? track.scrollLeft + distance)
       }
       let settleTimer = window.setTimeout(correct, focusSettleDelay)
       const correctWhenSettled = () => {
@@ -130,34 +247,49 @@ export function RailBehaviour({ controls }: Readonly<{ controls?: RailControlLab
       )
       requestAnimationFrame(correct)
     }
-    update()
+    const measure = () => {
+      update()
+      if (paginated && !goingRef.current) markSettledSlide(track)
+    }
+    measure()
     track.addEventListener('scroll', update, { passive: true })
     track.addEventListener('focusin', keepFocusClear)
-    const resize = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(update)
+    track.addEventListener('pointerdown', pressStarted)
+    window.addEventListener('pointerup', pressEnded)
+    window.addEventListener('pointercancel', pressEnded)
+    const stopSettled = paginated ? onScrollSettled(track, () => markSettledSlide(track)) : null
+    const resize = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
     resize?.observe(track)
     return () => {
       track.removeEventListener('scroll', update)
       track.removeEventListener('focusin', keepFocusClear)
+      track.removeEventListener('pointerdown', pressStarted)
+      window.removeEventListener('pointerup', pressEnded)
+      window.removeEventListener('pointercancel', pressEnded)
+      stopSettled?.()
       resize?.disconnect()
     }
-  }, [])
+  }, [findTrack, snap, paginated, markSettledSlide])
 
   function stepBy(direction: -1 | 1) {
-    const track = trackOf(anchorRef.current)
+    const track = findTrack()
     if (!track) return
+    if (paginated) {
+      const last = itemsOf(track).length - 1
+      goToSlide(Math.min(last, Math.max(0, currentRef.current + direction)))
+      return
+    }
     const distance = direction * stepOf(track)
-    if (prefersLessMotion()) jumpBy(track, distance)
+    if (prefersLessMotion()) jumpTo(track, track.scrollLeft + distance)
     else track.scrollBy({ left: distance, behavior: 'smooth' })
   }
-
-  if (!controls) return <div ref={anchorRef} hidden />
 
   const chevron = (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={chevronRight.src} width={chevronRight.width} height={chevronRight.height} alt="" />
   )
 
-  return (
+  const parts = controls ? (
     <div ref={anchorRef} className={styles.controls} aria-hidden="true">
       <IconButton
         variant="rail"
@@ -182,5 +314,28 @@ export function RailBehaviour({ controls }: Readonly<{ controls?: RailControlLab
         {chevron}
       </IconButton>
     </div>
+  ) : (
+    <div ref={anchorRef} hidden />
+  )
+
+  if (!pagination) return parts
+
+  const { slideLabels } = pagination
+  return (
+    <>
+      <div className={styles.viewport}>
+        {children}
+        {parts}
+      </div>
+      <CarouselDots
+        label={pagination.label}
+        count={slideLabels.length}
+        current={current}
+        onSelect={goToSlide}
+        getDotLabel={(index) => slideLabels[index] ?? ''}
+        tone={pagination.tone}
+        className={joinClassNames(styles.dots, pagination.className)}
+      />
+    </>
   )
 }
