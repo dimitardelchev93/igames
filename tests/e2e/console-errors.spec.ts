@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { findUnexpectedConsoleErrors, type ConsoleEntry } from '../helpers/console-errors'
-import { chromiumOnlyTag, ownViewportTag } from '../helpers/tags'
+import { chromiumOnlyTag, fullRunTag, ownViewportTag } from '../helpers/tags'
 
 const notFound = { path: '/missing-page', status: 404 }
 const ownStatus = 'Failed to load resource: the server responded with a status of 404 (Not Found)'
@@ -14,7 +14,7 @@ function error(text: string, locationUrl = ''): ConsoleEntry {
  * The rule for console errors in the page tests, with the locations that
  * each engine gives. It needs no page, so it runs once.
  */
-test.describe('Console error rule', { tag: [chromiumOnlyTag, ownViewportTag] }, () => {
+test.describe('Console error rule', { tag: [chromiumOnlyTag, ownViewportTag, fullRunTag] }, () => {
   test('accepts the own status message of an error route with or without a location', () => {
     expect(
       findUnexpectedConsoleErrors(

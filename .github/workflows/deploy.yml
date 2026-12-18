@@ -12,7 +12,7 @@ jobs:
   verify:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 15
     concurrency:
       group: igames-release-verify
       cancel-in-progress: true
@@ -33,10 +33,6 @@ jobs:
           yarn install --frozen-lockfile --non-interactive
       - name: Type checks, lint, formatting, unit tests and build
         run: yarn verify
-      - name: Run production browser tests
-        run: |
-          yarn playwright install --with-deps chromium firefox webkit
-          yarn test:e2e
       - name: Build standalone package and validate restricted receiver
         run: |
           IGAMES_STANDALONE=1 yarn build
@@ -62,8 +58,61 @@ jobs:
           retention-days: 1
           compression-level: 0
 
+  browser-tests:
+    name: Browser tests (${{ matrix.engine }}, ${{ matrix.shard }} of 2)
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+        shard: [1, 2]
+    concurrency:
+      group: igames-release-browser-tests-${{ matrix.engine }}-${{ matrix.shard }}
+      cancel-in-progress: true
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      E2E_ENGINES: ${{ matrix.engine }}
+      E2E_SCOPE: full
+      E2E_SHARD: ${{ matrix.shard }}/2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        id: node
+        with:
+          node-version: '22.23.2'
+          package-manager-cache: false
+      - name: Enable Yarn
+        run: |
+          corepack enable
+          yarn --version
+      - name: Restore the installed packages
+        id: packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: packages-ubuntu-24.04-node-${{ steps.node.outputs.node-version }}-${{ hashFiles('yarn.lock') }}
+      - name: Install locked dependencies
+        if: steps.packages.outputs.cache-hit != 'true'
+        run: yarn install --frozen-lockfile --non-interactive
+      - name: Read the Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Restore the browser download
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-ubuntu-24.04-${{ matrix.engine }}-${{ steps.playwright.outputs.version }}
+      - name: Install the browser and its system packages
+        run: yarn playwright install --with-deps "$E2E_ENGINES"
+      - name: Run production browser tests
+        run: yarn test:e2e --shard="$E2E_SHARD"
+
   deploy:
-    needs: verify
+    needs: [verify, browser-tests]
     if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
