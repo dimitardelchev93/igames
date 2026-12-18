@@ -13,10 +13,41 @@ type LayoutShiftWindow = Window & { igamesLayoutShifts?: LayoutShiftEntry[] }
 const quietPeriodMs = 1000
 
 /**
+ * A slow phone connection: 150 ms latency, 200 kB/s each way and a processor
+ * four times slower. The page then paints before its fonts and the end of its
+ * HTML arrive, which is when a late part can move what is painted.
+ */
+export const slowConnection = {
+  latencyMs: 150,
+  bytesPerSecond: 200_000,
+  processorSlowdown: 4,
+} as const
+
+/**
+ * Applies the slow connection to the page through the Chrome DevTools
+ * protocol, with the cache off, so each load fetches each file again. Only
+ * Chromium has this protocol. Call it before the page opens an address.
+ */
+export async function emulateSlowConnection(page: Page): Promise<void> {
+  const session = await page.context().newCDPSession(page)
+  await session.send('Network.enable')
+  await session.send('Network.setCacheDisabled', { cacheDisabled: true })
+  await session.send('Network.emulateNetworkConditions', {
+    offline: false,
+    latency: slowConnection.latencyMs,
+    downloadThroughput: slowConnection.bytesPerSecond,
+    uploadThroughput: slowConnection.bytesPerSecond,
+  })
+  await session.send('Emulation.setCPUThrottlingRate', { rate: slowConnection.processorSlowdown })
+}
+
+/**
  * Measures the layout shift of a page from navigation to idle with the
- * browser's layout-shift entries, which only Chromium provides. Idle means the
- * load event has fired, the browser had an idle period and no shift followed
- * for one second. Shifts after user input do not count.
+ * browser's layout-shift entries, which only Chromium provides; another engine
+ * gives no entries, so its total is always 0. Idle means the load event has
+ * fired, the browser had an idle period (two animation frames in an engine with
+ * no idle callback, such as WebKit) and no shift followed for one second.
+ * Shifts after user input do not count.
  */
 export async function measureLayoutShift(
   page: Page,
@@ -44,7 +75,13 @@ export async function measureLayoutShift(
   await page.goto(path, { waitUntil: 'load' })
   const entries = await page.evaluate(async (quietPeriod) => {
     const shiftWindow = window as LayoutShiftWindow
-    await new Promise((resolve) => requestIdleCallback(resolve, { timeout: 2000 }))
+    await new Promise<void>((resolve) => {
+      if ('requestIdleCallback' in window) {
+        requestIdleCallback(() => resolve(), { timeout: 2000 })
+      } else {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      }
+    })
     await new Promise<void>((resolve) => {
       const check = () => {
         const lastShiftAt = shiftWindow.igamesLayoutShifts?.at(-1)?.startTime ?? 0

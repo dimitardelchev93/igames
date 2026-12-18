@@ -46,6 +46,22 @@ const nextConfig: NextConfig = {
      */
     globalNotFound: true,
   },
+  /**
+   * Each web font file in `public/fonts/` has a content hash in its name
+   * (`src/fonts/siteFonts.ts`), so its address never serves other bytes and
+   * the browser keeps it for a year without asking again. Files in `public/`
+   * otherwise get `max-age=0`, and a revalidation before each page view could
+   * make a font miss the first paint. Only a name with the hash matches;
+   * the licence texts keep the default.
+   */
+  headers() {
+    return [
+      {
+        source: '/fonts/:file([a-z0-9-]+\\.[0-9a-f]{10}\\.woff2)',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
+    ]
+  },
 }
 
 export default nextConfig
