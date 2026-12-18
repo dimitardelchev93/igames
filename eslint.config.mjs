@@ -11,7 +11,11 @@ import testingLibrary from 'eslint-plugin-testing-library'
 import tseslint from 'typescript-eslint'
 
 const gitignorePath = fileURLToPath(new URL('.gitignore', import.meta.url))
-const unitTestFiles = ['src/**/__tests__/**/*.{ts,tsx}', 'tests/setup/**/*.ts']
+const unitTestFiles = [
+  'src/**/__tests__/**/*.{ts,tsx}',
+  'scripts/__tests__/**/*.ts',
+  'tests/setup/**/*.ts',
+]
 const browserTestFiles = ['tests/e2e/**/*.ts', 'tests/helpers/**/*.ts']
 
 export default defineConfig([

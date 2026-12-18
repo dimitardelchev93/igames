@@ -2,20 +2,81 @@ name: Verify pull request
 
 # Runs the verification jobs of deploy.yml on a pull request and never deploys.
 # The browser jobs run the critical set of the tests here. The release
-# workflow runs the full set before it deploys.
+# workflow runs the full set before it deploys. A pull request that changes
+# only documents runs the documents job in place of the build, container and
+# browser jobs. A manual run of this workflow can ask for the full set.
 on:
   pull_request:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: The set of browser tests
+        type: choice
+        options: [full, critical]
+        default: full
 
 permissions:
   contents: read
 
 concurrency:
-  group: verify-${{ github.event.pull_request.number }}
+  group: verify-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Select the checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      documents-only: ${{ steps.select.outputs.documents-only }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.23.2'
+          package-manager-cache: false
+      - name: Read each changed path of the pull request
+        id: select
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/select-pull-request-checks.mts "$BASE" "$HEAD" >> "$GITHUB_OUTPUT"
+
+  documents:
+    name: Documents
+    needs: changes
+    if: needs.changes.outputs.documents-only == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.23.2'
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: |
+          corepack enable
+          yarn --version
+          yarn install --frozen-lockfile --non-interactive
+      - name: Check the diff, the format, the local links and the anchors
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git diff --check "$BASE...$HEAD"
+          yarn docs:check
+
   verify:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.documents-only != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -52,19 +113,21 @@ jobs:
           bash infra/verify-site.sh http://127.0.0.1:3214 || { docker logs smoke; exit 1; }
 
   browser-tests:
-    name: Browser tests (${{ matrix.engine }}, ${{ matrix.shard }} of 2)
+    name: Browser tests (${{ matrix.engine }}, ${{ matrix.shard }} of 3)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.documents-only != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         engine: [chromium, firefox, webkit]
-        shard: [1, 2]
+        shard: [1, 2, 3]
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       E2E_ENGINES: ${{ matrix.engine }}
-      E2E_SCOPE: critical
-      E2E_SHARD: ${{ matrix.shard }}/2
+      E2E_SCOPE: ${{ inputs.scope || 'critical' }}
+      E2E_SHARD: ${{ matrix.shard }}/3
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -99,3 +162,25 @@ jobs:
         run: yarn playwright install --with-deps "$E2E_ENGINES"
       - name: Run production browser tests
         run: yarn test:e2e --shard="$E2E_SHARD"
+
+  result:
+    name: Pull request check
+    needs: [changes, documents, verify, browser-tests]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Report one result for the pull request
+        env:
+          DOCUMENTS_ONLY: ${{ needs.changes.outputs.documents-only }}
+          DOCUMENTS: ${{ needs.documents.result }}
+          VERIFY: ${{ needs.verify.result }}
+          BROWSER_TESTS: ${{ needs.browser-tests.result }}
+        run: |
+          if [ "$DOCUMENTS_ONLY" = true ]; then
+            echo "Documents only. Documents check: $DOCUMENTS. The build, container and browser jobs did not run." | tee -a "$GITHUB_STEP_SUMMARY"
+            test "$DOCUMENTS" = success
+          else
+            echo "Code. Quality, build and container checks: $VERIFY. Browser tests: $BROWSER_TESTS." | tee -a "$GITHUB_STEP_SUMMARY"
+            test "$VERIFY" = success && test "$BROWSER_TESTS" = success
+          fi
