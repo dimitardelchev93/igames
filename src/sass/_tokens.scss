@@ -107,6 +107,12 @@
 
   /* Article card */
   --space-article-stack: 27px;
+  /* The offset of the card's hard shadow, down and to the right; its rail leaves room for it. */
+  --space-article-shadow: 7px;
+  /* The space from the shadow room below the cards to the visible dots: 26.95 px from the cards in the reference. */
+  --space-article-dots-gap: 19.95px;
+  /* The space from the visible dots to the end of the article region. */
+  --space-article-padding-block-end: 25.05px;
 
   /* Providers panel and its marks */
   --space-providers-stack: 21px;
@@ -127,6 +133,7 @@
   --space-footer-stack: 11.2px;
   --space-footer-heading-gap: 9.6px;
   --space-footer-marks-offset: 18.4px;
+  --space-footer-row-gap: #{fluid.fluid-length(32px, 48px)};
   --space-heading-icon-gap: 6.4px;
   --space-mark-block: 6.6px;
   --space-mark-inline: 9.8px;
@@ -241,6 +248,38 @@
   --size-rail-fade: 59px;
   --size-providers-star: 30px;
 
+  /**
+   * Promotion panels, from the reference at 1600 px: a 480 px panel, 150 px
+   * high times the promotion scale. Its text column is 285.35 px wide and,
+   * with an arrow, 130 px high; a title wraps inside 245 px less its end
+   * space, the body text at 205.74 px. The arrow is a 32 px circle round an
+   * 11.2 px chevron. A panel shows at least 24 px of the next panel on a
+   * narrow window, and the art band of a narrow panel is 120 px high; both
+   * are project decisions.
+   */
+  --size-promotion-panel: 480px;
+  --size-promotion-panel-block: calc(150px * var(--scale-promotion));
+  --size-promotion-text: 285.353px;
+  --size-promotion-text-block: 130px;
+  --size-promotion-title: 245px;
+  --size-promotion-body: 205.742px;
+  --size-promotion-arrow: 32px;
+  --size-promotion-peek: 24px;
+  --size-promotion-art-band: 120px;
+
+  /**
+   * Article panel, from the reference at 1600 px: the painted separator is
+   * 1829 by 45 px over a 1600 px frame, so it is wider than the window and
+   * scales with a narrower window. The card's top rule is 5 px high and
+   * covers 69.595% of the card (890.82 of 1280 px), and the intro wraps at
+   * 720 px.
+   */
+  --size-article-separator: 1829px;
+  --size-article-separator-block: 45px;
+  --size-article-rule: 5px;
+  --size-article-rule-share: 69.595%;
+  --size-article-intro: 720px;
+
   /* Footer marks: the height of their row. Each image mark has its size in the content entry. */
   --size-footer-marks-row: 64px;
 
@@ -269,8 +308,9 @@
    * the header. The regions from the header to the article touch: the space
    * between them is their own block padding. The categories keep their drawn
    * padding at each width. The frame gives the footer content its top
-   * padding; the article uses the divider gap between its divider and its
-   * content.
+   * padding; the footer content keeps its own bottom padding below the
+   * copyright line and adds the safe-area inset to it. The article uses the
+   * divider gap between its divider and its content.
    */
   --layout-promotions-padding-block-start: #{fluid.fluid-length(16px, 26px)};
   --layout-promotions-padding-block-end: #{fluid.fluid-length(24px, 32px)};
@@ -279,6 +319,7 @@
   --layout-footer-area-gap: #{fluid.fluid-length(40px, 80px)};
   --layout-footer-providers-gap: #{fluid.fluid-length(32px, 48.4px)};
   --layout-footer-padding-block-start: #{fluid.fluid-length(40px, 56px)};
+  --layout-footer-padding-block-end: #{fluid.fluid-length(32px, 56px)};
   --layout-article-divider-gap: #{fluid.fluid-length(64px, 120px)};
 
   /**

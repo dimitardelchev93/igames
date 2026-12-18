@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 
+import { englishDictionary } from '../../src/i18n/dictionaries/en'
 import { findAccessibilityViolations } from '../helpers/accessibility'
 import { waitForHydration } from '../helpers/hydration'
 import { findLayoutFaults } from '../helpers/layout'
@@ -113,6 +114,32 @@ test.describe('Test harness', { tag: [chromiumOnlyTag, ownViewportTag, fullRunTa
         exceptions: [{ name: 'test text', foreground, ratio: Number(ratio) }],
       }),
     ).toEqual([])
+  })
+
+  /**
+   * The contrast measurement scrolls each measured element into view. It must
+   * leave the window and each sideways rail as it found them, or the rail's
+   * start control covers the next item in a later check.
+   */
+  test('the rule check leaves the window and the category row where they were', async ({
+    page,
+  }) => {
+    await page.goto(gamesPagePath)
+    await waitForHydration(page)
+    const categoryRow = page
+      .getByRole('navigation', { name: englishDictionary.catalogue.categoriesLabel })
+      .getByRole('list')
+    async function readScrollPositions() {
+      return {
+        window: await page.evaluate(() => [window.scrollX, window.scrollY]),
+        categoryRow: await categoryRow.evaluate((row) => [row.scrollLeft, row.scrollTop]),
+      }
+    }
+    const before = await readScrollPositions()
+
+    await findAccessibilityViolations(page, { include: 'main' })
+
+    expect(await readScrollPositions()).toEqual(before)
   })
 
   test('the layout shift check reports a late block with no reserved space', async ({ page }) => {

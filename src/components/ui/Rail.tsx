@@ -1,16 +1,25 @@
-import type { ReactNode } from 'react'
+import { Children, type ReactNode } from 'react'
 
 import { scrollerAttribute } from '@/config/layoutAttributes'
 import { joinClassNames } from '@/utils/classNames'
 
 import styles from './Rail.module.scss'
-import { RailBehaviour, type RailControlLabels } from './RailBehaviour'
+import { RailBehaviour, type RailControlLabels, type RailPagination } from './RailBehaviour'
+
+export type { RailPagination } from './RailBehaviour'
 
 /**
  * none: no fade. end: a fade over the end of the visible row. both: a fade
  * at each end. The fade is a decoration and takes no pointer event.
  */
 export type RailFade = 'none' | 'end' | 'both'
+
+/**
+ * reach: a step control shows when the rail can move that way. hover: it
+ * shows only while a mouse is also over the rail, so the row has no control
+ * at rest.
+ */
+export type RailControlsReveal = 'reach' | 'hover'
 
 /** The accessible name of the list: a text, or the id of a visible heading. */
 type RailName =
@@ -27,47 +36,107 @@ export type RailProps = RailName &
      * it in each case.
      */
     controls?: RailControlLabels
+    controlsReveal?: RailControlsReveal
+    /**
+     * One dot for each item, after the row. The dot of the slide at the
+     * scroll position is current; a press on a dot goes to its slide. With
+     * controls, a step goes to the previous or the next slide.
+     */
+    pagination?: RailPagination
+    /** start: each item snaps to the start of the visible row. */
+    snap?: 'start'
+    /**
+     * A mouse can drag the row sideways. Touch, a trackpad, a wheel and the
+     * keyboard scroll the row in each case.
+     */
+    mouseDrag?: boolean
     /**
      * The caller's class. It sets the item gap, the padding and the fade
      * through the custom properties `--rail-gap`, `--rail-padding-block-start`,
      * `--rail-padding-block-end`, `--rail-padding-inline-start`,
-     * `--rail-padding-inline-end`, `--rail-fade-size` and `--rail-fade-colour`.
+     * `--rail-padding-inline-end`, `--rail-fade-size` and `--rail-fade-colour`,
+     * and optionally the paint of a fade with `--rail-fade-start-image` and
+     * `--rail-fade-end-image` and the distance of a step control from its edge
+     * with `--rail-control-inset-start` and `--rail-control-inset-end`.
      */
     className?: string
   }>
 
 /**
  * One row of items that scrolls sideways inside itself; the page never
- * scrolls sideways. The list, the scrolling and the fade are server-rendered
- * and work with no script. The client part keeps a focused item clear of the
- * fades and draws the optional step controls; a rail with no fade and no
- * controls has no client part.
+ * scrolls sideways. The list, the scrolling, the fade and the dots are
+ * server-rendered and work with no script, the dots with the first slide
+ * current. The client part keeps a focused item clear of the fades and draws
+ * the optional step controls, dots and mouse drag; a rail with none of these
+ * and no fade has no client part.
  */
 export function Rail({
   children,
   fade = 'none',
   controls,
+  controlsReveal = 'reach',
+  pagination,
+  snap,
+  mouseDrag = false,
   className,
   label,
   labelledBy,
 }: RailProps) {
-  return (
-    <div className={joinClassNames(styles.rail, className)} data-fade={fade}>
-      <ul
-        className={styles.track}
-        aria-label={label}
-        aria-labelledby={labelledBy}
-        {...{ [scrollerAttribute]: '' }}
-      >
-        {children}
-      </ul>
+  if (pagination && process.env.NODE_ENV !== 'production') {
+    const count = Children.toArray(children).length
+    if (count !== pagination.slideLabels.length) {
+      throw new Error(
+        `A rail with pagination needs one slide label for each item: ${count} items, ${pagination.slideLabels.length} labels`,
+      )
+    }
+  }
+  const track = (
+    <ul
+      className={styles.track}
+      aria-label={label}
+      aria-labelledby={labelledBy}
+      {...{ [scrollerAttribute]: '' }}
+    >
+      {children}
+    </ul>
+  )
+  const fades = (
+    <>
       {fade === 'both' ? (
         <span className={joinClassNames(styles.fade, styles.fadeStart)} aria-hidden="true" />
       ) : null}
       {fade === 'none' ? null : (
         <span className={joinClassNames(styles.fade, styles.fadeEnd)} aria-hidden="true" />
       )}
-      {fade === 'none' && !controls ? null : <RailBehaviour controls={controls} />}
+    </>
+  )
+  const behaviour = {
+    controls,
+    pagination,
+    snap: snap === 'start',
+    mouseDrag,
+  }
+  const hasBehaviour = fade !== 'none' || controls || pagination || mouseDrag
+  return (
+    <div
+      className={joinClassNames(styles.rail, className)}
+      data-fade={fade}
+      data-snap={snap}
+      data-drag={mouseDrag ? 'mouse' : undefined}
+      data-controls-reveal={controls && controlsReveal === 'hover' ? 'hover' : undefined}
+    >
+      {pagination ? (
+        <RailBehaviour {...behaviour}>
+          {track}
+          {fades}
+        </RailBehaviour>
+      ) : (
+        <>
+          {track}
+          {fades}
+          {hasBehaviour ? <RailBehaviour {...behaviour} /> : null}
+        </>
+      )}
     </div>
   )
 }

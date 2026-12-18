@@ -7,7 +7,7 @@ import {
 } from '@/components/layout/addressCleanup'
 import { mainContentId } from '@/config/landmarks'
 import { sessionHintScript, sessionHintScriptId } from '@/features/account/sessionHintScript'
-import { fontVariableClassNames } from '@/fonts/googleFonts'
+import { SiteFontPreloads } from '@/fonts/SiteFontPreloads'
 import { getDictionary } from '@/i18n/dictionaryLoader'
 import { languages } from '@/i18n/languages'
 import { readRouteLanguage } from '@/i18n/routeLanguage'
@@ -42,8 +42,9 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[la
   const { common, account } = getDictionary(language)
 
   return (
-    <html lang={language} className={fontVariableClassNames}>
+    <html lang={language}>
       <body>
+        <SiteFontPreloads />
         <Script id={addressCleanupScriptId} strategy="beforeInteractive">
           {mergeRepeatedSlashesScript}
         </Script>

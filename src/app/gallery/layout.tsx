@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { mainContentId } from '@/config/landmarks'
-import { fontVariableClassNames } from '@/fonts/googleFonts'
+import { SiteFontPreloads } from '@/fonts/SiteFontPreloads'
 import '@/sass/global.scss'
 
 export { viewport } from '../[lang]/layout'
@@ -13,8 +13,9 @@ export { viewport } from '../[lang]/layout'
  */
 export default function GalleryRootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en" className={fontVariableClassNames}>
+    <html lang="en">
       <body>
+        <SiteFontPreloads />
         <a className="skip-link" href={`#${mainContentId}`}>
           Skip to main content
         </a>

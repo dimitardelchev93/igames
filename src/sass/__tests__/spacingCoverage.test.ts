@@ -34,7 +34,7 @@ const referenceSpacing: readonly (
   { value: 6.4, names: [['--space-heading-icon-gap']] },
   { value: 6.6, names: [['--space-mark-block']] },
   { value: 6.72, names: [['--space-chip-gap']] },
-  { value: 7, names: [['--space-reward-gap']] },
+  { value: 7, names: [['--space-reward-gap'], ['--space-article-shadow']] },
   { value: 7.4, names: [['--space-level-row-block']] },
   { value: 8, names: [['--space-sm']] },
   { value: 8.8, names: [['--space-header-action-gap']] },
@@ -104,8 +104,14 @@ const spacingTokensWithoutReferenceValue = {
     'the providers panel padding, fluid from 16 px on a phone to 25 px at 1600 px',
   '--space-providers-panel-inline-start':
     'the providers panel padding, fluid from 16 px on a phone to --space-5xl at 1600 px',
+  '--space-article-dots-gap':
+    'the reference gap from the article cards to their visible dots, 26.95 px, less the 7 px shadow room of the rail',
+  '--space-article-padding-block-end':
+    'the reference space from the visible article dots to the end of the article region, 25.05 px',
   '--space-providers-panel-inline-end':
     'the providers panel padding, fluid from 16 px on a phone to 43 px at 1600 px: 32 px of padding and the 11 px that the 1187 px content column of the reference leaves free',
+  '--space-footer-row-gap':
+    'the space between the rows of footer columns, which the reference does not draw: fluid from --space-3xl on a phone to --space-5xl at 1600 px',
 } as const
 
 describe('spacing coverage', () => {

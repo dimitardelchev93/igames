@@ -1,4 +1,5 @@
 import { accountGalleryEntry } from '../entries/AccountEntry'
+import { articleGalleryEntry } from '../entries/ArticleEntry'
 import { avatarGalleryEntry } from '../entries/AvatarEntry'
 import { badgeGalleryEntry } from '../entries/BadgeEntry'
 import { buttonGalleryEntry } from '../entries/ButtonEntry'
@@ -16,6 +17,7 @@ import { navLinkGalleryEntry } from '../entries/NavLinkEntry'
 import { noticeGalleryEntry } from '../entries/NoticeEntry'
 import { popoverGalleryEntry } from '../entries/PopoverEntry'
 import { progressBarGalleryEntry } from '../entries/ProgressBarEntry'
+import { promotionsGalleryEntry } from '../entries/PromotionsEntry'
 import { providersGalleryEntry } from '../entries/ProvidersEntry'
 import { railGalleryEntry } from '../entries/RailEntry'
 import { selectGalleryEntry } from '../entries/SelectEntry'
@@ -43,6 +45,8 @@ export const galleryEntries: readonly GalleryEntry[] = [
   dialogGalleryEntry,
   popoverGalleryEntry,
   dividerGalleryEntry,
+  promotionsGalleryEntry,
+  articleGalleryEntry,
   headerGalleryEntry,
   accountGalleryEntry,
   footerFoundationsGalleryEntry,

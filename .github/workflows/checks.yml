@@ -152,6 +152,20 @@ jobs:
             --tmpfs /app/.next/cache:rw,nosuid,nodev,size=96m,uid=1000,gid=1000 \
             -p 127.0.0.1:3214:3000 "igames:$GITHUB_SHA"
           bash infra/verify-site.sh http://127.0.0.1:3214 || { docker logs smoke; exit 1; }
+      - name: Check that Compose keeps a password hash exactly
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/compose-hash"
+          mkdir -p "$work/data"
+          salt="$(openssl rand -base64 16 | tr -d '=\n')"
+          key="$(openssl rand -base64 32 | tr -d '=\n')"
+          hash="\$scrypt\$ln=16,r=8,p=2\$${salt}\$${key}"
+          printf "IGAMES_DEMO_ACCOUNT_PASSWORD_HASH='%s'\n" "$hash" > "$work/secrets.env"
+          sed -e "s#/opt/apps/igames/secrets.env#$work/secrets.env#" -e "s#/opt/apps/igames/data#$work/data#" infra/compose.yaml > "$work/compose.yaml"
+          grep -q "$work/secrets.env" "$work/compose.yaml"
+          docker network inspect web > /dev/null 2>&1 || docker network create web > /dev/null
+          seen="$(IMAGE_TAG="$GITHUB_SHA" docker compose -p compose-hash -f "$work/compose.yaml" run --rm --no-deps -T app printenv IGAMES_DEMO_ACCOUNT_PASSWORD_HASH)"
+          if [ "$seen" = "$hash" ]; then echo 'Compose keeps the test hash: same'; else echo 'Compose keeps the test hash: different'; exit 1; fi
 
   gallery:
     name: Gallery build
