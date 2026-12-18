@@ -54,8 +54,61 @@
   flex: none;
 }
 
+/** With pagination, this box holds the row, its fades and its controls; the dots follow it. */
+.viewport {
+  position: relative;
+}
+
+/*
+ * The dots group is a centred block below the row. The rule names the rail
+ * as well, so it wins over the inline-flex of the dots group whatever the
+ * order of the stylesheets, and no line box adds height below the dots.
+ */
+.rail .dots {
+  display: flex;
+  inline-size: fit-content;
+  margin-inline: auto;
+}
+
+.rail[data-snap='start'] {
+  .track {
+    scroll-snap-type: inline mandatory;
+  }
+
+  .item {
+    scroll-snap-align: start;
+  }
+}
+
 /**
- * The fades: decorations over the ends of the visible row. They are elements,
+ * Mouse drag: a grab cursor over the row, grabbing while a drag moves it. A
+ * drag stops the snapping and the text selection until the release.
+ */
+@media (hover: hover) and (pointer: fine) {
+  .rail[data-drag='mouse'] .track {
+    &,
+    & :is(a, button) {
+      cursor: grab;
+    }
+  }
+}
+
+.track[data-dragging] {
+  scroll-snap-type: none;
+  user-select: none;
+
+  &,
+  & * {
+    cursor: grabbing;
+  }
+}
+
+/**
+ * The fades: decorations over the ends of the visible row. A caller can paint
+ * a fade with its own layers through `--rail-fade-start-image` and
+ * `--rail-fade-end-image`; the box keeps the fade size, so the scroll padding
+ * and the end padding of the track stay the same in each state of the
+ * controls. They are elements,
  * not pseudo-elements, so an accessibility check can tell which items they
  * cover.
  */
@@ -68,16 +121,27 @@
 
 .fadeEnd {
   inset-inline-end: 0;
-  background: linear-gradient(to right, transparent, var(--rail-fade-colour) 82%);
+  background: var(
+    --rail-fade-end-image,
+    linear-gradient(to right, transparent, var(--rail-fade-colour) 82%)
+  );
 }
 
 .fadeStart {
   z-index: 1;
   inset-inline-start: 0;
-  background: linear-gradient(to left, transparent, var(--rail-fade-colour) 82%);
+  background: var(
+    --rail-fade-start-image,
+    linear-gradient(to left, transparent, var(--rail-fade-colour) 82%)
+  );
 }
 
-/* The step controls: only for a fine pointer, centred on the row. */
+/*
+ * The step controls: only for a fine pointer, centred on the row. The next
+ * control is centred in the end fade and the previous control is at the
+ * start edge, unless the caller sets `--rail-control-inset-end` or
+ * `--rail-control-inset-start`.
+ */
 .controls {
   display: none;
 
@@ -101,7 +165,7 @@
   }
 
   .previous {
-    inset-inline-start: 0;
+    inset-inline-start: var(--rail-control-inset-start, 0);
 
     img {
       transform: scaleX(-1);
@@ -109,8 +173,37 @@
   }
 
   .next {
-    inset-inline-end: calc(
-      (var(--rail-fade-size, var(--size-rail-control)) - var(--size-rail-control)) / 2
+    inset-inline-end: var(
+      --rail-control-inset-end,
+      calc((var(--rail-fade-size, var(--size-rail-control)) - var(--size-rail-control)) / 2)
     );
+  }
+}
+
+/**
+ * Controls that show on hover: hidden at rest, so they take no pointer event
+ * there, and shown while a mouse is over the rail, still only in a direction
+ * the rail can move. They take no layout space in each case.
+ */
+.rail[data-controls-reveal='hover'] .controls {
+  .previous,
+  .next {
+    visibility: hidden;
+    opacity: 0;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        opacity var(--motion-duration-fast) var(--motion-easing-standard),
+        visibility var(--motion-duration-fast) var(--motion-easing-standard),
+        background-color var(--motion-duration-fast) var(--motion-easing-standard);
+    }
+  }
+}
+
+.rail[data-controls-reveal='hover']:hover .controls {
+  .previous,
+  .next {
+    visibility: visible;
+    opacity: 1;
   }
 }

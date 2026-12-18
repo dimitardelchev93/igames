@@ -1,9 +1,9 @@
+@use 'sass/breakpoints';
 @use 'sass/focus';
 @use 'sass/typography';
 
 .choice {
   display: flex;
-  flex: 1 1 var(--size-footer-column);
   flex-direction: column;
   gap: var(--space-footer-stack);
   min-inline-size: 0;
@@ -26,12 +26,20 @@
   color: var(--color-footer-heading);
 }
 
+/*
+ * The options fill a phone's single column; beside other columns they stop
+ * at the 247 px of the reference column.
+ */
 .options {
   display: grid;
   gap: var(--space-sm);
   padding: 0;
   margin: 0;
   list-style: none;
+
+  @include breakpoints.container-up(footer-2-columns) {
+    max-inline-size: var(--size-footer-column);
+  }
 }
 
 /* A reference row: 40 px high, radius 8, with 13 by 9 px of space that holds the 1 px stroke. */

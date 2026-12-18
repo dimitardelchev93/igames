@@ -150,7 +150,7 @@ for (const { language, path, text, heading } of pages) {
 
 test.describe('Providers rail controls', () => {
   test(
-    'step the rail for a mouse, show only where it can move and keep focus away',
+    'step the rail for a mouse, show only on hover where it can move and keep focus away',
     { tag: [ownViewportTag] },
     async ({ page }) => {
       await page.setViewportSize({ width: 1600, height: 900 })
@@ -162,8 +162,15 @@ test.describe('Providers rail controls', () => {
       const previous = region.locator('button', { hasText: englishDictionary.providers.previous })
       const farthest = await rail.evaluate((element) => element.scrollWidth - element.clientWidth)
 
+      await rail.scrollIntoViewIfNeeded()
+      await page.mouse.move(0, 0)
+      await expect(next).toBeHidden()
+      await expect(previous).toBeHidden()
+      const before = await boxOf(rail)
+      await rail.hover()
       await expect(next).toBeVisible()
       await expect(previous).toBeHidden()
+      expect(await boxOf(rail)).toEqual(before)
       await expect(region.getByRole('button')).toHaveCount(0)
 
       await next.click()
@@ -217,9 +224,53 @@ test.describe('Providers rail controls', () => {
         .getByRole('region', { name: 'Providers' })
         .locator('button', { hasText: englishDictionary.providers.next })
 
+      await rail.hover()
       await next.click()
 
       expect(await scrollLeftOf(rail)).toBeGreaterThan(1000)
+    },
+  )
+
+  test(
+    'lets a mouse drag the rail and stops only the click of a real drag',
+    { tag: [ownViewportTag] },
+    async ({ page }) => {
+      await page.setViewportSize({ width: 1600, height: 900 })
+      await page.goto(gamesPagePath)
+      await waitForHydration(page)
+      const rail = railOf(page, 'Providers')
+      await rail.scrollIntoViewIfNeeded()
+      const oneGameLink = rail.getByRole('link', { name: 'One Game', exact: true })
+      const start = await boxOf(oneGameLink)
+      const pageAddress = page.url()
+      /**
+       * The internal tile under the fade, past the next control that shows on
+       * hover: a click that the drag fails to stop would navigate.
+       */
+      const track = await boxOf(rail)
+      const x = track.x + track.width - 6
+      const y = start.y + start.height / 2
+      expect(x).toBeGreaterThan(start.x)
+
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.mouse.move(x - 100, y, { steps: 5 })
+      await page.mouse.move(x - 300, y + 40, { steps: 5 })
+      await page.mouse.up()
+
+      expect(await scrollLeftOf(rail)).toBe(300)
+      expect(Number.isInteger(await scrollLeftOf(rail))).toBe(true)
+      expect(page.url()).toBe(pageAddress)
+      expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('A')
+
+      const oneGame = await boxOf(oneGameLink)
+      const oneGameX = oneGame.x + oneGame.width / 2
+      const oneGameY = oneGame.y + oneGame.height / 2
+      await page.mouse.move(oneGameX, oneGameY)
+      await page.mouse.down()
+      await page.mouse.move(oneGameX - 2, oneGameY + 1)
+      await page.mouse.up()
+      await expect(page).toHaveURL(`${gamesPagePath}?suppliers=one-game`)
     },
   )
 })
