@@ -124,7 +124,22 @@ export const finnishDictionary: Dictionary = {
     detailsCategories: 'Kategoriat',
     closeDetails: 'Sulje',
   },
-  promotions: {},
+  promotions: {
+    regionLabel: 'Kampanjat',
+    listLabel: 'Kampanjapaneelit',
+    previous: 'Edelliset kampanjat',
+    next: 'Seuraavat kampanjat',
+    slidesLabel: 'Kampanjanäkymät',
+    slideLabel: 'Kampanja {index}/{count}',
+  },
+  article: {
+    heading: 'Tietoa peleistä',
+    listLabel: 'Artikkelit peleistä',
+    readMore: 'Lue lisää',
+    readLess: 'Näytä vähemmän',
+    slidesLabel: 'Artikkelinäkymät',
+    slideLabel: 'Artikkeli {index}/{count}',
+  },
   account: {
     guestPreview: 'Vierasesikatselu',
     title: 'Oma tili',

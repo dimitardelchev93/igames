@@ -30,6 +30,16 @@
 }
 
 /**
+ * Without a fade, the scroll padding at the start is the start padding, so
+ * the first item rests at scroll position 0 for the browser's own snapping,
+ * the slide targets and the focus correction alike. A rail with a fade keeps
+ * the scroll padding of its fade below.
+ */
+.rail[data-fade='none'] .track {
+  scroll-padding-inline-start: var(--rail-padding-inline-start, 0);
+}
+
+/**
  * A focused item scrolls clear of each fade, and the padding under a fade is
  * at least as wide as the fade, so the last item can leave it too.
  */

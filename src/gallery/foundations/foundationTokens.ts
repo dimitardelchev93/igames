@@ -104,6 +104,9 @@ export const namedSpaceTokens = [
   '--space-grid-row-trail',
   '--space-tile-art-inset',
   '--space-article-stack',
+  '--space-article-shadow',
+  '--space-article-dots-gap',
+  '--space-article-padding-block-end',
   '--space-providers-stack',
   '--space-providers-star-gap',
   '--space-providers-title-gap',
@@ -177,6 +180,20 @@ export const sizeTokens = [
   '--size-category-fade-near',
   '--size-category-fade-near-offset',
   '--size-category-fade-control-gap',
+  '--size-promotion-panel',
+  '--size-promotion-panel-block',
+  '--size-promotion-text',
+  '--size-promotion-text-block',
+  '--size-promotion-title',
+  '--size-promotion-body',
+  '--size-promotion-arrow',
+  '--size-promotion-peek',
+  '--size-promotion-art-band',
+  '--size-article-separator',
+  '--size-article-separator-block',
+  '--size-article-rule',
+  '--size-article-rule-share',
+  '--size-article-intro',
   '--size-footer-marks-row',
 ] as const
 
@@ -260,6 +277,7 @@ export const colourTokens = [
   '--color-provider-mark-border',
   '--color-tile-border',
   '--color-article-border',
+  '--color-promotion-title',
   '--focus-ring-color',
 ] as const
 
@@ -289,10 +307,14 @@ export const surfaceTokens = [
   '--surface-picker',
   '--surface-reward',
   '--surface-provider-mark',
+  '--surface-article',
+  '--surface-promotion',
   '--surface-promotion-art',
+  '--surface-promotion-arrow',
 ] as const
 
 export const gradientTokens = [
+  '--gradient-article-rule',
   '--gradient-promotion-band',
   '--gradient-promotion-panel',
   '--gradient-promotion-art-fade',

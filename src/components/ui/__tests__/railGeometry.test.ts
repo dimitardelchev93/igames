@@ -1,4 +1,4 @@
-import { currentSlideOf, maxScrollOf, slideTargetsOf } from '../railGeometry'
+import { currentSlideOf, distanceToClear, maxScrollOf, slideTargetsOf } from '../railGeometry'
 
 type TrackShape = Readonly<{
   clientWidth: number
@@ -8,6 +8,10 @@ type TrackShape = Readonly<{
   itemLefts: readonly number[]
   trackLeft?: number
   scrollPaddingStart?: string
+  scrollPaddingEnd?: string
+  paddingStart?: string
+  /** The width of each item; 0 when a case does not need it. */
+  itemWidth?: number
 }>
 
 function trackWith({
@@ -17,9 +21,14 @@ function trackWith({
   itemLefts,
   trackLeft = 0,
   scrollPaddingStart = '0px',
+  scrollPaddingEnd = '0px',
+  paddingStart = '0px',
+  itemWidth = 0,
 }: TrackShape): HTMLElement {
   const track = document.createElement('ul')
   track.style.scrollPaddingInlineStart = scrollPaddingStart
+  track.style.scrollPaddingInlineEnd = scrollPaddingEnd
+  track.style.paddingInlineStart = paddingStart
   Object.defineProperty(track, 'clientWidth', { configurable: true, value: clientWidth })
   Object.defineProperty(track, 'scrollWidth', { configurable: true, value: scrollWidth })
   track.scrollLeft = scrollLeft
@@ -27,7 +36,8 @@ function trackWith({
     ({ left: trackLeft, right: trackLeft + clientWidth }) as DOMRect
   for (const left of itemLefts) {
     const item = document.createElement('li')
-    item.getBoundingClientRect = () => ({ left }) as DOMRect
+    item.getBoundingClientRect = () =>
+      ({ left, right: left + itemWidth, width: itemWidth }) as DOMRect
     track.append(item)
   }
   return track
@@ -61,6 +71,29 @@ describe('rail geometry', () => {
     expect(slideTargetsOf(article)).toEqual([0, 400, 800])
   })
 
+  it('starts the targets at 0 when the scroll padding equals the start padding of a rail with no fade', () => {
+    const promotionsFromTheColumn = trackWith({
+      clientWidth: 1600,
+      scrollWidth: 2208,
+      scrollPaddingStart: '160px',
+      itemLefts: [160, 672, 1184, 1696],
+    })
+
+    expect(slideTargetsOf(promotionsFromTheColumn)).toEqual([0, 203, 405, 608])
+  })
+
+  it('reads a scroll padding that the browser reports unresolved from the padding of its side', () => {
+    const promotionsFromTheColumn = trackWith({
+      clientWidth: 1600,
+      scrollWidth: 2208,
+      scrollPaddingStart: 'max(32px, 50% - 640px)',
+      paddingStart: '160px',
+      itemLefts: [160, 672, 1184, 1696],
+    })
+
+    expect(slideTargetsOf(promotionsFromTheColumn)).toEqual([0, 203, 405, 608])
+  })
+
   it('measures the targets from the scroll position, the track edge and the scroll padding, in whole pixels', () => {
     const scrolled = trackWith({
       clientWidth: 400,
@@ -72,6 +105,35 @@ describe('rail geometry', () => {
     })
 
     expect(slideTargetsOf(scrolled)).toEqual([0, 300, 601])
+  })
+
+  it('aligns an item wider than the clear space at the start, from either side', () => {
+    const providersAt280 = {
+      clientWidth: 222,
+      scrollWidth: 900,
+      scrollPaddingStart: '59px',
+      scrollPaddingEnd: '59px',
+      itemWidth: 112,
+    }
+    const hiddenAtTheEnd = trackWith({ ...providersAt280, itemLefts: [120.5] })
+    const hiddenAtTheStart = trackWith({ ...providersAt280, itemLefts: [20.5] })
+    const items = (track: HTMLElement) => track.children[0] as HTMLElement
+
+    expect(distanceToClear(hiddenAtTheEnd, items(hiddenAtTheEnd))).toBe(61)
+    expect(distanceToClear(hiddenAtTheStart, items(hiddenAtTheStart))).toBe(-39)
+  })
+
+  it('brings an item that fits clear of the fade it is under', () => {
+    const track = trackWith({
+      clientWidth: 400,
+      scrollWidth: 900,
+      scrollPaddingStart: '59px',
+      scrollPaddingEnd: '59px',
+      itemWidth: 100,
+      itemLefts: [280.5],
+    })
+
+    expect(distanceToClear(track, track.children[0] as HTMLElement)).toBe(40)
   })
 
   it('makes the slide with the nearest target current', () => {
