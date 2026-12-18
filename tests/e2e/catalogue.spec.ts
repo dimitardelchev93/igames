@@ -168,15 +168,16 @@ test.describe('the Games catalogue', () => {
       })
     }
 
-    test('changes the column count at one window width for each grid breakpoint, in both directions', async ({
-      page,
-    }) => {
-      await setWindowWidth(page, 1024)
-      await openGamesPage(page)
-      const columns = async () => (await measureGrid(page, gridSelector))?.columns ?? 0
-      let previousColumns = 2
+    for (const [index, breakpoint] of gridBreakpoints.entries()) {
+      const previousBreakpoint = gridBreakpoints[index - 1]
+      const previousColumns = previousBreakpoint ? expectedColumns(previousBreakpoint.width) : 2
 
-      for (const breakpoint of gridBreakpoints) {
+      test(`changes the column count at one window width for the ${breakpoint.name} breakpoint, in both directions`, async ({
+        page,
+      }) => {
+        await setWindowWidth(page, 1024)
+        await openGamesPage(page)
+        const columns = async () => (await measureGrid(page, gridSelector))?.columns ?? 0
         const target = expectedColumns(breakpoint.width)
         const crossing = await findCrossing(page, columns, target, [280, windowBelowSidebar])
         const widthBelow = crossing - 1
@@ -193,9 +194,8 @@ test.describe('the Games catalogue', () => {
           await setWindowWidth(page, width)
           expect(await columns(), `${breakpoint.name} at ${width} px`).toBe(expected)
         }
-        previousColumns = target
-      }
-    })
+      })
+    }
 
     test('shows the sidebar exactly from the filters-sidebar breakpoint, in both directions', async ({
       page,
@@ -603,6 +603,44 @@ test.describe('the Games catalogue', () => {
         for (const room of box.labelRoom) expect(room).toBeCloseTo(20, 0)
       }
     })
+  })
+
+  test('keeps the narrow category fade below the sidebar layout', async ({ page }) => {
+    await setWindowWidth(page, 360)
+    await openGamesPage(page)
+    const strip = page.getByRole('navigation', { name: text.categoriesLabel })
+    const chips = strip.getByRole('link')
+    const count = await chips.count()
+    const fadeWidth = await strip
+      .locator('[data-fade] > span[aria-hidden="true"]:last-of-type')
+      .evaluate((fade) => fade.getBoundingClientRect().width)
+    expect(fadeWidth).toBeCloseTo(59, 1)
+
+    /**
+     * The scroll position is a whole pixel and a chip edge is not, so at the
+     * end of the row the last chip can end up to 1 px past the fade start.
+     */
+    const roundingRoom = 1
+    await chips.first().focus()
+    for (let index = 1; index < count; index += 1) {
+      await page.keyboard.press('Tab')
+      const chip = chips.nth(index)
+      await expect(chip).toBeFocused()
+      await expect
+        .poll(
+          () =>
+            chip.evaluate((element, room) => {
+              const fade = element
+                .closest('[data-fade]')
+                ?.querySelector(':scope > span[aria-hidden="true"]:last-of-type')
+              return fade
+                ? element.getBoundingClientRect().right <= fade.getBoundingClientRect().left + room
+                : false
+            }, roundingRoom),
+          `chip ${index + 1} ends before the fade`,
+        )
+        .toBe(true)
+    }
   })
 
   test('starts the title on the edge of the content where the sidebar is absent', async ({
