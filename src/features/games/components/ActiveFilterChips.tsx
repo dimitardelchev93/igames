@@ -11,8 +11,8 @@ import { fillTemplate } from '@/features/games/utils/catalogueText'
 
 import styles from './ActiveFilterChips.module.scss'
 
-/** "Clear all" shows from this many active filters; one chip removes itself. */
-const clearAllFrom = 2
+/** "Clear suppliers" shows from this many active filters; one chip removes itself. */
+const clearSuppliersFrom = 2
 
 type ActiveFilterChipsProps = Readonly<{
   /** The control that takes focus when the last chip goes: the Filters button. */
@@ -60,7 +60,7 @@ export function ActiveFilterChips({ getFallbackFocus }: ActiveFilterChipsProps) 
           </li>
         ))}
       </ul>
-      {suppliers.length >= clearAllFrom ? (
+      {suppliers.length >= clearSuppliersFrom ? (
         <Button
           variant="secondary"
           onClick={() => {
@@ -68,7 +68,7 @@ export function ActiveFilterChips({ getFallbackFocus }: ActiveFilterChipsProps) 
             focusAfterChange(undefined)
           }}
         >
-          {text.clearAll}
+          {text.clearSuppliers}
         </Button>
       ) : null}
     </div>

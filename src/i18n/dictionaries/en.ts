@@ -122,7 +122,10 @@ export const englishDictionary = {
     activeFilters: 'Active filters',
     /** The name of the remove button of a filter chip: {name} is the supplier. */
     removeFilter: 'Remove {name}',
-    clearAll: 'Clear all',
+    /** Removes each checked supplier and keeps the category. */
+    clearSuppliers: 'Clear suppliers',
+    /** Of an empty result: the category goes back to All and each supplier goes. */
+    clearAllFilters: 'Clear all filters',
     /** The primary action of the filter form, by the plural rules of the language. */
     showGames: { one: 'Show {count} game', other: 'Show {count} games' },
     resultCount: { one: '{count} Result', other: '{count} Results' },
