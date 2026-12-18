@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { readRootTokens, resolvePixels } from './readTokens'
+import { readRootTokens, resolvePixels } from './cssTokens'
 
 type ReferenceSpacing = Readonly<{
   value: number

@@ -1,7 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { getCatalogue } from '@/content/getCatalogue'
+import { getCatalogue } from '@/content/catalogueLoader'
 import { fixtureCatalogue } from '@/features/games/fixtures/catalogueFixtures'
 import type { Catalogue, CatalogueFilters } from '@/features/games/types/catalogue'
 import { defaultCatalogueFilters } from '@/features/games/utils/catalogueFilters'

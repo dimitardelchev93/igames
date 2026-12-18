@@ -1,4 +1,4 @@
-import { getCatalogue } from '@/content/getCatalogue'
+import { getCatalogue } from '@/content/catalogueLoader'
 import { fixtureCatalogue } from '@/features/games/fixtures/catalogueFixtures'
 import type { CatalogueFilters } from '@/features/games/types/catalogue'
 

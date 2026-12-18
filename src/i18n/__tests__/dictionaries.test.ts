@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import { englishDictionary } from '../dictionaries/en'
 import { finnishDictionary } from '../dictionaries/fi'
-import { getDictionary } from '../getDictionary'
+import { getDictionary } from '../dictionaryLoader'
 
 type TextTree = Readonly<{ [key: string]: string | TextTree }>
 
@@ -76,7 +76,7 @@ describe('dictionaries', () => {
       /^\s*['"]use client['"]/m.test(readFileSync(file, 'utf8')),
     )
     const readers = clientFiles.filter((file) =>
-      /@\/i18n\/(getDictionary|dictionaries\/)/.test(readFileSync(file, 'utf8')),
+      /@\/i18n\/(dictionaryLoader|dictionaries\/)/.test(readFileSync(file, 'utf8')),
     )
     expect(clientFiles.length).toBeGreaterThan(0)
     expect(readers.map((file) => path.relative(sourceFolder, file))).toEqual([])

@@ -1,5 +1,5 @@
 import { decorationAttribute } from '@/config/layoutAttributes'
-import { getSectionContent } from '@/content/getSectionContent'
+import { getSectionContent } from '@/content/sectionContent'
 import { FooterContent } from '@/features/footer/components/FooterContent'
 import { FooterBackdrop } from '@/features/footer/components/FooterBackdrop'
 import { FooterMarks } from '@/features/footer/components/FooterMarks'

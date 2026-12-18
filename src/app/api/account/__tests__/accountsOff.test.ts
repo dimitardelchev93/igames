@@ -36,9 +36,9 @@ import {
  * off, or that stop at a bad data folder, must never load it.
  */
 const mockDatabaseModuleLoads = { count: 0 }
-jest.mock('@/lib/server/runtime/startAccountsOn', () => {
+jest.mock('@/lib/server/runtime/accountStartup', () => {
   mockDatabaseModuleLoads.count += 1
-  return jest.requireActual<object>('@/lib/server/runtime/startAccountsOn')
+  return jest.requireActual<object>('@/lib/server/runtime/accountStartup')
 })
 
 const logLines: string[] = []

@@ -4,7 +4,7 @@ import { SiteFooter } from '@/features/footer/components/SiteFooter'
 import type { Catalogue } from '@/features/games/types/catalogue'
 import type { CatalogueAddressState } from '@/features/games/utils/catalogueAddressState'
 import { ProvidersPanel } from '@/features/providers/components/ProvidersPanel'
-import { getDictionary } from '@/i18n/getDictionary'
+import { getDictionary } from '@/i18n/dictionaryLoader'
 import type { Language } from '@/i18n/languages'
 
 import { CatalogueProvider } from './CatalogueProvider'

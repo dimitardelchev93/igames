@@ -1,4 +1,4 @@
-import { isRecord } from '@/utils/isRecord'
+import { isRecord } from '@/utils/recordGuard'
 
 import {
   ACCOUNT_ERROR_CODES,

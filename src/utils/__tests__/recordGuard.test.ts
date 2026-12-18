@@ -1,4 +1,4 @@
-import { isRecord } from '../isRecord'
+import { isRecord } from '../recordGuard'
 
 describe('isRecord', () => {
   it('accepts plain objects', () => {

@@ -4,8 +4,8 @@ import type {
   CatalogueResults,
 } from '@/features/games/types/catalogue'
 
-import { filterGames } from './filterGames'
-import { sortGames } from './sortGames'
+import { filterGames } from './gameFiltering'
+import { sortGames } from './gameSorting'
 
 export const CATALOGUE_PAGE_SIZE = 20
 

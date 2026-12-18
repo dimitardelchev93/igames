@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react'
 
-import { getCatalogue } from '@/content/getCatalogue'
+import { getCatalogue } from '@/content/catalogueLoader'
 import { CatalogueProvider } from '@/features/games/components/CatalogueProvider'
 import { CatalogueSection } from '@/features/games/components/CatalogueSection'
 import { CategoryStrip } from '@/features/games/components/CategoryStrip'
 import type { CatalogueFilters } from '@/features/games/types/catalogue'
 import { defaultCatalogueFilters } from '@/features/games/utils/catalogueFilters'
-import { getDictionary } from '@/i18n/getDictionary'
+import { getDictionary } from '@/i18n/dictionaryLoader'
 import type { Language } from '@/i18n/languages'
 
 import type { GalleryEntry } from '../galleryEntry'

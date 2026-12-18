@@ -1,12 +1,12 @@
 import type { Metadata } from 'next'
 
 import { gamesPagePath } from '@/config/routes'
-import { getCatalogue } from '@/content/getCatalogue'
+import { getCatalogue } from '@/content/catalogueLoader'
 import { GamesPage } from '@/features/games/components/GamesPage'
 import { parseCatalogueAddressState } from '@/features/games/utils/catalogueAddressState'
-import { getDictionary } from '@/i18n/getDictionary'
+import { getDictionary } from '@/i18n/dictionaryLoader'
 import { localizedRoute } from '@/i18n/languageAddress'
-import { readRouteLanguage } from '@/i18n/readRouteLanguage'
+import { readRouteLanguage } from '@/i18n/routeLanguage'
 
 export async function generateMetadata({
   params,

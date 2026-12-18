@@ -1,10 +1,10 @@
 import type { Metadata } from 'next'
 
-import { getCatalogue } from '@/content/getCatalogue'
+import { getCatalogue } from '@/content/catalogueLoader'
 import { GamesPage } from '@/features/games/components/GamesPage'
 import { defaultCatalogueFilters } from '@/features/games/utils/catalogueFilters'
-import { getDictionary } from '@/i18n/getDictionary'
-import { readRouteLanguage } from '@/i18n/readRouteLanguage'
+import { getDictionary } from '@/i18n/dictionaryLoader'
+import { readRouteLanguage } from '@/i18n/routeLanguage'
 
 export async function generateMetadata({ params }: PageProps<'/[lang]/casino'>): Promise<Metadata> {
   const language = await readRouteLanguage(params)
