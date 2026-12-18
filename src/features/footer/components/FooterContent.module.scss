@@ -1,34 +1,46 @@
+@use 'sass/breakpoints';
 @use 'sass/layout';
 @use 'sass/typography';
 
 /*
- * The columns wrap with no breakpoint: each link column starts at the
- * reference column width and the brand column at 1.6 of it, so at the
- * 1280 px column of the 1600 px reference the four fit in one row at their
- * reference widths. Narrower, the brand column takes a row, then the link
- * columns stack.
- */
-/*
  * The footer content spans the window, so its columns take the inner column
- * of the page grid with inline padding.
+ * of the page grid with inline padding. Below the copyright line it keeps
+ * 56 px at 1600 px, fluid down to 32 px on a phone, and adds the safe-area
+ * inset of the device once. Its height follows its content.
  */
 .content {
   @include layout.column-inset;
 
+  @include breakpoints.query-container(breakpoints.$footer-container);
+
   inline-size: 100%;
-  padding-block-end: calc(var(--space-3xl) + env(safe-area-inset-bottom));
+  padding-block-end: calc(var(--layout-footer-padding-block-end) + env(safe-area-inset-bottom));
 }
 
+/*
+ * The columns follow the reading order: the brand, the Casino and Support
+ * link groups, then the language. One column on a phone; two by two, with the
+ * brand and Casino in the first row; four columns of 1.6, 1, 1 and 1 parts
+ * with 48 px gaps from the width where the widest link fits, which gives the
+ * 395, 247, 247 and 247 px of the 1280 px reference column.
+ */
 .columns {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-5xl);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-footer-row-gap) var(--space-5xl);
   min-block-size: var(--size-footer-columns-block);
+
+  @include breakpoints.container-up(footer-2-columns) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @include breakpoints.container-up(footer-4-columns) {
+    grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr));
+  }
 }
 
 .brand {
   display: flex;
-  flex: 1.6 1 calc(1.6 * var(--size-footer-column));
   flex-direction: column;
   gap: var(--space-footer-marks-offset);
   align-items: flex-start;

@@ -127,6 +127,7 @@
   --space-footer-stack: 11.2px;
   --space-footer-heading-gap: 9.6px;
   --space-footer-marks-offset: 18.4px;
+  --space-footer-row-gap: #{fluid.fluid-length(32px, 48px)};
   --space-heading-icon-gap: 6.4px;
   --space-mark-block: 6.6px;
   --space-mark-inline: 9.8px;
@@ -269,8 +270,9 @@
    * the header. The regions from the header to the article touch: the space
    * between them is their own block padding. The categories keep their drawn
    * padding at each width. The frame gives the footer content its top
-   * padding; the article uses the divider gap between its divider and its
-   * content.
+   * padding; the footer content keeps its own bottom padding below the
+   * copyright line and adds the safe-area inset to it. The article uses the
+   * divider gap between its divider and its content.
    */
   --layout-promotions-padding-block-start: #{fluid.fluid-length(16px, 26px)};
   --layout-promotions-padding-block-end: #{fluid.fluid-length(24px, 32px)};
@@ -279,6 +281,7 @@
   --layout-footer-area-gap: #{fluid.fluid-length(40px, 80px)};
   --layout-footer-providers-gap: #{fluid.fluid-length(32px, 48.4px)};
   --layout-footer-padding-block-start: #{fluid.fluid-length(40px, 56px)};
+  --layout-footer-padding-block-end: #{fluid.fluid-length(32px, 56px)};
   --layout-article-divider-gap: #{fluid.fluid-length(64px, 120px)};
 
   /**
