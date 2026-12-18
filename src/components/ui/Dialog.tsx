@@ -3,6 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 
 import styles from './Dialog.module.scss'
+import { bringIntoSight, trackViewRoom } from './dialogViewRoom'
 import { IconButton } from './IconButton'
 import { lockDocumentScroll } from './scrollLock'
 
@@ -91,6 +92,28 @@ export function findTabbableElements(dialog: HTMLDialogElement): HTMLElement[] {
   )
 }
 
+/**
+ * The control that Tab or Shift+Tab reaches from an element of the dialog
+ * that is not in its list, such as a scrolling view that Firefox lets Tab
+ * reach: the next one after it in the document, or the last one before it.
+ */
+function findNextTabbable(
+  tabbable: readonly HTMLElement[],
+  from: HTMLElement,
+  backwards: boolean,
+): HTMLElement | undefined {
+  if (backwards) {
+    return tabbable.findLast(
+      (element) =>
+        Boolean(from.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_PRECEDING) &&
+        !element.contains(from),
+    )
+  }
+  return tabbable.find((element) =>
+    Boolean(from.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING),
+  )
+}
+
 function CloseIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
@@ -157,6 +180,11 @@ export function Dialog({
 }: DialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
+  const surfaceRef = useRef<HTMLDivElement>(null)
+  const headerRef = useRef<HTMLDivElement>(null)
+  const viewRef = useRef<HTMLDivElement>(null)
+  const viewContentRef = useRef<HTMLDivElement>(null)
+  const actionsRef = useRef<HTMLDivElement>(null)
   const openerRef = useRef<HTMLElement | null>(null)
   const unlockScrollRef = useRef<(() => void) | null>(null)
   const shownTitleRef = useRef<string | null>(null)
@@ -176,6 +204,18 @@ export function Dialog({
     }
     return trackVisibleHeight(dialog)
   }, [open])
+
+  const hasActions = Boolean(actions)
+  useEffect(() => {
+    const surface = surfaceRef.current
+    const header = headerRef.current
+    const view = viewRef.current
+    const viewContent = viewContentRef.current
+    if (!open || !surface || !header || !view || !viewContent) {
+      return
+    }
+    return trackViewRoom({ surface, header, view, viewContent, actions: actionsRef.current })
+  }, [open, hasActions])
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current
@@ -228,6 +268,13 @@ export function Dialog({
       }
       const active = document.activeElement
       const isInside = active instanceof HTMLElement && tabbable.includes(active)
+      if (!isInside && active instanceof HTMLElement && dialog.contains(active)) {
+        event.preventDefault()
+        ;(
+          findNextTabbable(tabbable, active, event.shiftKey) ?? (event.shiftKey ? last : first)
+        ).focus()
+        return
+      }
       if (event.shiftKey && (active === first || !isInside)) {
         event.preventDefault()
         last.focus()
@@ -246,13 +293,21 @@ export function Dialog({
       pressStartedOnBackdrop = false
     }
 
+    const keepFocusInSight = (event: FocusEvent) => {
+      if (event.target instanceof Element && event.target !== dialog) {
+        bringIntoSight(event.target)
+      }
+    }
+
     dialog.addEventListener('keydown', keepTabInside)
     dialog.addEventListener('pointerdown', notePressStart)
     dialog.addEventListener('click', closeOnBackdropClick)
+    dialog.addEventListener('focusin', keepFocusInSight)
     return () => {
       dialog.removeEventListener('keydown', keepTabInside)
       dialog.removeEventListener('pointerdown', notePressStart)
       dialog.removeEventListener('click', closeOnBackdropClick)
+      dialog.removeEventListener('focusin', keepFocusInSight)
     }
   }, [])
 
@@ -276,8 +331,8 @@ export function Dialog({
       aria-labelledby={titleId}
       onClose={handleClose}
     >
-      <div className={styles.surface}>
-        <div className={styles.header}>
+      <div ref={surfaceRef} className={styles.surface}>
+        <div ref={headerRef} className={styles.header}>
           <h2 id={titleId} ref={titleRef} className={styles.title} tabIndex={-1}>
             {title}
           </h2>
@@ -290,8 +345,14 @@ export function Dialog({
             <CloseIcon />
           </IconButton>
         </div>
-        <div className={styles.body}>{children}</div>
-        {actions ? <div className={styles.actions}>{actions}</div> : null}
+        <div ref={viewRef} className={styles.body}>
+          <div ref={viewContentRef}>{children}</div>
+        </div>
+        {actions ? (
+          <div ref={actionsRef} className={styles.actions}>
+            {actions}
+          </div>
+        ) : null}
       </div>
     </dialog>
   )

@@ -4,8 +4,11 @@
 /**
  * The dialog is in the top layer, so no section container or overflow rule
  * of the page can clip it. Its block size never passes the visible window
- * height, which the component measures above a phone keyboard: the header
- * and the actions stay in view, and only the body scrolls.
+ * height, which the component measures above a phone keyboard. While the
+ * view keeps its least room, the header and the actions stay in view and
+ * only the view scrolls. In a shorter window, or with larger text, the whole
+ * dialog scrolls, so the title, the close button, each field and each action
+ * stay reachable by touch and by keyboard.
  */
 .dialog {
   --dialog-height: min(100dvh, var(--dialog-visible-block-size, 100dvh));
@@ -30,11 +33,19 @@
   }
 }
 
+/**
+ * The surface scrolls when the whole dialog does. Its scroll padding, as the
+ * view's, keeps a control that takes focus clear of the edge with its focus
+ * ring: Firefox brings only the text line of a focused field into view.
+ */
 .surface {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: var(--space-sm);
 }
 
 .header {
@@ -58,13 +69,34 @@
   flex: none;
 }
 
+/**
+ * The view shrinks to its least room, or to its whole content when that is
+ * shorter, and scrolls inside. The component measures the content. When the
+ * whole dialog scrolls, the view keeps its whole content and does not scroll.
+ */
 .body {
+  --dialog-view-padding-block: calc(var(--space-sm) + var(--space-2xl));
+
   flex: 1 1 auto;
-  min-block-size: 0;
+  min-block-size: min(
+    var(--size-dialog-view-min),
+    calc(var(--dialog-view-content-block-size) + var(--dialog-view-padding-block))
+  );
   padding: var(--space-sm) var(--space-2xl) var(--space-2xl);
   overflow-y: auto;
   overscroll-behavior: contain;
   overflow-wrap: anywhere;
+  scroll-padding-block: var(--space-sm);
+
+  /**
+   * Not a scroll container of its own, so a swipe on the view moves the
+   * whole dialog: Chromium keeps a contained scroll container from passing
+   * the swipe on, even with nothing to scroll.
+   */
+  [data-whole-scroll] > & {
+    flex-shrink: 0;
+    overflow-y: visible;
+  }
 }
 
 .actions {

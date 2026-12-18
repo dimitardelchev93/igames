@@ -93,13 +93,16 @@
 }
 
 /**
- * The count badge sits 26 px from the left edge and 6 px above the top edge
- * of the 40 px box. A Figma stroke takes no space, so the offsets count from
- * the outer edge.
+ * The 18 px count badge sits 26 px from the left edge and 6 px above the top
+ * edge of the 40 px box. A Figma stroke takes no space, so the offsets count
+ * from the outer edge. The badge keeps the end edge of that place: a longer
+ * count or a larger text grows towards the icon, not into the next control.
  */
 .badge {
   position: absolute;
   inset-block-start: calc(var(--space-badge-inset-block) - var(--stroke-standard));
-  inset-inline-start: calc(var(--space-badge-inset-inline) - var(--stroke-standard));
+  inset-inline-end: calc(
+    100% - var(--space-badge-inset-inline) + var(--stroke-standard) - var(--size-badge)
+  );
   pointer-events: none;
 }
