@@ -142,6 +142,39 @@ test.describe('Test harness', { tag: [chromiumOnlyTag, ownViewportTag, fullRunTa
     expect(await readScrollPositions()).toEqual(before)
   })
 
+  /**
+   * An axe selector can hold a state attribute of an ancestor. The contrast
+   * measurement scrolls first, and a scroll can change that state, so the
+   * text must still be measured after its selector stops matching.
+   */
+  test('the rule check measures text whose ancestor changes state when it scrolls into view', async ({
+    page,
+  }) => {
+    await page.goto(gamesPagePath)
+    await waitForHydration(page)
+    await page.evaluate(() => {
+      const spacer = document.createElement('div')
+      spacer.style.height = '3000px'
+      const stateful = document.createElement('div')
+      stateful.dataset.state = 'before'
+      const faint = document.createElement('p')
+      faint.textContent = 'Faint text on a gradient'
+      faint.style.color = '#3a2a45'
+      faint.style.backgroundImage = 'linear-gradient(#1a1020, #2a1830)'
+      stateful.append(faint)
+      document.querySelector('main')?.append(spacer, stateful)
+      window.addEventListener('scroll', () => {
+        stateful.dataset.state = 'after'
+      })
+    })
+
+    expect(await findAccessibilityViolations(page, { include: 'main' })).toEqual([
+      expect.stringMatching(
+        /^color-contrast at .*\[data-state="before"\].*: text on a gradient or image is below/,
+      ),
+    ])
+  })
+
   test('the layout shift check reports a late block with no reserved space', async ({ page }) => {
     await page.addInitScript(() => {
       window.addEventListener('load', () => {

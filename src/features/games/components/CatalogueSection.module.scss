@@ -19,9 +19,10 @@
   border-start-end-radius: var(--radius-lg);
 }
 
+/* Load More starts at the left edge of the first card, 12 px inside the panel. */
 .loadMore {
   display: flex;
-  justify-content: center;
+  justify-content: start;
   padding: 0 calc(var(--space-md) - var(--stroke-standard))
     calc(var(--space-2xl) - var(--stroke-standard));
   background: var(--surface-panel);

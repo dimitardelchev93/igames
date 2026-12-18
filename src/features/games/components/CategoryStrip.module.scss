@@ -1,4 +1,10 @@
-/* The chip row of the reference: 6.72 px gaps and 1.6 px of room for the focus ring. */
+@use 'sass/breakpoints';
+
+/**
+ * The chip row of the reference: 6.72 px gaps and 1.6 px of room for the
+ * focus ring. Below the sidebar layout the row keeps the 59 px rail fade, so
+ * a focused chip fits between the fades of a narrow row.
+ */
 .rail {
   --rail-gap: var(--space-chip-gap);
   --rail-padding-block-start: var(--space-rail-inset);
@@ -6,4 +12,33 @@
   --rail-padding-inline-start: var(--space-rail-inset);
   --rail-fade-size: var(--size-rail-fade);
   --rail-fade-colour: var(--color-category-rail-fade);
+
+  /**
+   * In the sidebar layout the end fade is the two layers of the reference.
+   * Where the next control shows, it sits at the end of the row on the solid
+   * end of the fade, and the fade starts 129 px before the end; elsewhere the
+   * 91 px fade ends at the row end.
+   */
+  @include breakpoints.container-up(filters-sidebar) {
+    --rail-fade-size: var(--size-category-fade);
+    --rail-fade-end-image:
+      linear-gradient(
+        to right,
+        transparent,
+        var(--rail-fade-colour) calc(var(--size-category-fade) * 0.82)
+      ),
+      linear-gradient(
+        to right,
+        transparent var(--size-category-fade-near-offset),
+        var(--rail-fade-colour)
+          calc(var(--size-category-fade-near-offset) + var(--size-category-fade-near) * 0.82)
+      );
+    --rail-control-inset-end: 0;
+
+    @media (hover: hover) and (pointer: fine) {
+      --rail-fade-size: calc(
+        var(--size-category-fade) + var(--size-category-fade-control-gap) + var(--size-rail-control)
+      );
+    }
+  }
 }

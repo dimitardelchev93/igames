@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 
@@ -32,7 +32,10 @@ beforeAll(() => {
 
 type ViewName = 'details' | 'sign-in'
 
-function DialogHarness({ closeOnBackdropClick }: Pick<DialogProps, 'closeOnBackdropClick'> = {}) {
+function DialogHarness({
+  closeOnBackdropClick,
+  escapeGoesBack = false,
+}: Pick<DialogProps, 'closeOnBackdropClick'> & { escapeGoesBack?: boolean } = {}) {
   const [open, setOpen] = useState(false)
   const [view, setView] = useState<ViewName>('details')
   return (
@@ -47,6 +50,7 @@ function DialogHarness({ closeOnBackdropClick }: Pick<DialogProps, 'closeOnBackd
         closeLabel="Close"
         placement="center"
         closeOnBackdropClick={closeOnBackdropClick}
+        onEscape={escapeGoesBack && view === 'sign-in' ? () => setView('details') : undefined}
       >
         {view === 'details' ? (
           <button
@@ -174,6 +178,32 @@ describe('Dialog', () => {
     fireEvent.pointerDown(keptDialog)
     fireEvent.click(keptDialog)
     expect(screen.getByRole('dialog')).toBeVisible()
+  })
+
+  it('lets Escape close by default, and calls onEscape in place of a close when it is set', async () => {
+    const user = userEvent.setup()
+    const pressEscape = () => {
+      const escape = new Event('cancel', { cancelable: true })
+      act(() => {
+        screen.getByRole('dialog', { hidden: true }).dispatchEvent(escape)
+      })
+      return escape.defaultPrevented
+    }
+    const { unmount } = render(<DialogHarness />)
+    await user.click(screen.getByRole('button', { name: 'Open details' }))
+    await user.click(screen.getByRole('button', { name: 'Save to favourites' }))
+    expect(pressEscape()).toBe(false)
+    unmount()
+
+    render(<DialogHarness escapeGoesBack />)
+    await user.click(screen.getByRole('button', { name: 'Open details' }))
+    await user.click(screen.getByRole('button', { name: 'Save to favourites' }))
+    expect(screen.getByRole('dialog', { name: 'Sign in to save' })).toBeInTheDocument()
+
+    expect(pressEscape()).toBe(true)
+    expect(screen.getByRole('dialog', { name: 'Game details' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save to favourites' })).toHaveFocus()
+    expect(pressEscape()).toBe(false)
   })
 
   it('wraps Tab from the last control to the first and Shift+Tab back', async () => {

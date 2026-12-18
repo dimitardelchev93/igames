@@ -5,7 +5,7 @@ import { type ReactNode, useRef, useState } from 'react'
 import { useCatalogue } from '@/features/games/hooks/useCatalogue'
 import { useFilterPresentation } from '@/features/games/hooks/useFilterPresentation'
 import type { GameId } from '@/features/games/types/catalogue'
-import { countedText } from '@/features/games/utils/catalogueText'
+import { countedText } from '@/utils/textTemplate'
 
 import { CatalogueFrame } from './CatalogueFrame'
 import styles from './CatalogueSection.module.scss'
@@ -19,6 +19,11 @@ import { LoadMoreButton } from './LoadMoreButton'
 type CatalogueSectionProps = Readonly<{
   /** The h1 of the page, rendered on the server. A gallery specimen has none. */
   heading?: ReactNode
+  /**
+   * The game details dialog. The page composition gives one with its save
+   * action; the default has none.
+   */
+  gameDetails?: ReactNode
 }>
 
 /**
@@ -26,7 +31,10 @@ type CatalogueSectionProps = Readonly<{
  * results and Load More share one panel, painted in two parts that meet,
  * because they are two slots of the frame.
  */
-export function CatalogueSection({ heading }: CatalogueSectionProps) {
+export function CatalogueSection({
+  heading,
+  gameDetails = <GameDetailsDialog />,
+}: CatalogueSectionProps) {
   const { results, text, language, announcement, filterFormOpen, closeFilterForm } = useCatalogue()
   const sidebar = useRef<HTMLElement>(null)
   const filtersButton = useRef<HTMLButtonElement>(null)
@@ -54,7 +62,7 @@ export function CatalogueSection({ heading }: CatalogueSectionProps) {
           <p className={styles.announcement} role="status">
             {announcement}
           </p>
-          <GameDetailsDialog />
+          {gameDetails}
         </div>
       }
       loadMore={

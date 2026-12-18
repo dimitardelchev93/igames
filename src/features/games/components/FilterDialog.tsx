@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
 import { useCatalogue } from '@/features/games/hooks/useCatalogue'
 import { withoutSuppliers } from '@/features/games/utils/catalogueFilterChanges'
-import { countedText } from '@/features/games/utils/catalogueText'
+import { countedText } from '@/utils/textTemplate'
 
 import styles from './FilterDialog.module.scss'
 import { SupplierOptions } from './SupplierOptions'

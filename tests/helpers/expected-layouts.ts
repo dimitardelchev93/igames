@@ -255,6 +255,23 @@ export async function measureArticleCard(page: Page): Promise<{ left: number; wi
 }
 
 /**
+ * The left edge, the top and the width of the page texture, from the top
+ * left corner of the page.
+ */
+export async function measurePageTexture(
+  page: Page,
+): Promise<{ left: number; top: number; width: number }> {
+  return page.locator('main [data-decoration] img[src*="page-texture"]').evaluate((element) => {
+    const { left, top, width } = element.getBoundingClientRect()
+    return {
+      left: Math.round(left),
+      top: Math.round(top + window.scrollY),
+      width: Math.round(width),
+    }
+  })
+}
+
+/**
  * The expected layouts of the site. A section task adds its lines here,
  * for example the catalogue: two columns at 280, 402 and 480 px, three at
  * 550 px, four at 600, 768 and 820 px, five at 1024, 1180 and 1600 px.
@@ -337,6 +354,17 @@ export const expectedLayouts: readonly LayoutExpectation[] = [
       { width: 402, expected: { left: 16, width: 370 } },
       { width: 1600, expected: { left: 160, width: 1280 } },
       { width: 3840, expected: { left: 1280, width: 1280 } },
+    ],
+  }),
+  layoutExpectation({
+    name: 'page texture: 621.75 px from the content column and 457.68 px from the page top from 1600 px',
+    server: 'page',
+    path: gamesPagePath,
+    measure: measurePageTexture,
+    samples: [
+      { width: 1600, expected: { left: 782, top: 458, width: 2134 } },
+      { width: 1920, expected: { left: 942, top: 458, width: 2134 } },
+      { width: 3840, expected: { left: 1902, top: 458, width: 2134 } },
     ],
   }),
 ]

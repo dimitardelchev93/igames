@@ -1,0 +1,11 @@
+@use 'sass/typography';
+
+.body {
+  @include typography.type-style(body);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}

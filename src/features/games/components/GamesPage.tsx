@@ -1,4 +1,5 @@
 import { gamesPagePath } from '@/config/routes'
+import { AccountActions } from '@/features/account/components/AccountActions'
 import { ArticlePanel } from '@/features/article/components/ArticlePanel'
 import { FooterBackdrop } from '@/features/footer/components/FooterBackdrop'
 import { SiteFooter } from '@/features/footer/components/SiteFooter'
@@ -16,8 +17,10 @@ import type { Language } from '@/i18n/languages'
 import { CatalogueProvider } from './CatalogueProvider'
 import { CatalogueSection } from './CatalogueSection'
 import { CategoryStrip } from './CategoryStrip'
+import { GameDetailsWithFavourites } from './GameDetailsWithFavourites'
 import { GamesHeading } from './GamesHeading'
 import { GamesPageShell } from './GamesPageShell'
+import { PageTexture } from './PageTexture'
 
 export type GamesPageProps = Readonly<{
   language: Language
@@ -46,7 +49,7 @@ export function GamesPage({ language, catalogue, initialState }: GamesPageProps)
       initialState={initialState}
     >
       <GamesPageShell
-        header={<GamesPageHeader language={language} />}
+        header={<GamesPageHeader language={language} accountActions={<AccountActions />} />}
         promotions={{
           label: dictionary.promotions.regionLabel,
           content: <PromotionsRail language={language} />,
@@ -55,6 +58,7 @@ export function GamesPage({ language, catalogue, initialState }: GamesPageProps)
         catalogue={
           <CatalogueSection
             heading={<GamesHeading>{dictionary.common.pageNames.games}</GamesHeading>}
+            gameDetails={<GameDetailsWithFavourites />}
           />
         }
         article={<ArticlePanel language={language} />}
@@ -67,6 +71,7 @@ export function GamesPage({ language, catalogue, initialState }: GamesPageProps)
           />
         }
         footerBackdrop={<FooterBackdrop />}
+        background={<PageTexture />}
       />
     </CatalogueProvider>
   )
