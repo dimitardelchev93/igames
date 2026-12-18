@@ -3,10 +3,10 @@ import { Chip } from '@/components/ui/Chip'
 import { ActiveFiltersDemo } from '../ActiveFiltersDemo'
 import { ChipDemo } from '../ChipDemo'
 import { GalleryIcon } from '../GalleryIcon'
-import { longFinnishLabels } from '../galleryContent'
+import { longFinnishLabels } from '../utils/galleryContent'
 import type { GalleryEntry } from '../galleryEntry'
 import { Specimen, SpecimenGroup } from '../Specimen'
-import { gamesPageRoute } from '@/gallery/galleryRoutes'
+import { gamesPageRoute } from '@/gallery/utils/galleryRoutes'
 
 function ChipExamples() {
   return (

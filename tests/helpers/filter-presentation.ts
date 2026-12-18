@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
 import { scrollLockAttribute } from '../../src/components/ui/scrollLock'
-import { setWindowSize } from './layout'
+import { readClientWidth, setWindowSize } from './layout'
 import { readFocusedControl, readPageScroll } from './resize-state'
 
 /**
@@ -28,6 +28,16 @@ export type FilterFormState = Readonly<{
   focus: unknown
 }>
 
+/**
+ * Whether a dialog takes the whole width that the page content can use. A
+ * side drawer leaves part of that width free.
+ */
+export async function fillsUsableWidth(page: Page, dialog: Locator): Promise<boolean> {
+  const box = await dialog.boundingBox()
+  const usableWidth = await readClientWidth(page)
+  return box !== null && box.width >= usableWidth - 0.5
+}
+
 export async function readFilterPresentation(
   page: Page,
   { dialogName, sidebarName }: FilterFormParts,
@@ -39,9 +49,7 @@ export async function readFilterPresentation(
   if (!(await dialog.isVisible())) {
     return 'closed'
   }
-  const box = await dialog.boundingBox()
-  const usableWidth = await page.evaluate(() => document.documentElement.clientWidth)
-  return box && box.width >= usableWidth - 0.5 ? 'sheet' : 'drawer'
+  return (await fillsUsableWidth(page, dialog)) ? 'sheet' : 'drawer'
 }
 
 export async function readFilterFormState(

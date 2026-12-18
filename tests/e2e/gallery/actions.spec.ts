@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { gallerySection, openGallery, readFocusRing } from '../../helpers/gallery'
+import { galleryFrame, gallerySection, openGallery, readFocusRing } from '../../helpers/gallery'
 
 test.describe('Button and IconButton', () => {
   test('reach focus in order with a visible ring and run on Enter and Space', async ({ page }) => {
@@ -21,9 +21,7 @@ test.describe('Button and IconButton', () => {
     await openGallery(page)
     const section = gallerySection(page, 'Button')
     const pending = section.getByRole('button', { name: 'Read More' }).first()
-    const idle = gallerySection(page, 'Button')
-      .getByRole('region', { name: 'Button in a 1280 px container' })
-      .getByRole('button', { name: 'Read More' })
+    const idle = galleryFrame(page, 'Button', 1280).getByRole('button', { name: 'Read More' })
 
     await expect(pending).toHaveAttribute('aria-busy', 'true')
     await expect(pending).toHaveAttribute('aria-disabled', 'true')

@@ -1,6 +1,9 @@
 import type { Page } from '@playwright/test'
 
+import { galleryPath } from '../../src/config/routes'
 import { readBreakpoints } from './breakpoints'
+import { fillsUsableWidth } from './filter-presentation'
+import { galleryFiltersButtonName, openGalleryDialog } from './gallery'
 import { setWindowSize } from './layout'
 import { gamesPagePath } from './routes'
 import { sweepWindowHeight } from './widths'
@@ -103,16 +106,11 @@ export async function measurePageGradient(page: Page): Promise<'phone' | 'deskto
  * whether it fills the window (screen) or is a side drawer, then closes it.
  */
 export async function measureFilterDialogPlacement(page: Page): Promise<'screen' | 'drawer'> {
-  await page
-    .getByRole('region', { name: 'Dialog', exact: true })
-    .getByRole('button', { name: /^Filters \(\d+\)$/ })
-    .click()
-  const dialog = page.getByRole('dialog', { name: 'Filters' })
-  const box = await dialog.boundingBox()
-  const windowWidth = await page.evaluate(() => document.documentElement.clientWidth)
+  const dialog = await openGalleryDialog(page, galleryFiltersButtonName, 'Filters')
+  const fillsWindow = await fillsUsableWidth(page, dialog)
   await page.keyboard.press('Escape')
   await dialog.waitFor({ state: 'hidden' })
-  return box && Math.round(box.width) >= windowWidth ? 'screen' : 'drawer'
+  return fillsWindow ? 'screen' : 'drawer'
 }
 
 /**
@@ -148,7 +146,7 @@ export const expectedLayouts: readonly LayoutExpectation[] = [
   layoutExpectation({
     name: 'filter dialog: fills a phone window, a side drawer on a tablet',
     server: 'gallery',
-    path: '/gallery',
+    path: galleryPath,
     measure: measureFilterDialogPlacement,
     samples: [
       { width: 402, height: 874, expected: 'screen' },

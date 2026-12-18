@@ -2,7 +2,7 @@ import 'server-only'
 
 import { SignJWT, jwtVerify } from 'jose'
 
-import { MILLISECONDS_PER_SECOND } from '../clock'
+import { MILLISECONDS_PER_SECOND, toWholeSeconds } from '../clock'
 
 /**
  * The session token is a JWT signed with HS256 and the server secret. It
@@ -28,10 +28,6 @@ export type SessionTokenCodec = Readonly<{
   verify: (token: string, now: number) => Promise<SessionClaims | null>
 }>
 
-function toSeconds(milliseconds: number): number {
-  return Math.floor(milliseconds / MILLISECONDS_PER_SECOND)
-}
-
 export function isSessionId(text: string): boolean {
   return SESSION_ID_PATTERN.test(text)
 }
@@ -43,8 +39,8 @@ export function createSessionTokenCodec(secretKey: Uint8Array): SessionTokenCode
       .setSubject(claims.accountId)
       .setIssuer(TOKEN_ISSUER)
       .setAudience(TOKEN_AUDIENCE)
-      .setIssuedAt(toSeconds(claims.issuedAt))
-      .setExpirationTime(toSeconds(claims.expiresAt))
+      .setIssuedAt(toWholeSeconds(claims.issuedAt))
+      .setExpirationTime(toWholeSeconds(claims.expiresAt))
       .sign(secretKey)
   }
 

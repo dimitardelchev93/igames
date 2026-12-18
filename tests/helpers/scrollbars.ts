@@ -15,10 +15,12 @@ export const scrollbarKinds: readonly ScrollbarKind[] = ['classic', 'overlay']
  * Firefox takes no width with each scrollbar preference tried, so it cannot
  * show a classic scrollbar. WebKit is measured in the pull request check.
  */
+export const chromiumClassicScrollbarOptions: LaunchOptions = {
+  ignoreDefaultArgs: ['--hide-scrollbars'],
+}
+
 function launchOptionsFor(browserName: string, kind: ScrollbarKind): LaunchOptions {
-  return browserName === 'chromium' && kind === 'classic'
-    ? { ignoreDefaultArgs: ['--hide-scrollbars'] }
-    : {}
+  return browserName === 'chromium' && kind === 'classic' ? chromiumClassicScrollbarOptions : {}
 }
 
 export type ScrollbarCheck<T> = Readonly<{

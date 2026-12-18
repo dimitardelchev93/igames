@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react'
 
 import * as languageAddress from '@/i18n/languageAddress'
 
+import { visit } from '../../../../../tests/helpers/documentAddress'
+
 import { fixtureLanguageOptions } from '../../fixtures/footerFixtures'
 import { LanguageSwitch } from '../LanguageSwitch'
 
@@ -15,10 +17,6 @@ jest.mock('@/i18n/languageAddress', () => ({
   __esModule: true,
   ...jest.requireActual<Record<string, unknown>>('@/i18n/languageAddress'),
 }))
-
-function visit(address: string) {
-  window.history.replaceState(null, '', `${window.location.origin}${address}`)
-}
 
 describe('LanguageSwitch', () => {
   afterEach(() => {

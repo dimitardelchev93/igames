@@ -1,5 +1,7 @@
 import type { ComponentPropsWithRef } from 'react'
 
+import { joinClassNames } from '@/utils/classNames'
+
 import styles from './FilterChip.module.scss'
 
 export type FilterChipProps = Readonly<{
@@ -39,11 +41,7 @@ export function FilterChip({
   className,
 }: FilterChipProps) {
   return (
-    <span
-      role="group"
-      aria-label={label}
-      className={[styles.chip, className].filter(Boolean).join(' ')}
-    >
+    <span role="group" aria-label={label} className={joinClassNames(styles.chip, className)}>
       <span className={styles.label}>{label}</span>
       <button {...removeButtonProps} type="button" className={styles.remove} onClick={onRemove}>
         <RemoveIcon />

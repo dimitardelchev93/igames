@@ -5,16 +5,14 @@ import path from 'node:path'
 
 import {
   breakpointSchemaFault,
-  defaultSassFolder,
   readBreakpointList,
   readBreakpoints,
   type Breakpoint,
   type BreakpointList,
 } from '../../../tests/helpers/breakpoints'
+import { compileSass, projectSassFolder } from '../../../tests/helpers/sass'
 
-import { compileSass } from './compileSass'
-
-const realSource = readFileSync(path.join(defaultSassFolder, '_breakpoints.scss'), 'utf8')
+const realSource = readFileSync(path.join(projectSassFolder, '_breakpoints.scss'), 'utf8')
 const temporaryFolders: string[] = []
 
 afterEach(() => {
@@ -98,8 +96,8 @@ function allExpectedQueries(list: BreakpointList): Map<string, string> {
 
 describe('breakpoint list reader', () => {
   it('reads the project list from src/sass/_breakpoints.scss, the folder that both runners use', () => {
-    expect(defaultSassFolder).toBe(path.resolve(__dirname, '..'))
-    expect(readBreakpoints()).toEqual(readBreakpointList(defaultSassFolder))
+    expect(projectSassFolder).toBe(path.resolve(__dirname, '..'))
+    expect(readBreakpoints()).toEqual(readBreakpointList(projectSassFolder))
     expect(readBreakpoints().breakpoints.length).toBeGreaterThan(0)
   })
 
@@ -200,7 +198,7 @@ describe('breakpoint mixins', () => {
   it('emit the query of each entry at its width and container', () => {
     const list = readBreakpoints()
 
-    expect(readEmittedQueries(defaultSassFolder, list)).toEqual(allExpectedQueries(list))
+    expect(readEmittedQueries(projectSassFolder, list)).toEqual(allExpectedQueries(list))
   })
 
   it('fail the emitted query check when a mixin changes', () => {
@@ -216,7 +214,7 @@ describe('breakpoint mixins', () => {
     const list = readBreakpoints()
     const folder = writeModule(changeWidthOf(realSource, 'filters-drawer', (width) => width + 40))
     const changed = readBreakpointList(folder)
-    const before = readEmittedQueries(defaultSassFolder, list)
+    const before = readEmittedQueries(projectSassFolder, list)
     const after = readEmittedQueries(folder, changed)
 
     const changedKeys = [...after.keys()].filter((key) => after.get(key) !== before.get(key))

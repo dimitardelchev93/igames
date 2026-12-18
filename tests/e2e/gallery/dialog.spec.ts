@@ -1,20 +1,21 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { gallerySection, hasFocusInside, openGallery } from '../../helpers/gallery'
-import { findLayoutFaults, setWindowWidth } from '../../helpers/layout'
+import { scrollLockAttribute } from '../../../src/components/ui/scrollLock'
+import {
+  gallerySection,
+  hasFocusInside,
+  openGallery,
+  openGalleryDialog,
+} from '../../helpers/gallery'
+import { findLayoutFaults, readClientWidth, setWindowWidth } from '../../helpers/layout'
 import { ownViewportTag } from '../../helpers/tags'
-
-const scrollLockAttribute = 'data-scroll-locked'
 
 function dialogExamples(page: Page) {
   return gallerySection(page, 'Dialog')
 }
 
-async function openGameDetails(page: Page) {
-  await dialogExamples(page).getByRole('button', { name: 'Open game details' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Demo game' })
-  await expect(dialog).toBeVisible()
-  return dialog
+function openGameDetails(page: Page) {
+  return openGalleryDialog(page, 'Open game details', 'Demo game')
 }
 
 test.describe('Dialog', () => {
@@ -117,7 +118,7 @@ test.describe('Dialog', () => {
     page,
   }) => {
     await openGallery(page)
-    const contentWidth = await page.evaluate(() => document.documentElement.clientWidth)
+    const contentWidth = await readClientWidth(page)
 
     await dialogExamples(page).getByRole('button', { name: 'Open menu' }).click()
     const menu = page.getByRole('dialog', { name: 'Menu' })

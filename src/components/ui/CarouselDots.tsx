@@ -1,3 +1,5 @@
+import { joinClassNames } from '@/utils/classNames'
+
 import styles from './CarouselDots.module.scss'
 
 /**
@@ -37,7 +39,7 @@ export function CarouselDots({
     <div
       role="group"
       aria-label={label}
-      className={[styles.group, styles[tone], className].filter(Boolean).join(' ')}
+      className={joinClassNames(styles.group, styles[tone], className)}
     >
       {Array.from({ length: count }, (_, index) => (
         <button

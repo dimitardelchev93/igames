@@ -1,16 +1,16 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
-import { gallerySection, openGallery } from '../../helpers/gallery'
+import { scrollLockAttribute } from '../../../src/components/ui/scrollLock'
+import {
+  gallerySection,
+  openGallery,
+  openGalleryAt,
+  openGalleryDialog,
+} from '../../helpers/gallery'
 import { setWindowSize } from '../../helpers/layout'
 import { fullRunTag, ownViewportTag } from '../../helpers/tags'
 import { setRootFontSize } from '../../helpers/text-size'
-
-type WindowCase = Readonly<{
-  name: string
-  width: number
-  height: number
-  rootFontSize?: '200%'
-}>
+import type { WindowShape } from '../../helpers/window-shapes'
 
 /**
  * Short windows with the root text at 200%, as a larger default font size
@@ -22,7 +22,7 @@ const largeTextWindows = [
   { name: 'phone with its keyboard open', width: 402, height: 300, rootFontSize: '200%' },
   { name: 'phone on its side', width: 874, height: 402, rootFontSize: '200%' },
   { name: 'narrow portrait', width: 280, height: 568, rootFontSize: '200%' },
-] as const satisfies readonly WindowCase[]
+] as const satisfies readonly WindowShape[]
 
 /**
  * Browser zoom is a separate case: at zoom z a window shows width / z by
@@ -35,7 +35,7 @@ const zoomedWindows = [
   { name: '1280 x 720 at 300% zoom', width: 427, height: 240 },
   { name: '1280 x 720 at 400% zoom', width: 320, height: 180 },
   { name: '874 x 402 at 200% zoom', width: 437, height: 201 },
-] as const satisfies readonly WindowCase[]
+] as const satisfies readonly WindowShape[]
 
 const shortWindows = [...largeTextWindows, ...zoomedWindows] as const
 
@@ -94,13 +94,13 @@ const signInCases: readonly SignInCase[] = [
   },
 ]
 
-function describeWindow({ name, width, height, rootFontSize }: WindowCase): string {
+function describeWindow({ name, width, height, rootFontSize }: WindowShape): string {
   return `${name} (${width} x ${height}${rootFontSize ? `, text at ${rootFontSize}` : ''})`
 }
 
-async function openGalleryInWindow(page: Page, { width, height, rootFontSize }: WindowCase) {
-  await setWindowSize(page, width, height)
-  await openGallery(page)
+async function openGalleryInWindow(page: Page, shape: WindowShape) {
+  await openGalleryAt(page, shape)
+  const { rootFontSize } = shape
   if (rootFontSize) {
     await setRootFontSize(page, rootFontSize)
   }
@@ -226,11 +226,8 @@ async function scrollIntoSightByWheel(page: Page, control: Locator) {
   }
 }
 
-async function openSignIn(page: Page, signIn: SignInCase): Promise<Locator> {
-  await gallerySection(page, 'Dialog').getByRole('button', { name: signIn.opener }).click()
-  const dialog = page.getByRole('dialog', { name: signIn.title })
-  await expect(dialog).toBeVisible()
-  return dialog
+function openSignIn(page: Page, signIn: SignInCase): Promise<Locator> {
+  return openGalleryDialog(page, signIn.opener, signIn.title)
 }
 
 type NamedControl = Readonly<{ name: string; control: Locator }>
@@ -311,7 +308,7 @@ async function expectReachableByKeyboard(page: Page, dialog: Locator, signIn: Si
  * window, each control is reachable by wheel and by keyboard, and Escape
  * gives focus back to the opener.
  */
-function testEachControlIsReachable(signIn: SignInCase, windowCase: WindowCase) {
+function testEachControlIsReachable(signIn: SignInCase, windowCase: WindowShape) {
   test(`${signIn.opener}, ${describeWindow(windowCase)}: each control is reachable by scrolling and by keyboard`, async ({
     page,
   }) => {
@@ -331,7 +328,7 @@ function testEachControlIsReachable(signIn: SignInCase, windowCase: WindowCase) 
   })
 }
 
-function isCriticalWindow(signIn: SignInCase, { name }: WindowCase): boolean {
+function isCriticalWindow(signIn: SignInCase, { name }: WindowShape): boolean {
   return signIn.criticalWindows.some((criticalName) => criticalName === name)
 }
 
@@ -380,7 +377,7 @@ test.describe('Dialog in a short window with large text or zoom', { tag: [ownVie
       await expectReachableByWheel(page, dialog, signIn)
       await expectReachableByKeyboard(page, dialog, signIn)
     }
-    await expect(page.locator('html')).toHaveAttribute('data-scroll-locked')
+    await expect(page.locator('html')).toHaveAttribute(scrollLockAttribute)
   })
 
   test('keeps the title, the close button and the action in sight while the view scrolls at the default text size', async ({

@@ -7,7 +7,11 @@ import { IconButton } from '@/components/ui/IconButton'
 
 import styles from './FocusRingTokenDemo.module.scss'
 import { GalleryIcon } from './GalleryIcon'
-import { focusRingChoices, focusRingColorToken, type FocusRingChoiceId } from './galleryContent'
+import {
+  focusRingChoices,
+  focusRingColorToken,
+  type FocusRingChoiceId,
+} from './utils/galleryContent'
 
 const defaultChoice: FocusRingChoiceId = 'brand-pink'
 

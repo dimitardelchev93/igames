@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { logAccountsWarning } from '../accountsLog'
+import { logAccountsFault } from '../accountsLog'
 import { errorAnswer } from '../http/accountResponses'
 import { readClientAddress } from '../http/clientAddress'
 import { readRequestCookie } from '../http/requestCookies'
@@ -39,7 +39,7 @@ export function readSessionToken(request: Request, runtime: OnRuntime): string |
 }
 
 export function logUnexpectedFault(error: unknown): Response {
-  logAccountsWarning(`request failed: ${error instanceof Error ? error.name : 'unknown'}`)
+  logAccountsFault('request', error)
   return errorAnswer('internal_error')
 }
 

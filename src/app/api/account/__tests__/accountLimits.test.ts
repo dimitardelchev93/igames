@@ -1,6 +1,8 @@
 /**
  * @jest-environment node
  */
+import { MILLISECONDS_PER_MINUTE } from '@/lib/server/clock'
+
 import * as deleteRoute from '../delete/route'
 import * as favouriteRoute from '../favourites/[gameId]/route'
 import * as favouritesRoute from '../favourites/route'
@@ -17,7 +19,7 @@ import { freshAddress, createAccountApiDriver } from './accountApiDriver'
 /**
  * The rate limits, the hash queue and the methods of each route.
  */
-const TEN_MINUTES_MS = 10 * 60 * 1000
+const TEN_MINUTES_MS = 10 * MILLISECONDS_PER_MINUTE
 const api = createAccountApiDriver()
 
 /**

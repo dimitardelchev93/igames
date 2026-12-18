@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button'
 
 import { ActiveFilters } from './ActiveFilters'
 import styles from './ActiveFilters.module.scss'
-import { longFinnishLabels } from './galleryContent'
+import { longFinnishLabels } from './utils/galleryContent'
 
 const startFilters = ['Slots', 'Demo supplier 2', longFinnishLabels.word] as const
 

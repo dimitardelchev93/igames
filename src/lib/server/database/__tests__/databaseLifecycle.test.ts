@@ -14,8 +14,10 @@ import {
   type Migration,
 } from '../migrations'
 import { insertTestAccount, openTestDatabase, type TestDatabase } from './testDatabase'
+import { MILLISECONDS_PER_DAY } from '@/lib/server/clock'
+import { TEST_START_TIME } from '@/lib/server/__tests__/testTime'
 
-const NOW = Date.UTC(2026, 11, 18, 9, 0, 0)
+const NOW = TEST_START_TIME
 let test: TestDatabase
 
 beforeEach(async () => {
@@ -136,7 +138,7 @@ describe('database backups', () => {
       await createDatabaseBackup(test.database, {
         folder,
         reason: 'daily',
-        now: NOW + day * 86_400_000,
+        now: NOW + day * MILLISECONDS_PER_DAY,
         kept: 7,
       })
     }

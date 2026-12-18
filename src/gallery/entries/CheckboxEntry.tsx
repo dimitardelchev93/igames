@@ -1,6 +1,6 @@
 import { Checkbox } from '@/components/ui/Checkbox'
 
-import { demoFilterOptions, longFinnishLabels } from '../galleryContent'
+import { demoFilterOptions, longFinnishLabels } from '../utils/galleryContent'
 import type { GalleryEntry } from '../galleryEntry'
 import { Specimen, SpecimenGroup } from '../Specimen'
 import styles from './CheckboxEntry.module.scss'

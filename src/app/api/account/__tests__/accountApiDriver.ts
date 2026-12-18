@@ -18,6 +18,7 @@ import {
   removeDataDirectory,
   routeContext,
   startTestAccounts,
+  captureConsoleLines,
 } from './accountApiHarness'
 
 /**
@@ -47,11 +48,7 @@ export function createAccountApiDriver() {
   const state = { dataDirectory: '', demoPasswordHash: '' }
 
   async function start(): Promise<void> {
-    for (const method of ['info', 'warn', 'error', 'log'] as const) {
-      jest.spyOn(console, method).mockImplementation((...parts: unknown[]) => {
-        logLines.push(parts.map(String).join(' '))
-      })
-    }
+    captureConsoleLines(logLines)
     state.demoPasswordHash = await hashPassword(DEMO_PASSWORD)
     state.dataDirectory = createDataDirectory()
     await startTestAccounts({

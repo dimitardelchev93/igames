@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 
+import { joinClassNames } from '@/utils/classNames'
+
 import styles from './Dialog.module.scss'
 import { bringIntoSight, trackViewRoom } from './dialogViewRoom'
 import { IconButton } from './IconButton'
@@ -327,7 +329,7 @@ export function Dialog({
   return (
     <dialog
       ref={dialogRef}
-      className={[styles.dialog, styles[placement], styles[side]].filter(Boolean).join(' ')}
+      className={joinClassNames(styles.dialog, styles[placement], styles[side])}
       aria-labelledby={titleId}
       onClose={handleClose}
     >

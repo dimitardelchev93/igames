@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
-import { hasSlotContent } from '@/components/layout/hasSlotContent'
-import { type CatalogueSlotName, layoutSlotAttribute } from '@/config/layoutSlots'
+import { hasSlotContent, slotAttribute } from '@/components/layout/slots'
+import type { CatalogueSlotName } from '@/config/layoutSlots'
 
 import styles from './CatalogueFrame.module.scss'
 
@@ -32,7 +32,7 @@ function CatalogueSlot({ name, className, content }: SlotProps) {
     return null
   }
   return (
-    <div className={className} {...{ [layoutSlotAttribute]: name }}>
+    <div className={className} {...slotAttribute(name)}>
       {content}
     </div>
   )

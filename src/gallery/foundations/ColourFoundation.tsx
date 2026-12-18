@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 
-import { FoundationGroup, FoundationSection } from './FoundationSection'
+import { FoundationGroup, type FoundationHeading, FoundationSection } from './FoundationSection'
 import styles from './Foundations.module.scss'
 import {
   colourTokens,
@@ -36,11 +36,11 @@ function SwatchList({ tokens }: { tokens: readonly string[] }) {
  * surfaces where the page puts them. All colour values live in one Sass
  * file, `sass/_colors.scss`.
  */
-export function ColourFoundation() {
+export function ColourFoundation({ id, title }: FoundationHeading) {
   return (
     <FoundationSection
-      id="colours"
-      title="Colours"
+      id={id}
+      title={title}
       summary="Every colour comes from one palette in one Sass file. Each token names a meaning: a text, a line, a surface or a gradient. A swatch sits on the lighter page colour, with a frame, so a faint colour still shows."
     >
       <FoundationGroup title="Text on its surfaces">
