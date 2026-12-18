@@ -1,3 +1,4 @@
+@use 'sass/layout';
 @use 'sass/typography';
 
 /*
@@ -7,7 +8,13 @@
  * reference widths. Narrower, the brand column takes a row, then the link
  * columns stack.
  */
+/*
+ * The footer content spans the window, so its columns take the inner column
+ * of the page grid with inline padding.
+ */
 .content {
+  @include layout.column-inset;
+
   inline-size: 100%;
   padding-block-end: calc(var(--space-3xl) + env(safe-area-inset-bottom));
 }
@@ -40,10 +47,15 @@
   margin-block-start: var(--space-4xl);
 }
 
+/*
+ * The space above each line is margin, not padding, so the box of the text
+ * does not touch the divider above it.
+ */
+
 .licence {
   @include typography.type-style(licence);
 
-  padding-block-start: var(--space-2xl);
+  margin-block-start: var(--space-2xl);
   color: var(--color-footer-legal);
 }
 
@@ -54,6 +66,6 @@
 .copyright {
   @include typography.type-style(fine-print);
 
-  padding-block-start: var(--space-lg);
+  margin-block-start: var(--space-lg);
   color: var(--color-footer-copyright);
 }

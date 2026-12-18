@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/Button'
 import { longFinnishLabels } from '../galleryContent'
 import type { GalleryEntry } from '../galleryEntry'
 import { Specimen, SpecimenGroup } from '../Specimen'
+import { gamesPageRoute } from '@/gallery/galleryRoutes'
 
 function ButtonExamples() {
   return (
@@ -12,7 +13,7 @@ function ButtonExamples() {
           <Button variant="primary">Deposit</Button>
         </Specimen>
         <Specimen state="As a link">
-          <Button variant="primary" href="/">
+          <Button variant="primary" href={gamesPageRoute}>
             Games page
           </Button>
         </Specimen>

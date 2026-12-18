@@ -6,6 +6,7 @@ import { GalleryIcon } from '../GalleryIcon'
 import { longFinnishLabels } from '../galleryContent'
 import type { GalleryEntry } from '../galleryEntry'
 import { Specimen, SpecimenGroup } from '../Specimen'
+import { gamesPageRoute } from '@/gallery/galleryRoutes'
 
 function ChipExamples() {
   return (
@@ -20,7 +21,7 @@ function ChipExamples() {
           <Chip icon={<GalleryIcon name="star" />}>New games</Chip>
         </Specimen>
         <Specimen state="As a link to the current page">
-          <Chip href="/" selected icon={<GalleryIcon name="grid" />}>
+          <Chip href={gamesPageRoute} selected icon={<GalleryIcon name="grid" />}>
             All
           </Chip>
         </Specimen>

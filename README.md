@@ -54,7 +54,7 @@ The second command downloads the browsers for the browser tests into the user ca
 
 | Path | Content |
 | --- | --- |
-| `src/app/` | Routes only: `layout.tsx`, `page.tsx` (the home page), `casino/page.tsx` (the Games page), `[page]/page.tsx` (the simple pages), `not-found.tsx`, `api/health/route.ts` |
+| `src/app/` | Routes only. `[lang]/` holds the root layout and each page in each language: `[lang]/layout.tsx`, `[lang]/page.tsx` (the home page), `[lang]/casino/page.tsx` (the Games page), `[lang]/[page]/page.tsx` (the simple pages). `global-not-found.tsx` (the 404 page), `gallery/layout.tsx` (the root layout of the gallery), `api/health/route.ts` |
 | `src/components/layout/` | The page frame, the page heading and the simple page |
 | `src/config/` | Shared constants, such as the id of the main landmark |
 | `src/components/ui/` | The shared UI primitives, each with its SCSS Module and tests |
@@ -125,6 +125,15 @@ The section "Footer and providers foundations" shows the footer and providers to
 - **In a test.** A component test passes a dictionary group and a resolved entry as props: `resolveEntry(footerEntry, 'fi')` from `src/content/contentEntry.ts`. A browser test reads the expected text from the same dictionary or entry, not from a copy.
 - **State that must stay after a language change lives in the address.** The switch goes to the same page in the other language with the same query string and hash, and a client component starts again with its first state. So a filter, a sort order or the count of loaded results that must stay after the switch is in the query string.
 - **The language cookie** (`igames-language`, `src/i18n/languageCookie.ts`) only remembers the last choice for a later first visit to `/`. It holds `en` or `fi` and nothing else, and it is not HttpOnly, because the switch writes it at the click.
+- **Routes and the proxy.** The pages live under `src/app/[lang]/` and are prerendered for `en` and `fi`. `src/proxy.ts` calls `routeLanguage` (`src/i18n/languageProxy.ts`) for each request except `/api/`, `/_next/` and files:
+  - An English address is served from the `/en` segment by a rewrite, so `/` answers 200 with no redirect. `/en` and `/en/...` redirect with 308 to the address without `/en`, with the query string.
+  - A typed visit to `/` (no referrer site) with the Finnish choice in the cookie goes to `/fi` with 307 and `Cache-Control: private, no-store`.
+  - The proxy writes the cookie only on a click on a link of the site that loads a new document, which is the switch without JavaScript. A typed address does not change the choice.
+  - Two request headers belong to the proxy, and it removes a client copy of each. `x-igames-language-rewrite` marks its own rewrite: with `HOSTNAME=127.0.0.1` the rewritten request passes the proxy a second time, and the marker stops the `/en` redirect there. Its value is new in each server process. `x-igames-language` gives the global not-found page the language of the address.
+  - `/gallery` goes through unchanged: it is a route of the gallery build only.
+- **The 404 page.** The root layout is in a dynamic segment, so a not-found file in the segment is not used. `src/app/global-not-found.tsx` (`experimental.globalNotFound` in `next.config.ts`) renders the frame, the heading, a link to the Games page and the footer in the language of the address. An unknown simple page and an unknown first segment are not routes (`dynamicParams = false`), so each answers 404.
+- **A link.** `localizedRoute(path, language)` gives the typed address of a page in a language. The route types do not hold `/` or `/casino` as literals, because each page is under `[lang]`.
+- **The switch** (`LanguageSwitch`) is a list of normal links, so it works without JavaScript. With JavaScript a click writes the cookie, keeps the query string and the hash, does not scroll and keeps the focus on the chosen language. Without JavaScript the query string and the hash are not kept, and the new page opens at the top: the links are prerendered and cannot know them.
 
 ## When to run which tests
 

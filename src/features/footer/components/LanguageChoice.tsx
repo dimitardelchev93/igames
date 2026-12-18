@@ -1,6 +1,6 @@
 import type { Route } from 'next'
 import Link from 'next/link'
-import { useId } from 'react'
+import { useId, type MouseEvent, type Ref } from 'react'
 
 import check from '@/assets/icons/check.svg'
 import flagFi from '@/assets/icons/flag-fi.svg'
@@ -26,8 +26,13 @@ export type LanguageOption = Readonly<{
 export type LanguageChoiceProps = Readonly<{
   heading: string
   options: readonly LanguageOption[]
-  /** Called at the click on a language, before the navigation. */
-  onChoose?: (language: Language) => void
+  /**
+   * Called at the click on a language, before the navigation. It can call
+   * `preventDefault` on the event to navigate in its own way.
+   */
+  onChoose?: (language: Language, event: MouseEvent<HTMLAnchorElement>) => void
+  /** The navigation region, for example to move focus into it. */
+  ref?: Ref<HTMLElement>
   headingLevel?: FooterHeadingLevel
   /** Words that tell this copy apart where one page shows several. */
   regionSuffix?: string
@@ -42,17 +47,20 @@ export function LanguageChoice({
   heading,
   options,
   onChoose,
+  ref,
   headingLevel = 2,
   regionSuffix,
 }: LanguageChoiceProps) {
   const headingId = useId()
   return (
-    <nav className={styles.choice} {...regionNameProps(headingId, heading, regionSuffix)}>
-      <FooterHeading level={headingLevel} id={headingId} className={styles.heading}>
+    <nav ref={ref} className={styles.choice} {...regionNameProps(headingId, heading, regionSuffix)}>
+      <div className={styles.headingRow}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={globe.src} width={globe.width} height={globe.height} alt="" />
-        {heading}
-      </FooterHeading>
+        <FooterHeading level={headingLevel} id={headingId} className={styles.heading}>
+          {heading}
+        </FooterHeading>
+      </div>
       <ul className={styles.options}>
         {options.map((option) => {
           const flag = flags[option.language]
@@ -67,7 +75,7 @@ export function LanguageChoice({
                 className={[styles.option, option.current ? styles.current : '']
                   .filter(Boolean)
                   .join(' ')}
-                onClick={onChoose ? () => onChoose(option.language) : undefined}
+                onClick={onChoose ? (event) => onChoose(option.language, event) : undefined}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img

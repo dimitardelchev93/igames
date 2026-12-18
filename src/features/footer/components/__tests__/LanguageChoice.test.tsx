@@ -51,7 +51,7 @@ describe('LanguageChoice', () => {
 
     fireEvent.click(screen.getByRole('link', { name: 'Suomi' }))
 
-    expect(onChoose).toHaveBeenCalledWith('fi')
+    expect(onChoose).toHaveBeenCalledWith('fi', expect.objectContaining({ type: 'click' }))
   })
 
   it('gives two choices on one page unique heading ids', () => {

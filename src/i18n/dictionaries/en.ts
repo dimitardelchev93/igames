@@ -8,11 +8,27 @@
  */
 export const englishDictionary = {
   common: {
+    siteTitle: 'Games',
+    siteDescription: 'Browse the games catalogue.',
     skipToContent: 'Skip to main content',
-    metadataTitle: 'Casino Games',
-    metadataDescription: 'Browse the games catalogue.',
     notFoundHeading: 'Page not found',
     notFoundBackLink: 'Back to Casino Games',
+    /** The name of each page: its level-one heading and its document title. */
+    pageNames: {
+      home: 'Homepage',
+      games: 'Casino Games',
+      sports: 'Sports',
+      liveCasino: 'Live casino',
+      rewards: 'Rewards',
+      infoCentre: 'Info centre',
+      deposit: 'Deposit',
+      banking: 'Banking',
+      profile: 'Profile',
+      faq: 'FAQ',
+      responsibleGaming: 'Responsible gaming',
+      terms: 'Terms',
+      customerSupport: 'Customer support',
+    },
   },
   footer: {
     casinoHeading: 'Casino',

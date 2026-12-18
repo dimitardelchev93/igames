@@ -9,13 +9,20 @@
   min-inline-size: 0;
 }
 
-/* Unlike the link columns, the reference gives this heading no space below it. */
-.heading {
-  @include typography.type-style(footer-heading);
-
+/*
+ * Unlike the link columns, the reference gives this heading no space below
+ * it. The decorative globe sits beside the heading, not inside it, so the
+ * heading holds text only.
+ */
+.headingRow {
   display: flex;
   gap: var(--space-heading-icon-gap);
   align-items: center;
+}
+
+.heading {
+  @include typography.type-style(footer-heading);
+
   color: var(--color-footer-heading);
 }
 

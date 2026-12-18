@@ -106,11 +106,18 @@ describe('style guards', () => {
     expect(sassValues).toEqual([])
   })
 
+  /**
+   * The root layout holds the browser theme colour, the one colour value
+   * outside the colour file. The gallery layout and the global not-found page
+   * export the same viewport from it.
+   */
+  const themeColourFile = 'app/[lang]/layout.tsx'
+
   it('keeps every colour value in the colour file', () => {
     const colourLiteral = /#[\da-f]{3,8}\b(?![\w-])|\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/i
     const files = [
       ...listFiles('.', ['.scss', '.css']),
-      ...listFiles('.', ['.ts', '.tsx']).filter((file) => file !== 'app/layout.tsx'),
+      ...listFiles('.', ['.ts', '.tsx']).filter((file) => file !== themeColourFile),
     ].filter((file) => file !== colourFile)
     const filesWithColours = files.filter((file) =>
       colourLiteral.test(withoutComments(readFileSync(path.join(sourceFolder, file), 'utf8'))),
@@ -120,7 +127,7 @@ describe('style guards', () => {
   })
 
   it('gives the browser theme colour the ink of the palette', () => {
-    const layout = readFileSync(path.join(sourceFolder, 'app/layout.tsx'), 'utf8')
+    const layout = readFileSync(path.join(sourceFolder, themeColourFile), 'utf8')
     const palette = readFileSync(path.join(sourceFolder, colourFile), 'utf8')
     const themeColour = /themeColor:\s*'(#[\da-f]{6})'/i.exec(layout)?.[1]
     const ink = /^\s*ink:\s*(#[\da-f]{6}),/im.exec(palette)?.[1]

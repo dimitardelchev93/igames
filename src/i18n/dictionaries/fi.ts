@@ -6,11 +6,26 @@ import type { Dictionary } from '../dictionary'
  */
 export const finnishDictionary: Dictionary = {
   common: {
+    siteTitle: 'Pelit',
+    siteDescription: 'Selaa pelivalikoimaa.',
     skipToContent: 'Siirry pääsisältöön',
-    metadataTitle: 'Kasinopelit',
-    metadataDescription: 'Selaa pelivalikoimaa.',
     notFoundHeading: 'Sivua ei löytynyt',
     notFoundBackLink: 'Takaisin kasinopeleihin',
+    pageNames: {
+      home: 'Etusivu',
+      games: 'Kasinopelit',
+      sports: 'Urheilu',
+      liveCasino: 'Live-kasino',
+      rewards: 'Palkinnot',
+      infoCentre: 'Infokeskus',
+      deposit: 'Talletus',
+      banking: 'Pankkiasiat',
+      profile: 'Profiili',
+      faq: 'Usein kysytyt kysymykset',
+      responsibleGaming: 'Vastuullinen pelaaminen',
+      terms: 'Käyttöehdot',
+      customerSupport: 'Asiakastuki',
+    },
   },
   footer: {
     casinoHeading: 'Kasino',

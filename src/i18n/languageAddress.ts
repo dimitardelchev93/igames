@@ -1,3 +1,5 @@
+import type { Route } from 'next'
+
 import { defaultLanguage, isLanguage, type Language } from './languages'
 
 /**
@@ -43,6 +45,16 @@ export function pathForLanguage(pagePath: string, language: Language): string {
   return pagePath === '/' ? prefix : `${prefix}${pagePath}`
 }
 
+/**
+ * The typed link address of a page in a language. The routes live under the
+ * language segment, and English addresses have no prefix, so the route types
+ * do not hold `/`: this is the one place that names a language address as a
+ * route.
+ */
+export function localizedRoute(pagePath: string, language: Language): Route {
+  return pathForLanguage(pagePath, language) as Route
+}
+
 export type AddressParts = Readonly<{
   pathname: string
   /** The query string with its `?`, or an empty string. */
@@ -59,4 +71,12 @@ export type AddressParts = Readonly<{
 export function addressInLanguage(address: AddressParts, language: Language): string {
   const pagePath = pathWithoutLanguage(address.pathname)
   return `${pathForLanguage(pagePath, language)}${address.search}${address.hash}`
+}
+
+/**
+ * `addressInLanguage` as a typed link address, for a navigation of the
+ * router.
+ */
+export function routeInLanguage(address: AddressParts, language: Language): Route {
+  return addressInLanguage(address, language) as Route
 }

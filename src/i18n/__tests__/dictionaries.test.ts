@@ -55,11 +55,13 @@ describe('dictionaries', () => {
     expect(texts(finnishDictionary).filter((text) => text.trim() === '')).toEqual([])
   })
 
-  it('keep the English text of the page as it was', () => {
+  it('keep the English text of the pages as it was', () => {
     expect(englishDictionary.catalogue.heading).toBe('Casino Games')
-    expect(englishDictionary.common.metadataTitle).toBe('Casino Games')
-    expect(englishDictionary.common.metadataDescription).toBe('Browse the games catalogue.')
+    expect(englishDictionary.common.siteTitle).toBe('Games')
+    expect(englishDictionary.common.siteDescription).toBe('Browse the games catalogue.')
     expect(englishDictionary.common.notFoundHeading).toBe('Page not found')
+    expect(englishDictionary.common.pageNames.home).toBe('Homepage')
+    expect(englishDictionary.common.pageNames.games).toBe('Casino Games')
   })
 
   it('give each language its own dictionary', () => {

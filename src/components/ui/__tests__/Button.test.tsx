@@ -2,6 +2,9 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { Button } from '../Button'
+import { localizedRoute } from '@/i18n/languageAddress'
+
+const gamesPageRoute = localizedRoute('/casino', 'en')
 
 describe('Button', () => {
   it('renders a native button of type button by default', () => {
@@ -30,12 +33,12 @@ describe('Button', () => {
 
   it('renders a link when it has an address', () => {
     render(
-      <Button variant="primary" href="/">
+      <Button variant="primary" href={gamesPageRoute}>
         Games page
       </Button>,
     )
 
-    expect(screen.getByRole('link', { name: 'Games page' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Games page' })).toHaveAttribute('href', '/casino')
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
