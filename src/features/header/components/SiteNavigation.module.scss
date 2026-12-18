@@ -1,0 +1,67 @@
+@use 'sass/breakpoints';
+@use 'sass/layout';
+
+/**
+ * The navigation row. Below the full header it is the 92 px row of the
+ * 402 px frame: no surface of its own, a line and a faint shadow below.
+ * From the full header it is the 76 px band of the desktop reference, with a
+ * line on each side. A Figma stroke takes no layout space, so below the full
+ * header the block-end padding is the reference value less the line.
+ */
+.row {
+  padding-block: var(--space-2xl) calc(var(--space-2xl) - var(--stroke-standard));
+  border-block-end: var(--stroke-standard) solid var(--color-header-border);
+  box-shadow: var(--shadow-header-phone);
+
+  /**
+   * The line on each side is an outline inside the edge: like the Figma
+   * stroke it takes no layout space, so the row has the reference padding
+   * and its column is the column of the page.
+   */
+  @include breakpoints.media-up(header-full) {
+    padding-block: var(--space-xl) var(--space-md);
+    background-color: var(--surface-header-row);
+    border: 0;
+    outline: var(--stroke-standard) solid var(--color-header-border);
+    outline-offset: calc(-1 * var(--stroke-standard));
+    box-shadow: none;
+  }
+}
+
+/**
+ * The column of the row: the wordmark at the start, the controls at the
+ * end, and from the full header the primary links between them, with equal
+ * space on each side as in the reference.
+ */
+.inner {
+  @include layout.column-inset;
+
+  display: flex;
+  gap: var(--space-lg);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.primary {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  padding-inline-start: var(--space-5xl);
+
+  @include breakpoints.media-down(header-full) {
+    display: none;
+  }
+}
+
+/* With large text the links wrap to a second line before they leave the row. */
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5xl);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+}

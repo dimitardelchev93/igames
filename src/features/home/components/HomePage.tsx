@@ -7,16 +7,16 @@ import { getDictionary } from '@/i18n/getDictionary'
 import { localizedRoute } from '@/i18n/languageAddress'
 import type { Language } from '@/i18n/languages'
 
-type HomePageProps = Readonly<{ language: Language; footer?: ReactNode }>
+type HomePageProps = Readonly<{ language: Language; header?: ReactNode; footer?: ReactNode }>
 
 /**
  * The home page. Its link to the Games page is in the server HTML, so a check
  * of the site address finds the words "Casino Games" on the English page.
  */
-export function HomePage({ language, footer }: HomePageProps) {
+export function HomePage({ language, header, footer }: HomePageProps) {
   const { pageNames } = getDictionary(language).common
   return (
-    <SimplePage name={pageNames.home} footer={footer}>
+    <SimplePage name={pageNames.home} header={header} footer={footer}>
       <p>
         <Link href={localizedRoute(gamesPagePath, language)}>{pageNames.games}</Link>
       </p>

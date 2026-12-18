@@ -1,0 +1,12 @@
+.link {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-block-size: var(--size-header-target);
+}
+
+.image {
+  display: block;
+  inline-size: var(--size-wordmark-inline);
+  block-size: var(--size-wordmark-block);
+}

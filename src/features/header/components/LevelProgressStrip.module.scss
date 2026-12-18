@@ -1,0 +1,161 @@
+@use 'sass/accessibility';
+@use 'sass/breakpoints';
+@use 'sass/layout';
+@use 'sass/typography';
+
+/**
+ * Below the full header the strip covers the last part of the navigation
+ * row, as in the 402 px frame, and spans the window with square corners.
+ * From the full header it follows the row, its lower corners are round, and
+ * the header surface shows behind them.
+ */
+.band {
+  position: relative;
+
+  @include breakpoints.media-up(header-full) {
+    background-color: var(--surface-header);
+  }
+}
+
+.strip {
+  @include layout.column-inset;
+
+  margin-block-start: calc(-1 * var(--space-header-strip-overlap));
+  padding-block: calc(var(--space-level-row-block) + var(--space-xs) - var(--stroke-standard));
+  background-color: var(--surface-header-row);
+  border-block: var(--stroke-standard) solid var(--color-header-border);
+
+  @include breakpoints.media-up(header-full) {
+    margin-block-start: 0;
+    border-end-start-radius: var(--radius-band);
+    border-end-end-radius: var(--radius-band);
+  }
+}
+
+/**
+ * The level part takes the room that the reward box leaves. Where the level
+ * text, the least track and the percent no longer fit beside the box, as
+ * with large text on a narrow window, the box moves to the next line.
+ */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  align-items: center;
+}
+
+.levelLink {
+  display: flex;
+  flex: 1 1 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.levelParts {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--space-md);
+  align-items: center;
+}
+
+.level {
+  display: inline-flex;
+  gap: var(--space-xs);
+  align-items: center;
+  white-space: nowrap;
+}
+
+.levelWord {
+  @include typography.type-style(body);
+
+  color: var(--color-text-secondary);
+}
+
+.levelValue {
+  @include typography.type-style(level-value);
+
+  color: var(--color-text-primary);
+}
+
+/**
+ * The flex basis sets the width of the track. Its preferred width is 0, so
+ * the default width of a progress element in Firefox does not count in the
+ * smallest width of the row: the row then keeps the reward on its line.
+ */
+.track {
+  flex: 1 1 var(--size-level-track-min);
+  inline-size: 0;
+  min-inline-size: var(--size-level-track-min);
+}
+
+.percent {
+  @include typography.type-style(meter);
+
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+/**
+ * The 86 by 34 px box of the reference. A Figma stroke takes no layout
+ * space, so each padding is the reference value less the line.
+ */
+.reward {
+  display: flex;
+  flex: none;
+  gap: var(--space-reward-gap);
+  align-items: center;
+  min-inline-size: var(--size-reward-box-inline);
+  min-block-size: var(--size-reward-box-block);
+  padding-block: var(--space-xs);
+  padding-inline: calc(var(--space-sm) - var(--stroke-standard))
+    calc(var(--space-reward-inline-end) - var(--stroke-standard));
+  background-color: var(--surface-reward);
+  border: var(--stroke-standard) solid var(--color-reward-border-phone);
+
+  @include breakpoints.media-up(header-full) {
+    border-color: var(--color-reward-border);
+  }
+}
+
+.fullIcon {
+  @include breakpoints.media-down(header-full) {
+    display: none;
+  }
+}
+
+.compactIcon {
+  @include breakpoints.media-up(header-full) {
+    display: none;
+  }
+}
+
+.rewardText {
+  display: grid;
+}
+
+.rewardLabel {
+  @include typography.type-style(reward-label);
+
+  padding-block-end: var(--space-reward-text-gap);
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+}
+
+.rewardValue {
+  @include typography.type-style(reward-value);
+
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+
+.status {
+  @include accessibility.visually-hidden;
+}
+
+/* While the session check runs, each part keeps its box and shows nothing. */
+.checking {
+  .levelParts,
+  .reward > * {
+    visibility: hidden;
+  }
+}
