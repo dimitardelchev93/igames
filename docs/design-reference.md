@@ -68,7 +68,9 @@ Figma strokes take no layout space. A layer with 12 px padding and a 1 px stroke
 - Mobile body below the header, and the open state of the menu icon.
 - Sort options other than Recommended. The owner decided on A–Z, Z–A and Newest.
 - Hover, focus, pressed, checked, disabled, loading, empty and error states. Each tile has a hidden 4 px pink line at its top edge with zero width. It suggests a hover accent. That reading is an inference.
-- Content for article positions 2 to 4, and visible text for promotion panel 4. The owner decided that positions 2 to 4 get original demo copy.
+- Content for article positions 2 to 4, and visible text for promotion panel 4. The owner decided that positions 2 to 4 get original demo copy. Panel 4 is drawn in the design as a full picture under a violet overlay with no text; its game name is its text alternative.
+- A target for the promotion arrows. The Jackpot arrow leads to the Jackpots category and the Drops & Wins arrow to the Pragmatic Play supplier filter, in the same language.
+- A narrow promotion panel. Below 480 px of panel width the art moves to a band at the top and the panel grows taller.
 - A search field.
 - Art for 53 of the 73 games. The frame shows 20 tiles. A hidden layer holds one more tile, Golden Tsar by Red Tiger, which serves one of the 53. The owner decided that the 21 supplied pictures repeat for the other 52, each repeat with a visible number. See [decisions](decisions.md).
 

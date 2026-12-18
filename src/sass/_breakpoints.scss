@@ -58,6 +58,12 @@ $breakpoints: (
     container: game-grid,
     provisional: true,
   ),
+  promotion-panel-full: (
+    width: 480px,
+    query: container,
+    container: promotion-panel,
+    provisional: true,
+  ),
   filters-sidebar: (
     width: 1044px,
     query: container,
