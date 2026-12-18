@@ -7,7 +7,7 @@ import { languages } from '@/i18n/languages'
 
 import { resolveEntry } from '../contentEntry'
 import { footerEntry, footerLinkKeys } from '../entries/footer'
-import { getSectionContent } from '../getSectionContent'
+import { getSectionContent } from '../sectionContent'
 
 const sourceFolder = path.resolve(__dirname, '../..')
 

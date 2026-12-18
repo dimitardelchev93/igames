@@ -1,6 +1,6 @@
 /** @jest-environment node */
 import { compileSass } from '../../../tests/helpers/sass'
-import { readDeclarations } from './compileSass'
+import { readDeclarations } from './cssDeclarations'
 
 describe('layout mixins', () => {
   it('makes a column section a content container and a wider section no container', () => {

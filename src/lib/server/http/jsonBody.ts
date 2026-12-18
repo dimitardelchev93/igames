@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isRecord } from '@/utils/isRecord'
+import { isRecord } from '@/utils/recordGuard'
 
 /**
  * Reads a JSON object from a request body. Only `application/json` passes,

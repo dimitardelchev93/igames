@@ -2,7 +2,7 @@
 import { typeStyleNames } from '@/gallery/foundations/foundationTokens'
 
 import { compileSass } from '../../../tests/helpers/sass'
-import { readDeclarations } from './compileSass'
+import { readDeclarations } from './cssDeclarations'
 
 describe('type styles', () => {
   it.each(typeStyleNames)(

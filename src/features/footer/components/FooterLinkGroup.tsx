@@ -2,7 +2,7 @@ import type { Route } from 'next'
 import Link from 'next/link'
 import { useId } from 'react'
 
-import { regionNameProps, type FooterHeadingLevel } from '../headingLevel'
+import { regionNameProps, type FooterHeadingLevel } from '../utils/headings'
 import { FooterHeading } from './FooterHeading'
 import styles from './FooterLinkGroup.module.scss'
 
