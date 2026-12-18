@@ -1,5 +1,6 @@
 import type { ArticlePosition } from '@/content/entries/article'
 
+import { ArticleDisclosure } from './ArticleDisclosure'
 import styles from './ArticlePanel.module.scss'
 
 export type ArticleCardProps = Readonly<{
@@ -17,7 +18,8 @@ export type ArticleCardProps = Readonly<{
  * edge and a hard violet shadow, which gives it the asymmetric border of the
  * reference. The title and the intro show at once; Read More is a native
  * disclosure, so it opens and closes with no script and the browser's find
- * in page reaches the hidden text.
+ * in page reaches the hidden text. Open, the text continues the intro and
+ * Read less follows its last paragraph.
  */
 export function ArticleCard({
   position,
@@ -36,11 +38,17 @@ export function ArticleCard({
           </h3>
           <p className={styles.intro}>{position.intro}</p>
         </div>
-        <details className={styles.more} open={initiallyOpen}>
-          <summary className={styles.readMore}>
-            <span className={styles.whenClosed}>{readMore}</span>
-            <span className={styles.whenOpen}>{readLess}</span>
-          </summary>
+        <ArticleDisclosure
+          className={styles.more}
+          summaryClassName={styles.readMore}
+          summary={
+            <>
+              <span className={styles.whenClosed}>{readMore}</span>
+              <span className={styles.whenOpen}>{readLess}</span>
+            </>
+          }
+          initiallyOpen={initiallyOpen}
+        >
           <div className={styles.moreText}>
             {position.more.map((block) =>
               block.kind === 'heading' ? (
@@ -54,7 +62,7 @@ export function ArticleCard({
               ),
             )}
           </div>
-        </details>
+        </ArticleDisclosure>
       </div>
     </article>
   )

@@ -92,7 +92,7 @@ The gallery shows each primitive of `src/components/ui/` with each variant and s
 | `ProgressBar` | The XP bar of the level strip, desktop and phone |
 | `NavLink` | Header navigation and the phone menu, with the current-page dot |
 | `CarouselDots` | Promotion rail and article panel |
-| `Rail` | The providers panel and the category strip: one row that scrolls inside itself, with an optional fade and, for a fine pointer, previous and next controls, which can show only on hover. An overflow fade shows at an end only while an item is beyond it, with no padding of its own; the providers panel uses it and has no controls. Optional mouse drag, snapping at the item start, dots that mark the current slide and go to a slide, and `keepCurrentClear`, which keeps the item that holds `aria-current` clear of the fade |
+| `Rail` | The providers panel and the category strip: one row that scrolls inside itself, with an optional fade and, for a fine pointer, previous and next controls, which can show only on hover. An overflow fade shows at an end only while an item is beyond it, with no padding of its own; the providers panel uses it and has no controls. Optional mouse drag, snapping at the item start, dots that mark the current slide and go to a slide, and `keepCurrentClear`, which keeps the item that holds `aria-current` clear of the fade. After hydration the item of the current slide of a rail with dots has `data-current-slide` (`railAttributes.ts`); the server HTML has none |
 | `Chip` | Category chips: a link with `aria-current` or a toggle with `aria-pressed` |
 | `FilterChip` | An active filter above the results, with a separate remove button |
 | `Checkbox` | Supplier filter rows |
