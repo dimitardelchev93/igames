@@ -152,7 +152,8 @@ describe('Rail', () => {
     fireEvent.click(controlNamed('Next providers'))
 
     expect(matchMedia).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)')
-    expect(scrollBy.mock.calls).toEqual([[{ left: 400, behavior: 'instant' }]])
+    expect(scrollBy).not.toHaveBeenCalled()
+    expect(list.scrollLeft).toBe(400)
   })
 
   it('keeps the focus where it is when a control is pressed with the mouse', () => {
@@ -197,7 +198,8 @@ describe('Rail', () => {
 
     within(list).getByRole('link', { name: 'Three' }).focus()
 
-    expect(scrollBy).toHaveBeenCalledWith({ left: 91, behavior: 'instant' })
+    expect(scrollBy).not.toHaveBeenCalled()
+    expect(list.scrollLeft).toBe(91)
   })
 
   it('corrects again when a late browser scroll settles with the focused item under the fade', () => {
@@ -218,7 +220,7 @@ describe('Rail', () => {
     act(() => {
       jest.advanceTimersByTime(300)
     })
-    expect(scrollBy).not.toHaveBeenCalled()
+    expect(list.scrollLeft).toBe(0)
 
     third.getBoundingClientRect = () => ({ left: 256, right: 368 }) as DOMRect
     fireEvent.scroll(list)
@@ -226,7 +228,8 @@ describe('Rail', () => {
       jest.advanceTimersByTime(100)
     })
 
-    expect(scrollBy).toHaveBeenCalledWith({ left: 91, behavior: 'instant' })
+    expect(scrollBy).not.toHaveBeenCalled()
+    expect(list.scrollLeft).toBe(91)
     jest.useRealTimers()
   })
 })

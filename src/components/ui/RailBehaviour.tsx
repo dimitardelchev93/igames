@@ -55,11 +55,20 @@ function stepOf(track: HTMLElement): number {
  * never smooth, so a fast run of Tab presses cannot leave an item under the
  * fade.
  */
-function stepBehaviour(): ScrollBehavior {
-  const reduce =
+function prefersLessMotion(): boolean {
+  return (
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  return reduce ? 'instant' : 'smooth'
+  )
+}
+
+/**
+ * Moves the track at once by setting its position. This needs no scroll
+ * behaviour value, so each engine does the same: on a phone screen, WebKit
+ * left a focused item under the fade with `behavior: 'instant'`.
+ */
+function jumpBy(track: HTMLElement, distance: number) {
+  track.scrollLeft += distance
 }
 
 /**
@@ -104,7 +113,7 @@ export function RailBehaviour({ controls }: Readonly<{ controls?: RailControlLab
       const correct = () => {
         if (!item.contains(document.activeElement)) return
         const distance = distanceToClear(track, item)
-        if (distance !== 0) track.scrollBy({ left: distance, behavior: 'instant' })
+        if (distance !== 0) jumpBy(track, distance)
       }
       let settleTimer = window.setTimeout(correct, focusSettleDelay)
       const correctWhenSettled = () => {
@@ -132,7 +141,10 @@ export function RailBehaviour({ controls }: Readonly<{ controls?: RailControlLab
 
   function stepBy(direction: -1 | 1) {
     const track = trackOf(anchorRef.current)
-    if (track) track.scrollBy({ left: direction * stepOf(track), behavior: stepBehaviour() })
+    if (!track) return
+    const distance = direction * stepOf(track)
+    if (prefersLessMotion()) jumpBy(track, distance)
+    else track.scrollBy({ left: distance, behavior: 'smooth' })
   }
 
   if (!controls) return <div ref={anchorRef} hidden />
