@@ -1,5 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 
+import { joinClassNames } from '@/utils/classNames'
+
 import styles from './LayoutPlaceholder.module.scss'
 
 type LayoutPlaceholderProps = Readonly<{
@@ -33,9 +35,7 @@ export function LayoutPlaceholder({
   presence,
   children,
 }: LayoutPlaceholderProps) {
-  const className = [styles.placeholder, presence ? presenceClassNames[presence] : '']
-    .filter(Boolean)
-    .join(' ')
+  const className = joinClassNames(styles.placeholder, presence ? presenceClassNames[presence] : '')
   const style = { '--placeholder-block-size': `${blockSize}px` } as CSSProperties
 
   return (

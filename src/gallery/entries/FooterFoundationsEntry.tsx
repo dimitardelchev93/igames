@@ -1,4 +1,5 @@
 import { Divider } from '@/components/ui/Divider'
+import { joinClassNames } from '@/utils/classNames'
 
 import { GalleryIcon } from '../GalleryIcon'
 import type { GalleryEntry } from '../galleryEntry'
@@ -37,7 +38,7 @@ function FooterFoundationsExamples() {
                 <GalleryIcon name="flagFi" />
                 Suomi
               </p>
-              <p className={`${styles.option} ${styles.current}`}>
+              <p className={joinClassNames(styles.option, styles.current)}>
                 <GalleryIcon name="flagGb" />
                 English
                 <span className={styles.tick}>

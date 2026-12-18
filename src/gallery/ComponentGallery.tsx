@@ -36,8 +36,8 @@ export function ComponentGallery() {
           </ul>
         </nav>
       </div>
-      {galleryFoundations.map(({ id, Page }) => (
-        <Page key={id} />
+      {galleryFoundations.map(({ id, title, Page }) => (
+        <Page key={id} id={id} title={title} />
       ))}
       <FocusRingTokenDemo />
       <ReferenceCheck />

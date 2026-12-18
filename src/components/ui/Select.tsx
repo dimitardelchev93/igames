@@ -2,6 +2,7 @@ import type { ComponentPropsWithRef, ReactNode } from 'react'
 import { useId } from 'react'
 
 import chevronDown from '@/assets/icons/chevron-down.svg'
+import { joinClassNames } from '@/utils/classNames'
 
 import styles from './Select.module.scss'
 
@@ -22,7 +23,7 @@ export function Select({ label, children, className, id, ...selectProps }: Selec
   const generatedId = useId()
   const selectId = id ?? generatedId
   return (
-    <div className={[styles.field, className].filter(Boolean).join(' ')}>
+    <div className={joinClassNames(styles.field, className)}>
       <label htmlFor={selectId} className={styles.label}>
         {label}
       </label>

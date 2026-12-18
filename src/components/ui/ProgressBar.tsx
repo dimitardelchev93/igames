@@ -1,5 +1,7 @@
 import type { ComponentPropsWithRef } from 'react'
 
+import { joinClassNames } from '@/utils/classNames'
+
 import styles from './ProgressBar.module.scss'
 
 export type ProgressBarProps = Omit<
@@ -44,7 +46,7 @@ export function ProgressBar({
       value={clampProgress(value)}
       aria-label={label}
       aria-valuetext={valueText}
-      className={[styles.bar, className].filter(Boolean).join(' ')}
+      className={joinClassNames(styles.bar, className)}
     />
   )
 }

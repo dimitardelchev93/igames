@@ -59,6 +59,37 @@ test.describe('Component gallery', () => {
     }
   })
 
+  test('links each section in the navigation to a section with that ID and heading', async ({
+    page,
+  }) => {
+    await openGallery(page)
+    const links = await page
+      .getByRole('navigation', { name: 'Gallery sections' })
+      .getByRole('link')
+      .evaluateAll((elements) =>
+        elements.map((link) => ({
+          href: link.getAttribute('href') ?? '',
+          name: link.textContent ?? '',
+        })),
+      )
+
+    expect(links.map(({ name }) => name).slice(0, 5)).toEqual([
+      'Type',
+      'Spacing',
+      'Colours',
+      'Lines, radius and shadows',
+      'Icons',
+    ])
+    for (const { href, name } of links) {
+      expect(href).toMatch(/^#[\w-]+$/)
+      const section = page.locator(`[id="${href.slice(1)}"]`)
+      await expect(section).toHaveCount(1)
+      await expect(section).toHaveRole('region')
+      await expect(section).toHaveAccessibleName(name)
+      await expect(section.getByRole('heading', { level: 2, name, exact: true })).toBeVisible()
+    }
+  })
+
   test('has no layout fault at each check width', async ({ page }) => {
     await openGallery(page)
     const faults: string[] = []

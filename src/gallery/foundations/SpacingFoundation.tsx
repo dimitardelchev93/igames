@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 
-import { FoundationGroup, FoundationSection } from './FoundationSection'
+import { FoundationGroup, type FoundationHeading, FoundationSection } from './FoundationSection'
 import styles from './Foundations.module.scss'
 import { namedSpaceTokens, sizeTokens, spaceScaleTokens } from './foundationTokens'
 import { TokenValue } from './TokenValue'
@@ -27,11 +27,11 @@ export function MeasureRow({ token, capped = false }: { token: string; capped?: 
 /**
  * The spacing scale, each named spacing value and each size, drawn to size.
  */
-export function SpacingFoundation() {
+export function SpacingFoundation({ id, title }: FoundationHeading) {
   return (
     <FoundationSection
-      id="spacing"
-      title="Spacing"
+      id={id}
+      title={title}
       summary="The spacing scale first, then one name for each reference value that is not on the scale, then the sizes of parts. A negative value is drawn by its length. A size wider than its column is cut at the column edge."
     >
       <FoundationGroup title="Scale">

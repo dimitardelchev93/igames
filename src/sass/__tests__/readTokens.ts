@@ -1,4 +1,5 @@
 import { compileSass } from './compileSass'
+import { type LengthUnit, lengthInPixels, rootFontSize } from './cssLengths'
 
 export type Tokens = ReadonlyMap<string, string>
 
@@ -49,8 +50,6 @@ export function substituteTokens(value: string, tokens: Tokens): string {
   }
   return result
 }
-
-const remInPixels = 16
 
 const mathFunctions: Readonly<Record<string, (...values: number[]) => number>> = {
   clamp: (lowest = 0, preferred = 0, highest = 0) => Math.min(Math.max(lowest, preferred), highest),
@@ -120,14 +119,15 @@ function evaluateArithmetic(expression: string): number {
 export function resolvePixels(
   value: string,
   tokens: Tokens,
-  { windowWidth = 1600, fontSize = remInPixels }: { windowWidth?: number; fontSize?: number } = {},
+  { windowWidth = 1600, fontSize = rootFontSize }: { windowWidth?: number; fontSize?: number } = {},
 ): number {
   const expression = substituteTokens(value, tokens)
     .replace(/calc\(/g, '(')
-    .replace(/(\d*\.?\d+)px\b/g, '($1)')
-    .replace(/(\d*\.?\d+)rem\b/g, `($1*${remInPixels})`)
-    .replace(/(\d*\.?\d+)em\b/g, `($1*${fontSize})`)
-    .replace(/(\d*\.?\d+)vw\b/g, `($1*${windowWidth / 100})`)
+    .replace(
+      /(\d*\.?\d+)(px|rem|em|vw)\b/g,
+      (_, amount: string, unit: LengthUnit) =>
+        `(${lengthInPixels(Number(amount), unit, { fontSize, windowWidth })})`,
+    )
   if (!/^(?:[\d.\s+\-*/(),]|clamp|min|max)*$/.test(expression)) {
     throw new Error(`Cannot resolve ${value} to px: ${expression}`)
   }

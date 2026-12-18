@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 
-import { FoundationGroup, FoundationSection } from './FoundationSection'
+import { FoundationGroup, type FoundationHeading, FoundationSection } from './FoundationSection'
 import styles from './Foundations.module.scss'
 import { radiusTokens, shadowTokens, strokeTokens } from './foundationTokens'
 import { TokenValue } from './TokenValue'
@@ -34,11 +34,11 @@ function ShapeList({
 /**
  * The line widths, the corner radii and the shadows, each drawn.
  */
-export function LineFoundation() {
+export function LineFoundation({ id, title }: FoundationHeading) {
   return (
     <FoundationSection
-      id="lines"
-      title="Lines, radius and shadows"
+      id={id}
+      title={title}
       summary="Line widths, corner radii and shadows, each drawn on its own box. The promotion values are the standard values multiplied by the promotion scale. A line between two parts of the content is a Divider."
     >
       <FoundationGroup title="Line widths">

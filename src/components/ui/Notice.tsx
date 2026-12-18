@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 
+import { joinClassNames } from '@/utils/classNames'
+
 import styles from './Notice.module.scss'
 
 /**
@@ -49,7 +51,7 @@ export function Notice({ tone, title, children, className }: NoticeProps) {
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
-      className={[styles.notice, styles[tone], className].filter(Boolean).join(' ')}
+      className={joinClassNames(styles.notice, styles[tone], className)}
     >
       <span className={styles.icon}>
         <NoticeIcon tone={tone} />

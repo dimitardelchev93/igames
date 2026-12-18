@@ -2,6 +2,8 @@ import type { Route } from 'next'
 import Link from 'next/link'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 
+import { joinClassNames } from '@/utils/classNames'
+
 import styles from './NavLink.module.scss'
 
 /**
@@ -36,7 +38,7 @@ export function NavLink({
       {...linkProps}
       href={href}
       aria-current={current ? 'page' : undefined}
-      className={[styles.link, styles[placement], className].filter(Boolean).join(' ')}
+      className={joinClassNames(styles.link, styles[placement], className)}
     >
       <span className={styles.dot} aria-hidden="true" />
       <span className={styles.label}>{children}</span>

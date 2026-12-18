@@ -1,3 +1,5 @@
+import { joinClassNames } from '@/utils/classNames'
+
 import styles from './Avatar.module.scss'
 
 export type AvatarProps = Readonly<{
@@ -38,9 +40,7 @@ export function Avatar({ initials, label, className }: AvatarProps) {
   return (
     <span
       {...naming}
-      className={[styles.avatar, text ? null : styles.placeholder, className]
-        .filter(Boolean)
-        .join(' ')}
+      className={joinClassNames(styles.avatar, text ? null : styles.placeholder, className)}
     >
       {text ? text : <PlaceholderFigure />}
     </span>

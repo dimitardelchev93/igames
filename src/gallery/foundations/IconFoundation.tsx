@@ -1,5 +1,5 @@
 import { describeGalleryIcon, GalleryIcon, galleryIconNames } from '../GalleryIcon'
-import { FoundationSection } from './FoundationSection'
+import { type FoundationHeading, FoundationSection } from './FoundationSection'
 import styles from './Foundations.module.scss'
 
 /**
@@ -11,11 +11,11 @@ const iconsOnLight = new Set<string>(['rouletteWheelOnLight', 'calendarCheck'])
  * Every icon of the reference at its own size. A two-layer icon shows its
  * line drawing and its echo together, as the page shows them.
  */
-export function IconFoundation() {
+export function IconFoundation({ id, title }: FoundationHeading) {
   return (
     <FoundationSection
-      id="icons"
-      title="Icons"
+      id={id}
+      title={title}
       summary="Each icon file at its reference size. An icon is decorative: the control or the text beside it carries the name. A two-layer icon is a line drawing with a fainter echo behind it."
     >
       <ul className={styles.icons}>
