@@ -325,18 +325,20 @@
    * the header. The regions from the header to the article touch: the space
    * between them is their own block padding. The categories keep their drawn
    * padding at each width. The frame gives the footer content its top
-   * padding; the footer content keeps its own bottom padding below the
-   * copyright line and adds the safe-area inset to it. The article uses the
-   * divider gap between its divider and its content.
+   * padding, a smaller one below a providers panel; the footer content keeps
+   * its own bottom padding below the copyright line and adds the safe-area
+   * inset to it. The article uses the divider gap between its divider and its
+   * content.
    */
   --layout-promotions-padding-block-start: #{fluid.fluid-length(16px, 26px)};
   --layout-promotions-padding-block-end: #{fluid.fluid-length(24px, 32px)};
   --layout-categories-padding-block-start: 14.4px;
   --layout-categories-padding-block-end: 15.4px;
   --layout-footer-area-gap: #{fluid.fluid-length(40px, 80px)};
-  --layout-footer-providers-gap: #{fluid.fluid-length(32px, 48.4px)};
+  --layout-footer-providers-gap: #{fluid.fluid-length(24px, 48.4px)};
   --layout-footer-padding-block-start: #{fluid.fluid-length(40px, 56px)};
   --layout-footer-padding-block-end: #{fluid.fluid-length(32px, 56px)};
+  --layout-footer-providers-padding-block-start: #{fluid.fluid-length(24px, 56px)};
   --layout-article-divider-gap: #{fluid.fluid-length(64px, 120px)};
 
   /**

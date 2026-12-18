@@ -1,5 +1,9 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
+import { simplePages } from '../../src/config/routes'
+import { englishDictionary } from '../../src/i18n/dictionaries/en'
+import type { Dictionary } from '../../src/i18n/dictionary'
+import { finnishDictionary } from '../../src/i18n/dictionaries/fi'
 import { waitForHydration } from '../helpers/hydration'
 import { setWindowWidth } from '../helpers/layout'
 import { gamesPagePath } from '../helpers/routes'
@@ -22,6 +26,87 @@ const pages = [
   { language: 'English', path: gamesPagePath },
   { language: 'Finnish', path: `/fi${gamesPagePath}` },
 ] as const
+
+function escapeForPattern(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/**
+ * The accessible name of each mark link, in order: the visible label first,
+ * and for another site the new-tab words of the dictionary at the end. The
+ * unit tests hold the exact names that the owner approved.
+ */
+function markNamePatterns(dictionary: Dictionary): readonly RegExp[] {
+  const newTab = escapeForPattern(dictionary.providers.opensInNewTab.replace('{name} ', ''))
+  return [
+    new RegExp(`^GCB – .+ ${newTab}$`),
+    new RegExp(`^${escapeForPattern(`18+ – ${dictionary.footer.responsibleGaming}`)}$`),
+    new RegExp(`^Peluuri\\.fi – .+ ${newTab}$`),
+  ]
+}
+
+const markPages = [
+  {
+    language: 'English',
+    path: gamesPagePath,
+    dictionary: englishDictionary,
+    responsibleGamingPath: simplePages.responsibleGaming.path,
+    peluuri: 'https://www.peluuri.fi/en',
+  },
+  {
+    language: 'Finnish',
+    path: `/fi${gamesPagePath}`,
+    dictionary: finnishDictionary,
+    responsibleGamingPath: `/fi${simplePages.responsibleGaming.path}`,
+    peluuri: 'https://www.peluuri.fi/',
+  },
+] as const
+
+/**
+ * The space from the bottom border of the providers panel to the top of the
+ * footer intro, with the expected value at each width: 24 px margin and 24 px
+ * padding up to 402 px, fluid to 48.4 px and 56 px at 1600 px, and the 18.4 px
+ * brand offset only where the footer has two or four columns (from 500 px).
+ */
+const providersGaps = [
+  { width: 280, gap: 48 },
+  { width: 402, gap: 48 },
+  { width: 438, gap: 49.7 },
+  { width: 499, gap: 52.6 },
+  { width: 500, gap: 71.0 },
+  { width: 768, gap: 83.6 },
+  { width: 1158, gap: 102.0 },
+  { width: 1159, gap: 102.0 },
+  { width: 1600, gap: 122.8 },
+] as const
+
+async function readProvidersGap(page: Page): Promise<number> {
+  return page.locator('[data-layout-slot="footer"]').evaluate((slot) => {
+    const panel = slot.previousElementSibling
+    const intro = slot.querySelector('p')
+    if (!panel || !intro) throw new Error('The footer has no providers panel or intro')
+    return intro.getBoundingClientRect().top - panel.getBoundingClientRect().bottom
+  })
+}
+
+async function readIntroOffset(page: Page): Promise<number> {
+  return page.locator('[data-layout-slot="footer"]').evaluate((slot) => {
+    const intro = slot.querySelector('p')
+    if (!intro) throw new Error('The footer has no intro')
+    return intro.getBoundingClientRect().top - slot.getBoundingClientRect().top
+  })
+}
+
+async function readBoxes(links: Locator): Promise<string> {
+  return JSON.stringify(
+    await links.evaluateAll((elements) =>
+      elements.map((element) => {
+        const box = element.getBoundingClientRect()
+        return [box.x, box.y, box.width, box.height]
+      }),
+    ),
+  )
+}
 
 async function readFooterLayout(page: Page): Promise<FooterLayout> {
   return page.locator('[data-layout-slot="footer"] > *').evaluate((content) => {
@@ -125,4 +210,90 @@ test.describe('Footer layout', { tag: [ownViewportTag] }, () => {
       expect((await openFooterAt(page, path, 402)).spaceBelowCopyright).toBeCloseTo(32, 0)
     })
   }
+})
+
+test.describe('Footer marks', () => {
+  for (const { language, path, dictionary, responsibleGamingPath, peluuri } of markPages) {
+    test(`makes each mark one named link with its destination in ${language}`, async ({ page }) => {
+      await page.goto(path)
+      const marks = page.getByRole('list', { name: dictionary.footer.marksLabel })
+      const newTab = ['_blank', 'noopener noreferrer']
+      const sameTab = [null, null]
+      const names = markNamePatterns(dictionary)
+      const destinations = [
+        { href: 'https://www.cga.cw/', targetAndRel: newTab },
+        { href: responsibleGamingPath, targetAndRel: sameTab },
+        { href: peluuri, targetAndRel: newTab },
+      ]
+
+      await expect(marks.getByRole('link')).toHaveCount(3)
+      for (const [index, { href, targetAndRel }] of destinations.entries()) {
+        const link = marks.getByRole('link').nth(index)
+        await expect(link).toHaveAccessibleName(names[index] ?? /^$/)
+        await expect(link).toHaveAttribute('href', href)
+        expect(
+          await link.evaluate((element) => [
+            element.getAttribute('target'),
+            element.getAttribute('rel'),
+          ]),
+        ).toEqual(targetAndRel)
+      }
+    })
+  }
+
+  test('opens the Responsible gaming page in the same tab by keyboard', async ({ page }) => {
+    await page.goto(`/fi${gamesPagePath}`)
+    await waitForHydration(page)
+    const marks = page.getByRole('list', { name: finnishDictionary.footer.marksLabel })
+    const ageLimit = marks.getByRole('link', { name: /^18\+ / })
+
+    await ageLimit.focus()
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(`/fi${simplePages.responsibleGaming.path}`)
+    expect(page.context().pages()).toHaveLength(1)
+  })
+
+  test('keeps each mark in place at rest, on hover and on keyboard focus', async ({ page }) => {
+    await page.goto(gamesPagePath)
+    await waitForHydration(page)
+    const links = page
+      .getByRole('list', { name: englishDictionary.footer.marksLabel })
+      .getByRole('link')
+    await links.first().scrollIntoViewIfNeeded()
+    const atRest = await readBoxes(links)
+
+    for (const index of [0, 1, 2]) {
+      const link = links.nth(index)
+      await link.hover()
+      expect(await readBoxes(links)).toBe(atRest)
+      await expect(link).toHaveCSS('cursor', 'pointer')
+    }
+    await page.mouse.move(0, 0)
+    await links.first().focus()
+    for (const index of [0, 1, 2]) {
+      await expect(links.nth(index)).toBeFocused()
+      await expect(links.nth(index)).not.toHaveCSS('outline-style', 'none')
+      expect(await readBoxes(links)).toBe(atRest)
+      await page.keyboard.press('Tab')
+    }
+  })
+})
+
+test.describe('Footer below the providers panel', { tag: [ownViewportTag] }, () => {
+  test('starts the intro at the planned gap below the panel at each width', async ({ page }) => {
+    for (const { width, gap } of providersGaps) {
+      await openFooterAt(page, gamesPagePath, width)
+      expect(await readProvidersGap(page), `${width} px`).toBeCloseTo(gap, 0)
+    }
+  })
+
+  test('keeps the spacing of a footer with no providers panel', async ({ page }) => {
+    for (const { width, offset } of [
+      { width: 402, offset: 58.4 },
+      { width: 1600, offset: 74.4 },
+    ]) {
+      await openFooterAt(page, simplePages.responsibleGaming.path, width)
+      expect(await readIntroOffset(page), `${width} px`).toBeCloseTo(offset, 0)
+    }
+  })
 })

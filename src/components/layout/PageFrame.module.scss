@@ -74,7 +74,16 @@
   padding-block-start: var(--layout-footer-padding-block-start);
   background-color: var(--surface-footer);
 
+  /**
+   * Below a providers panel the footer starts closer to the panel: a smaller
+   * gap and top padding, and `--footer-stacked-brand-offset` removes the top
+   * offset of the footer brand where the footer columns are stacked. The
+   * footer content (FooterContent.module.scss, `.brand`) reads it.
+   */
   &:not(:first-child) {
+    --footer-stacked-brand-offset: 0;
+
+    padding-block-start: var(--layout-footer-providers-padding-block-start);
     margin-block-start: var(--layout-footer-providers-gap);
   }
 }
