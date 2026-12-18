@@ -39,13 +39,22 @@
   }
 }
 
+/**
+ * The top offset of the brand aligns the intro with the link columns beside
+ * it. Where the columns are stacked, the page frame can remove it with
+ * `--footer-stacked-brand-offset`; without that property the offset stays.
+ */
 .brand {
   display: flex;
   flex-direction: column;
   gap: var(--space-footer-marks-offset);
   align-items: flex-start;
   min-inline-size: 0;
-  padding-block-start: var(--space-footer-marks-offset);
+  padding-block-start: var(--footer-stacked-brand-offset, var(--space-footer-marks-offset));
+
+  @include breakpoints.container-up(footer-2-columns) {
+    padding-block-start: var(--space-footer-marks-offset);
+  }
 }
 
 .intro {

@@ -1,6 +1,6 @@
 import type { Route } from 'next'
 
-import { footerAddresses, languageOptions } from '../footerNavigation'
+import { footerAddresses, footerMarkTarget, languageOptions } from '../footerNavigation'
 
 describe('footer navigation', () => {
   it('gives each footer link its English address', () => {
@@ -37,5 +37,17 @@ describe('footer navigation', () => {
       { language: 'en', name: 'English', href: '#language-en', current: true },
     ])
     expect(languageOptions('fi', addressOf).map(({ current }) => current)).toEqual([true, false])
+  })
+
+  it('opens another site in a new tab and a footer page at its address in the page language', () => {
+    expect(
+      footerMarkTarget({ kind: 'external', href: 'https://example.com/' }, footerAddresses('fi')),
+    ).toEqual({ href: 'https://example.com/', external: true })
+    expect(
+      footerMarkTarget({ kind: 'footerPage', page: 'responsibleGaming' }, footerAddresses('fi')),
+    ).toEqual({ href: '/fi/responsible-gaming', external: false })
+    expect(
+      footerMarkTarget({ kind: 'footerPage', page: 'responsibleGaming' }, footerAddresses('en')),
+    ).toEqual({ href: '/responsible-gaming', external: false })
   })
 })

@@ -69,7 +69,8 @@ async function FinnishFooter({ headingLevel, regionSuffix }: CopyProps) {
 }
 
 async function FooterExamples() {
-  const { marks } = await getSectionContent('footer', 'en')
+  const english = await getSectionContent('footer', 'en')
+  const finnish = await getSectionContent('footer', 'fi')
   return (
     <>
       <SpecimenGroup title="footer content, on the footer surface">
@@ -119,9 +120,24 @@ async function FooterExamples() {
         </Specimen>
       </SpecimenGroup>
       <SpecimenGroup title="marks">
-        <Specimen state="GCB and 18+ images, Peluuri.fi outlined text; no mark is a link">
+        <Specimen state="English: GCB and 18+ images, Peluuri.fi outlined text, each a link">
           <div className={styles.surface}>
-            <FooterMarks label={englishDictionary.footer.marksLabel} marks={marks} />
+            <FooterMarks
+              label={englishDictionary.footer.marksLabel}
+              marks={english.marks}
+              links={english.markLinks}
+              addresses={fixtureFooterAddresses}
+            />
+          </div>
+        </Specimen>
+        <Specimen state="Finnish: the same marks with Finnish link names">
+          <div className={styles.surface} lang="fi">
+            <FooterMarks
+              label={finnishDictionary.footer.marksLabel}
+              marks={finnish.marks}
+              links={finnish.markLinks}
+              addresses={fixtureFooterAddresses}
+            />
           </div>
         </Specimen>
       </SpecimenGroup>
@@ -137,7 +153,7 @@ export const footerGalleryEntry: GalleryEntry = {
   id: 'footer',
   title: 'Footer',
   summary:
-    'The content of the page footer: intro, marks, the Casino and Support link groups, the language choice, the licence and copyright lines. It renders no footer element: the page frame owns the footer landmark. Each link group is a navigation region named by its heading. The language choice has two links to the same page in each language; the current one has the tick and aria-current. The columns wrap with no breakpoint, and the frames show the longer Finnish labels.',
+    'The content of the page footer: intro, marks, the Casino and Support link groups, the language choice, the licence and copyright lines. It renders no footer element: the page frame owns the footer landmark. Each link group is a navigation region named by its heading. The language choice has two links to the same page in each language; the current one has the tick and aria-current. Each mark is a link: GCB and Peluuri.fi open another site in a new tab and their names say so, and 18+ opens the Responsible gaming page in the same tab. The columns wrap with no breakpoint, and the frames show the longer Finnish labels.',
   placements: [
     { variant: 'footer content', uses: ['Footer slot of each page'] },
     { variant: 'language choice', uses: ['Footer: language column'] },
