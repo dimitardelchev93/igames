@@ -24,6 +24,70 @@ One Next.js Node runtime handles the whole flow. A local SQLite file on a privat
 10. **Seed the demo account.** The server creates the seeded demo account one time, at start, only when it is absent, from a runtime secret that holds the alias and a password hash. The password is never in the repository, in a log or in plain form on the server. A deployment does not overwrite the account, so its favourites and read marks stay. Tests use their own seeded account with synthetic credentials.
 11. **Show the right account from the first paint.** The public page stays prerendered with the guest sample. A marker with no secret tells the page that a session can exist. The page then shows a placeholder of the same size until the session check ends: not the guest sample as the account, and never another account. An expired session shows the guest preview.
 
+## Account server
+
+The server half of the accounts is built. The page has no account interface yet: the dialog, the account menu, the save control and the favourites view are the work of the page. The [decisions](decisions.md) of 18 December 2026 record where the server differs from the proposal above: own route handlers with a signed JWT, scrypt instead of Argon2id, and the built-in `node:sqlite`.
+
+Code: the routes in `src/app/api/account/`, the server modules in `src/lib/server/` (each starts with `import 'server-only'`), the start hook in `src/instrumentation.ts`, and the shared contract and the typed client for the page in `src/features/account/api/`. A search of the built browser files finds no text of the server modules.
+
+### Settings
+
+| Setting | Value |
+| --- | --- |
+| `IGAMES_ACCOUNTS` | `on` turns accounts on. No value or `off` keeps them off. Each other value keeps them off. |
+| `AUTH_SECRET` | The signing key: base64 of at least 32 random bytes, for example `openssl rand -base64 32`. Server only. |
+| `IGAMES_DATA_DIR` | An absolute path of a folder that exists and that the server can write. Production: `/data`. |
+| `IGAMES_PUBLIC_ORIGIN` | The origin of the site, such as `https://example.test`. Each write must come from it. An `http` origin is accepted only on `localhost`, `127.0.0.1` or `[::1]`. |
+| `IGAMES_DEMO_ACCOUNT_ALIAS` | Optional. The alias of the seeded demo account. |
+| `IGAMES_DEMO_ACCOUNT_PASSWORD_HASH` | Optional. Its password hash from `yarn -s account:hash-password`. Without a valid alias and hash, no demo account is made and accounts stay on. |
+
+Off means off. With accounts off, the session read answers `{"accounts":"off","account":null}`, each other account request gets `accounts_off` (503), and the server loads no database module, makes no file and reads no file in the data folder. A bad setting never stops the server: accounts stay off and one log line gives the reason, such as `[accounts] accounts off: secret_too_short`, with no value. Production keeps accounts off until the owner approves the secret, the storage and the backups.
+
+### Run with accounts on
+
+1. Make a data folder, for example `mkdir -p /tmp/igames-data`.
+2. Start the server with the settings, for example `IGAMES_ACCOUNTS=on AUTH_SECRET="$(openssl rand -base64 32)" IGAMES_DATA_DIR=/tmp/igames-data IGAMES_PUBLIC_ORIGIN=http://localhost:3210 yarn dev`.
+3. The log shows `[accounts] accounts on`. The cookie on a local `http` origin is `igames-session`, with no Secure.
+4. To seed a demo account, run `yarn -s account:hash-password`, type a throwaway password two times at the hidden prompt, and set the printed hash and an alias in the two demo settings. The script takes no argument and prints only the hash; it also reads a password sent on standard input.
+5. Remove the data folder to start again with no account.
+
+### API
+
+Each address starts with `/api/account`. A write sends JSON, at most 4 KiB, with exactly the fields in the table, and the header `X-IGames-Request: 1`. A private request needs the session cookie.
+
+| Method and path | Request | Answer |
+| --- | --- | --- |
+| `GET /session` | — | 200 `{"accounts":"on"\|"off","account":<summary>\|null}`. Clears a cookie that is not valid. |
+| `POST /register` | `{"alias","password"}` | 201 `{"account":<summary>}` and the cookies |
+| `POST /sign-in` | `{"alias","password"}` | 200 `{"account":<summary>}` and new cookies |
+| `POST /sign-out` | — | 204, the session row removed and the cookies cleared |
+| `POST /delete` | `{"password"}` | 204, the account and its data removed and the cookies cleared |
+| `GET /favourites` | — | 200 `{"gameIds":[...]}`, the newest first |
+| `PUT /favourites/{gameId}` | — | 204. A second save changes nothing. |
+| `DELETE /favourites/{gameId}` | — | 204. A second removal changes nothing. |
+| `GET /rewards`, `GET /notifications` | — | 200 `{"items":[{"id","read"}]}` |
+| `PUT /rewards/{itemId}/read`, `PUT /notifications/{itemId}/read` | — | 204 |
+
+The summary is `{"alias","initials","level","progressPercent","nextRewardFreeSpins","unreadRewards","unreadNotifications"}`. The seeded demo account has the initials AP, level 7, 82%, 10 free spins, the rewards `welcome-free-spins` and `level-up-bonus`, the notifications `new-games` and `favourites-tip`, and three favourites. A new account starts at level 0. Its initials are the first letters of the first two parts of its alias, such as LS for `lucky-star`, or its first two letters, such as PL for `player7`.
+
+A refusal is `{"error":{"code","message"}}`. The codes: `invalid_request` 400, `unknown_game` 400, `invalid_credentials` 401, `unauthenticated` 401, `forbidden_origin` 403, `demo_account_protected` 403, `not_found` 404, `alias_taken` 409, `payload_too_large` 413, `unsupported_media_type` 415, `rate_limited` 429 with `Retry-After`, `internal_error` 500, `accounts_off` 503, `registration_closed` 503 and `server_busy` 503 with `Retry-After`. The typed client adds `network_error` and `unexpected_response`, with the status 0 for no answer.
+
+### Rules
+
+- **Alias.** 3 to 20 characters of `a-z`, `0-9`, `-` and `_`, stored in lower case. An alias with `@` is refused, so an email address cannot be one. `alias_taken` tells that an alias exists; the registration limit below is the control for this.
+- **Password.** 8 to 128 code points after NFKC. A sign-in failure has one message for a wrong alias and a wrong password, and both do the same hash work.
+- **Session.** Seven days, at most ten sessions for each account (the oldest is removed), a new session ID at each sign-in. Each private request checks the token, its end time and its row in the session list.
+- **Limits.** 200 registered accounts; the demo account does not count. Three registrations for each address in an hour. Five failed sign-ins or deletions for each address and alias, and twenty for each address, in ten minutes; a correct sign-in clears the count of its address and alias.
+- **Client address.** The right-most entry of `X-Forwarded-For`, which the one proxy in front of the server adds. A request with no valid entry shares one bucket. A CDN or a second proxy in front changes this rule.
+- **Retention.** An account with no sign-in for 30 days is deleted, except the demo account. The demo account cannot be deleted through the API. A check runs at start and each hour.
+- **Logs.** Only fixed lines with a reason code. No alias, password, hash, token, session ID or secret is in a log line, an answer or an error.
+
+### Still owed by the page
+
+- The dialog with the two forms, the account menu, the save control, the favourites view, the read marks and the placeholder of the first paint (steps 1, 7 and 11 of the proposal). The page reads `hasAccountSessionHint(document.cookie)` for the placeholder and then `readAccountSession()`.
+- A check of the session on tab focus and a message to other tabs after sign-out (step 6).
+- The page hides each account control when the session read answers `accounts: "off"`.
+
 ## What to demonstrate
 
 | Mechanism | Appropriate use on this page | Proof |
