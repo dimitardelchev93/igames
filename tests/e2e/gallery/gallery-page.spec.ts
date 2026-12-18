@@ -7,19 +7,108 @@ import { setRootFontSize } from '../../helpers/text-size'
 
 const galleryCheckWidths = [280, 402, 768, 1280, 1600] as const
 
-test.describe('Component gallery', () => {
-  test('passes the automated rules', async ({ page }) => {
-    /**
-     * Text on a gradient, an image or under a rail fade is measured on its
-     * pixels, one screenshot each, and the gallery shows such text in every
-     * width frame, so this check takes longer than the default limit.
-     */
-    test.setTimeout(90_000)
+/**
+ * The ids of the gallery sections, in page order. The gallery takes them from
+ * its foundation and entry lists, which a test cannot load, so a test below
+ * compares this list with the gallery navigation: a new section fails it
+ * until it gets its own rule test here.
+ */
+const gallerySectionIds = [
+  'type',
+  'spacing',
+  'colours',
+  'lines',
+  'icons',
+  'nav-link',
+  'button',
+  'icon-button',
+  'badge',
+  'avatar',
+  'progress-bar',
+  'carousel-dots',
+  'rail',
+  'chip',
+  'checkbox',
+  'select',
+  'text-field',
+  'notice',
+  'dialog',
+  'popover',
+  'divider',
+  'promotions',
+  'article',
+  'page-texture',
+  'header',
+  'account',
+  'footer-foundations',
+  'footer',
+  'providers',
+  'catalogue',
+] as const
+
+/**
+ * The number of parts of a section whose text on pixels is more than one
+ * check measures within the limit. Each part runs the rules on the whole
+ * section and measures its share of that text.
+ */
+const pixelSharesOfSection: Readonly<Partial<Record<(typeof gallerySectionIds)[number], number>>> =
+  {
+    rail: 5,
+    promotions: 7,
+    providers: 2,
+  }
+
+/**
+ * The most text targets that one check measures on pixels. One measurement
+ * takes up to a second in WebKit, so a larger share risks the time limit.
+ */
+const pixelTargetLimit = 10
+
+test.describe('Component gallery automated rules', () => {
+  for (const id of gallerySectionIds) {
+    const parts = pixelSharesOfSection[id] ?? 1
+
+    for (let part = 0; part < parts; part += 1) {
+      const name =
+        parts > 1 ? `the ${id} section, part ${part + 1} of ${parts},` : `the ${id} section`
+
+      test(`${name} passes the automated rules`, async ({ page }) => {
+        await openGallery(page)
+
+        expect(
+          await findAccessibilityViolations(page, {
+            include: `#${id}`,
+            pixelShare: { part, parts },
+            pixelTargetLimit,
+          }),
+        ).toEqual([])
+      })
+    }
+  }
+
+  test('the parts outside the sections pass the automated rules', async ({ page }) => {
     await openGallery(page)
 
-    expect(await findAccessibilityViolations(page)).toEqual([])
+    expect(
+      await findAccessibilityViolations(page, {
+        exclude: gallerySectionIds.map((id) => `#${id}`),
+        pixelTargetLimit,
+      }),
+    ).toEqual([])
   })
 
+  test('has a rule test for each section of the gallery navigation', async ({ page }) => {
+    await openGallery(page)
+    const navigationIds = await page
+      .getByRole('navigation', { name: 'Gallery sections' })
+      .getByRole('link')
+      .evaluateAll((links) => links.map((link) => link.getAttribute('href')?.replace(/^#/, '')))
+
+    expect(navigationIds).toEqual([...gallerySectionIds])
+  })
+})
+
+test.describe('Component gallery', () => {
   test('has one section for each foundation and primitive and four width frames for each part that uses them', async ({
     page,
   }) => {
