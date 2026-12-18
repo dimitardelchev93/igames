@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { PageFrame } from '@/components/layout/PageFrame'
 import { hasSlotContent, slotAttribute } from '@/components/layout/slots'
 import { articleHeadingId, catalogueHeadingId, providersHeadingId } from '@/config/landmarks'
+import { decorationAttribute } from '@/config/layoutAttributes'
 
 import styles from './GamesPageShell.module.scss'
 
@@ -24,6 +25,12 @@ type GamesPageShellProps = Readonly<{
   providers?: ReactNode
   footer?: ReactNode
   footerBackdrop?: ReactNode
+  /**
+   * A decorative picture behind the content of main, placed from the top of
+   * the page. The shell hides it from assistive technology and crops it at
+   * the window edges.
+   */
+  background?: ReactNode
   children?: ReactNode
 }>
 
@@ -44,6 +51,7 @@ export function GamesPageShell({
   providers,
   footer,
   footerBackdrop,
+  background,
   children,
 }: GamesPageShellProps) {
   const providersRegion = hasSlotContent(providers) ? (
@@ -100,6 +108,11 @@ export function GamesPageShell({
         </section>
       )}
       {children}
+      {hasSlotContent(background) && (
+        <div className={styles.background} aria-hidden="true" {...{ [decorationAttribute]: '' }}>
+          {background}
+        </div>
+      )}
     </PageFrame>
   )
 }
