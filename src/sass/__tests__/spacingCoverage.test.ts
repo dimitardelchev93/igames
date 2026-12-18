@@ -50,6 +50,7 @@ const referenceSpacing: readonly (
       ['--space-reward-inline-end'],
       ['--space-providers-panel-gap'],
       ['--space-provider-mark-block'],
+      ['--space-games-heading-inset'],
     ],
   },
   { value: 10.4, names: [['--space-option-gap'], ['--space-grid-row-trail']] },
