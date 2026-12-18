@@ -40,6 +40,17 @@ $breakpoints: (
     query: media,
     provisional: true,
   ),
+  /*
+   * Create account joins Log in in the header row: below 1250 px the full
+   * row with both buttons pushes the navigation onto a taller row, and the
+   * compact row overflows at 200 % text. Below it the button is in the menu
+   * and in the Log in dialog.
+   */
+  header-create-account: (
+    width: 1250px,
+    query: media,
+    provisional: true,
+  ),
   grid-3-columns: (
     width: 448px,
     query: container,

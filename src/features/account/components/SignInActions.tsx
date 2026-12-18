@@ -54,6 +54,7 @@ export function SignInActions() {
         variant="secondary"
         onClick={() => openDialog('create-account')}
         className={styles.action}
+        data-sign-in-action="create-account"
       >
         {text.createAccount}
       </Button>

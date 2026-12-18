@@ -210,6 +210,7 @@ export const sizeTokens = [
   '--size-sort-option-text',
   '--size-reward-label-text',
   '--size-header-controls',
+  '--size-header-create-account-action',
   '--size-header-guest-controls',
   '--size-header-navigation-offset',
   '--size-header-guest-navigation-offset',
