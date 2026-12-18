@@ -1,0 +1,32 @@
+@use 'sass/typography';
+
+/* The row and the strip fill the specimen, as they fill the page. */
+.row {
+  inline-size: 100%;
+}
+
+/**
+ * Below the full header the strip reaches up into the navigation row by its
+ * overlap. Alone in a specimen it gets that room above it.
+ */
+.strip {
+  inline-size: 100%;
+  padding-block-start: var(--space-header-strip-overlap);
+  background-color: var(--surface-header);
+}
+
+.panel {
+  display: grid;
+  gap: var(--space-md);
+  inline-size: min(var(--size-header-panel), 100%);
+  padding: var(--space-lg);
+  background-color: var(--surface-dialog);
+  border: var(--stroke-standard) solid var(--color-border-accent);
+  border-radius: var(--radius-md);
+}
+
+.panelTitle {
+  @include typography.type-style(action);
+
+  margin: 0;
+}

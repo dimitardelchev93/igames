@@ -1,0 +1,74 @@
+@use 'sass/typography';
+
+.menu {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.list {
+  display: grid;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+/**
+ * A row of the menu that opens a panel: the icon, the label and the count,
+ * as tall as a menu link.
+ */
+.action {
+  @include typography.type-style(navigation);
+
+  display: flex;
+  gap: var(--space-md);
+  align-items: center;
+  inline-size: 100%;
+  min-block-size: var(--size-menu-link);
+  padding-inline: var(--space-sm);
+  color: var(--color-text-navigation);
+  text-align: start;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  transition: color var(--motion-duration-fast) var(--motion-easing-standard);
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--color-text-primary);
+    }
+  }
+}
+
+.actionIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--size-menu-icon);
+}
+
+.actionLabel {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.deposit {
+  justify-self: stretch;
+}
+
+.view {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.back {
+  @include typography.type-style(action-small);
+
+  justify-self: start;
+  min-block-size: var(--size-target-min);
+  padding: 0;
+  color: var(--color-text-secondary);
+  text-decoration: underline;
+  background: transparent;
+  border: 0;
+}

@@ -4,6 +4,7 @@ import { FooterBackdrop } from '@/features/footer/components/FooterBackdrop'
 import { SiteFooter } from '@/features/footer/components/SiteFooter'
 import type { Catalogue } from '@/features/games/types/catalogue'
 import type { CatalogueAddressState } from '@/features/games/utils/catalogueAddressState'
+import { GamesPageHeader } from '@/features/header/components/GamesPageHeader'
 import { PromotionsRail } from '@/features/promotions/components/PromotionsRail'
 import { ProvidersPanel } from '@/features/providers/components/ProvidersPanel'
 import { getDictionary } from '@/i18n/dictionaryLoader'
@@ -42,6 +43,7 @@ export function GamesPage({ language, catalogue, initialState }: GamesPageProps)
       initialState={initialState}
     >
       <GamesPageShell
+        header={<GamesPageHeader language={language} />}
         promotions={{
           label: dictionary.promotions.regionLabel,
           content: <PromotionsRail language={language} />,

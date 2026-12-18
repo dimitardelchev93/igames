@@ -44,7 +44,9 @@ test.describe('Component gallery', () => {
       'TextField',
       'Notice',
       'Dialog',
+      'Popover',
       'Divider',
+      'Header',
       'Footer and providers foundations',
     ]) {
       await expect(page.getByRole('heading', { level: 2, name: title, exact: true })).toBeVisible()

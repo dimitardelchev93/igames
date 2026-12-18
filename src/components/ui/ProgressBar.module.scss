@@ -1,7 +1,10 @@
 /**
- * The track has no radius, as in the reference. The fill is a gradient from
- * 53% violet to violet across the filled part. Each engine draws the parts
- * of a native progress bar with its own pseudo-elements.
+ * The track has no radius, as in the reference. The element itself paints
+ * the track in each engine. The fill is a gradient from
+ * 53% violet to violet across the filled part, over the track: its own
+ * surface is transparent, so the default fill colour of the engine does not
+ * show through the gradient. Each engine draws the parts of a native
+ * progress bar with its own pseudo-elements.
  */
 .bar {
   display: block;
@@ -11,11 +14,13 @@
   background-color: var(--color-progress-track);
   border: 0;
 
+  /* The element paints the track; a second track here would double it. */
   &::-webkit-progress-bar {
-    background-color: var(--color-progress-track);
+    background-color: transparent;
   }
 
   &::-webkit-progress-value {
+    background-color: transparent;
     background-image: linear-gradient(
       to right,
       var(--color-progress-fill-start),
@@ -24,6 +29,7 @@
   }
 
   &::-moz-progress-bar {
+    background-color: transparent;
     background-image: linear-gradient(
       to right,
       var(--color-progress-fill-start),
@@ -31,7 +37,20 @@
     );
   }
 
+  /**
+   * Forced colours remove the gradient and keep the transparent surface of
+   * the fill, so the fill takes a system colour. Each engine needs its own
+   * rule: one unknown pseudo-element drops the whole rule.
+   */
   @media (forced-colors: active) {
     border: var(--stroke-standard) solid CanvasText;
+
+    &::-webkit-progress-value {
+      background-color: Highlight;
+    }
+
+    &::-moz-progress-bar {
+      background-color: Highlight;
+    }
   }
 }

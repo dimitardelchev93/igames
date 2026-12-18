@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { PageFrame } from '@/components/layout/PageFrame'
 import { gamesPagePath, homePagePath } from '@/config/routes'
 import { SiteFooter } from '@/features/footer/components/SiteFooter'
+import { SiteNavigation } from '@/features/header/components/SiteNavigation'
 import { getDictionary } from '@/i18n/dictionaryLoader'
 import { localizedRoute } from '@/i18n/languageAddress'
 import type { Language } from '@/i18n/languages'
@@ -18,6 +19,7 @@ export function NotFoundPage({ language }: NotFoundPageProps) {
   const { common } = getDictionary(language)
   return (
     <PageFrame
+      header={<SiteNavigation language={language} pagePath={homePagePath} />}
       footer={
         <SiteFooter language={language} pagePath={homePagePath} switchNavigation="document" />
       }

@@ -1,0 +1,63 @@
+@use 'sass/breakpoints';
+
+/**
+ * From the full header: the three panel buttons, Deposit and the account
+ * button, 8.8 px apart. From the compact actions width: Deposit, the
+ * account button and the menu button. Below it: the menu button alone.
+ */
+.controls {
+  display: flex;
+  flex: none;
+  gap: var(--space-header-action-gap);
+  align-items: center;
+}
+
+.panelActions {
+  display: flex;
+  gap: var(--space-header-action-gap);
+  align-items: center;
+
+  @include breakpoints.media-down(header-full) {
+    display: none;
+  }
+}
+
+.accountActions {
+  display: flex;
+  gap: var(--space-header-action-gap);
+  align-items: center;
+
+  @include breakpoints.media-down(header-compact-actions) {
+    display: none;
+  }
+}
+
+.deposit {
+  white-space: nowrap;
+}
+
+/**
+ * The 40 px avatar is round; the hover and focus surface follow it. With
+ * large text the avatar becomes a wider pill, and the button grows with it
+ * instead of holding it at 40 px. The plain button shows no border, so it
+ * takes no border width beside the avatar.
+ */
+.accountButton {
+  inline-size: auto;
+  min-inline-size: var(--size-action);
+  border-width: 0;
+  border-radius: var(--radius-pill);
+}
+
+/**
+ * The 24 px icon sits at the end of the column, as in the 402 px frame. The
+ * 40 px target reaches into the gutter by the difference, so the icon keeps
+ * its place and the target keeps its size.
+ */
+.menuButton {
+  margin-inline-end: calc((var(--size-menu-icon) - var(--size-action)) / 2);
+
+  @include breakpoints.media-up(header-full) {
+    display: none;
+  }
+}

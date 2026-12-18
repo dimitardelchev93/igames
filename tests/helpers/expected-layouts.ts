@@ -113,6 +113,117 @@ export async function measureFilterDialogPlacement(page: Page): Promise<'screen'
   return fillsWindow ? 'screen' : 'drawer'
 }
 
+export type HeaderLayout = Readonly<{
+  /** The height of the navigation row. */
+  row: number
+  /** The top and the height of the level strip, or null on a page without it. */
+  strip: readonly [number, number] | null
+  /** The row starts and ends at the edges of the content column. */
+  alignsWithColumn: boolean
+  /** The names of the controls that show in the header, in order. */
+  controls: readonly string[]
+}>
+
+/**
+ * The navigation row and the level strip of the header: their sizes to
+ * 0.1 px, and the names of the controls that are in the layout. A name is
+ * the label or the text that a screen reader reads, without the hidden parts.
+ */
+export async function measureHeaderLayout(page: Page): Promise<HeaderLayout> {
+  const column = await measureContentColumn(page)
+  return page.evaluate((column) => {
+    const round = (value: number) => Math.round(value * 10) / 10
+    const readName = (control: Element): string => {
+      const label = control.getAttribute('aria-label')
+      if (label) {
+        return label
+      }
+      const image = control.querySelector('img[alt]:not([alt=""])')
+      if (image) {
+        return image.getAttribute('alt') ?? ''
+      }
+      const walker = document.createTreeWalker(control, NodeFilter.SHOW_TEXT)
+      const parts: string[] = []
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.parentElement?.closest('[aria-hidden="true"]')) {
+          parts.push(node.textContent ?? '')
+        }
+      }
+      return parts.join('').trim()
+    }
+    const header = document.querySelector('header')
+    const [row, band] = header ? [...header.children] : []
+    if (!header || !row) {
+      throw new Error('No header row on the page')
+    }
+    const rowBox = row.getBoundingClientRect()
+    const bandBox = band?.getBoundingClientRect()
+    const innerElement = row.firstElementChild
+    const innerBox = innerElement?.getBoundingClientRect()
+    const innerStyle = innerElement ? getComputedStyle(innerElement) : null
+    const inner =
+      innerBox && innerStyle
+        ? {
+            left: innerBox.left + Number.parseFloat(innerStyle.paddingLeft),
+            right: innerBox.right - Number.parseFloat(innerStyle.paddingRight),
+          }
+        : undefined
+    const controls = [...header.querySelectorAll('a[href], button')]
+      .filter(
+        (control) =>
+          control.getClientRects().length > 0 && control.closest('[popover], dialog') === null,
+      )
+      .map(readName)
+    return {
+      row: round(rowBox.height),
+      strip: bandBox ? [round(bandBox.top), round(bandBox.height)] : null,
+      alignsWithColumn:
+        inner !== undefined &&
+        column !== null &&
+        Math.abs(inner.left - column.left) < 0.5 &&
+        Math.abs(inner.right - (column.left + column.width)) < 0.5,
+      controls,
+    }
+  }, column)
+}
+
+const phoneHeader: HeaderLayout = {
+  row: 92,
+  strip: [75, 56.8],
+  alignsWithColumn: true,
+  controls: ['Test, home page', 'Menu', 'Rewards, level 7, 82% to the next level'],
+}
+
+const compactHeader: HeaderLayout = {
+  ...phoneHeader,
+  controls: [
+    'Test, home page',
+    'Deposit',
+    'My account',
+    'Menu',
+    'Rewards, level 7, 82% to the next level',
+  ],
+}
+
+const fullHeader: HeaderLayout = {
+  row: 76,
+  strip: [76, 56.8],
+  alignsWithColumn: true,
+  controls: [
+    'Test, home page',
+    'Casino',
+    'Sports',
+    'Live casino',
+    'Rewards',
+    'Wheel',
+    'Rewards, 2 new',
+    'Info centre, 2 new',
+    'Deposit',
+    'My account',
+    'Rewards, level 7, 82% to the next level',
+  ],
+}
+
 /**
  * The width of the first promotion panel and where its art is: in a band at
  * the top of a narrow panel, or behind the text of the reference panel.
@@ -149,6 +260,24 @@ export async function measureArticleCard(page: Page): Promise<{ left: number; wi
  * 550 px, four at 600, 768 and 820 px, five at 1024, 1180 and 1600 px.
  */
 export const expectedLayouts: readonly LayoutExpectation[] = [
+  layoutExpectation({
+    name: 'header: phone row and strip below 600 px, Deposit and account from 600 px, full row from 1100 px',
+    server: 'page',
+    path: gamesPagePath,
+    measure: measureHeaderLayout,
+    samples: [
+      { width: 280, expected: phoneHeader },
+      { width: 402, expected: phoneHeader },
+      { width: 599, expected: phoneHeader },
+      { width: 600, expected: compactHeader },
+      { width: 820, expected: compactHeader },
+      { width: 1099, expected: compactHeader },
+      { width: 1100, expected: fullHeader },
+      { width: 1600, expected: fullHeader },
+      { width: 2560, expected: fullHeader },
+      { width: 3840, expected: fullHeader },
+    ],
+  }),
   layoutExpectation({
     name: 'content column: 16 px gutter on a phone, 1280 px centred from 1600 px',
     server: 'page',
