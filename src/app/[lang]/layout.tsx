@@ -1,5 +1,10 @@
 import type { Metadata, Viewport } from 'next'
+import Script from 'next/script'
 
+import {
+  addressCleanupScriptId,
+  mergeRepeatedSlashesScript,
+} from '@/components/layout/addressCleanup'
 import { mainContentId } from '@/config/landmarks'
 import { fontVariableClassNames } from '@/fonts/googleFonts'
 import { getDictionary } from '@/i18n/getDictionary'
@@ -36,6 +41,9 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[la
   return (
     <html lang={language} className={fontVariableClassNames}>
       <body>
+        <Script id={addressCleanupScriptId} strategy="beforeInteractive">
+          {mergeRepeatedSlashesScript}
+        </Script>
         <a className="skip-link" href={`#${mainContentId}`}>
           {common.skipToContent}
         </a>

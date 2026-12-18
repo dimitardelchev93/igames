@@ -256,3 +256,108 @@ test.describe('Language switch', () => {
     })
   })
 })
+
+/**
+ * An address with repeated slashes after the origin: a browser reads a path
+ * that starts with `//` as an address on another site, so the switch and
+ * the router must never receive one. The live front merges repeated slashes
+ * before a request reaches the server, and the browser keeps the address as
+ * typed; `serveLikeTheLiveFront` gives the same answers here, where the
+ * server alone would redirect to the merged path.
+ */
+test.describe('Addresses with repeated slashes', () => {
+  function serveLikeTheLiveFront(page: Page, origin: string) {
+    const otherSiteRequests: string[] = []
+    void page.route('**/*', async (route) => {
+      const url = new URL(route.request().url())
+      if (url.origin !== origin) {
+        otherSiteRequests.push(url.href)
+        return route.abort()
+      }
+      if (!url.pathname.includes('//')) return route.fallback()
+      url.pathname = url.pathname.replace(/\/{2,}/g, '/')
+      const response = await route.fetch({ url: url.href, maxRedirects: 0 })
+      return route.fulfill({ response })
+    })
+    return otherSiteRequests
+  }
+
+  function collectFaults(page: Page) {
+    const faults: string[] = []
+    page.on('pageerror', (error) => faults.push(`page error: ${error.message}`))
+    page.on('response', (response) => {
+      if (response.status() >= 500) faults.push(`${response.status()} ${response.url()}`)
+    })
+    return faults
+  }
+
+  test('keeps a click on the language choice on the site', async ({ page, baseURL }) => {
+    const origin = new URL(baseURL ?? '').origin
+    const otherSiteRequests = serveLikeTheLiveFront(page, origin)
+    const faults = collectFaults(page)
+    await page.goto(`${origin}/fi//2130706433`)
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fi')
+
+    await switchRegion(page, 'Kieli').getByRole('link', { name: 'English' }).click()
+
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    expect(new URL(page.url()).origin).toBe(origin)
+    expect(new URL(page.url()).pathname).not.toMatch(/^\/[/\\]/)
+    expect(otherSiteRequests).toEqual([])
+    expect(faults).toEqual([])
+  })
+
+  test('shows a working not-found page at an address that starts with two slashes', async ({
+    page,
+    baseURL,
+  }) => {
+    const origin = new URL(baseURL ?? '').origin
+    const otherSiteRequests = serveLikeTheLiveFront(page, origin)
+    const faults = collectFaults(page)
+
+    const response = await page.goto(`${origin}//example.org`)
+
+    expect(response?.status()).toBe(404)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found')
+    await switchRegion(page, 'Language').getByRole('link', { name: 'Suomi' }).click()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fi')
+    expect(new URL(page.url()).origin).toBe(origin)
+    expect(otherSiteRequests).toEqual([])
+    expect(faults).toEqual([])
+  })
+
+  test('loads a page at an address that starts with two slashes', async ({ page, baseURL }) => {
+    const origin = new URL(baseURL ?? '').origin
+    const otherSiteRequests = serveLikeTheLiveFront(page, origin)
+    const faults = collectFaults(page)
+
+    await page.goto(`${origin}//casino?sort=new`)
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Casino Games')
+    await expect(page).toHaveURL(`${origin}/casino?sort=new`)
+    await switchRegion(page, 'Language').getByRole('link', { name: 'Suomi' }).click()
+    await expect(page).toHaveURL(`${origin}/fi/casino?sort=new`)
+    expect(otherSiteRequests).toEqual([])
+    expect(faults).toEqual([])
+  })
+
+  test('changes the language of the not-found page at an address with a dot', async ({
+    page,
+    baseURL,
+  }) => {
+    const origin = new URL(baseURL ?? '').origin
+    const otherSiteRequests = serveLikeTheLiveFront(page, origin)
+    const faults = collectFaults(page)
+    const response = await page.goto(`${origin}/fi//example.org`)
+    expect(response?.status()).toBe(404)
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fi')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sivua ei löytynyt')
+
+    await switchRegion(page, 'Kieli').getByRole('link', { name: 'English' }).click()
+
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await expect(page).toHaveURL(`${origin}/example.org`)
+    expect(otherSiteRequests).toEqual([])
+    expect(faults).toEqual([])
+  })
+})

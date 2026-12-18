@@ -155,12 +155,18 @@ describe('language proxy', () => {
 })
 
 describe('proxy matcher', () => {
-  it.each(['/', '/casino', '/fi', '/fi/faq', '/en/casino', '/gallery', '/a/b/c'])(
-    'runs for the page address %s',
-    (url) => {
-      expect(unstable_doesMiddlewareMatch({ config, url })).toBe(true)
-    },
-  )
+  it.each([
+    '/',
+    '/casino',
+    '/fi',
+    '/fi/faq',
+    '/en/casino',
+    '/gallery',
+    '/a/b/c',
+    '/fi/example.org',
+  ])('runs for the page address %s', (url) => {
+    expect(unstable_doesMiddlewareMatch({ config, url })).toBe(true)
+  })
 
   it.each([
     '/api/health',

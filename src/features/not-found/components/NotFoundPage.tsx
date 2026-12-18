@@ -17,7 +17,11 @@ type NotFoundPageProps = Readonly<{ language: Language }>
 export function NotFoundPage({ language }: NotFoundPageProps) {
   const { common } = getDictionary(language)
   return (
-    <PageFrame footer={<SiteFooter language={language} pagePath={homePagePath} />}>
+    <PageFrame
+      footer={
+        <SiteFooter language={language} pagePath={homePagePath} switchNavigation="document" />
+      }
+    >
       <h1>{common.notFoundHeading}</h1>
       <p>
         <Link href={localizedRoute(gamesPagePath, language)}>{common.notFoundBackLink}</Link>

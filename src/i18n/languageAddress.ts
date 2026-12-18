@@ -25,14 +25,35 @@ export function languageOfPath(pathname: string): Language {
 }
 
 /**
+ * A path with each slash or backslash at its start merged into one slash.
+ * A browser reads a path that starts with `//` or `/\` as an address on
+ * another site, so a path from the address bar never keeps such a start.
+ */
+function withOneLeadingSlash(path: string): string {
+  return path.replace(/^[/\\]*/, '/')
+}
+
+/**
  * The path of a page with the language prefix removed: `/fi/casino` gives
- * `/casino`, and `/fi` gives `/`.
+ * `/casino`, and `/fi` gives `/`. The result always starts with exactly one
+ * slash, so `/fi//example.org` gives `/example.org`.
  */
 export function pathWithoutLanguage(pathname: string): string {
   const language = languageOfPath(pathname)
-  if (language === defaultLanguage) return pathname || '/'
-  const rest = pathname.slice(languagePrefix(language).length)
-  return rest === '' || rest === '/' ? '/' : rest
+  if (language === defaultLanguage) return withOneLeadingSlash(pathname)
+  return withOneLeadingSlash(pathname.slice(languagePrefix(language).length))
+}
+
+/**
+ * Whether an address resolves to the origin of the current page. The switch
+ * passes the router only an address that stays on the site.
+ */
+export function staysOnOrigin(address: string, origin: string): boolean {
+  try {
+    return new URL(address, origin).origin === origin
+  } catch {
+    return false
+  }
 }
 
 /**
