@@ -46,7 +46,7 @@ export const typeStyleNames = [
   'article',
   'article-intro',
   'article-heading',
-  'article-card-title',
+  'article-subheading',
   'result-count',
   'footer-heading',
   'footer-link',

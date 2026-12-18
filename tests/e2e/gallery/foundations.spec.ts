@@ -36,7 +36,7 @@ const typeStyleFaces: Readonly<Record<string, readonly [string, number]>> = {
   article: ['Poppins', 400],
   'article-intro': ['Inter', 400],
   'article-heading': ['Poppins', 900],
-  'article-card-title': ['Poppins', 800],
+  'article-subheading': ['Poppins', 800],
   'result-count': ['Poppins', 400],
   'footer-heading': ['Poppins', 800],
   'footer-link': ['Poppins', 400],
