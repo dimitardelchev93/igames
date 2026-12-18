@@ -3,7 +3,6 @@ import path from 'node:path'
 
 import type { Page, TestInfo } from '@playwright/test'
 
-import type { ContainerBreakpoint } from '../../src/config/breakpoints'
 import { decorationAttribute } from '../../src/config/decorations'
 import { scrollerAttribute } from '../../src/config/scrollers'
 import { sweepWindowHeight } from './widths'
@@ -127,8 +126,8 @@ export async function findLayoutFaults(page: Page, rootSelector: string): Promis
  * Resizes the window and waits two frames, so that media and container
  * queries and the layout have settled.
  */
-export async function setWindowWidth(page: Page, width: number): Promise<void> {
-  await page.setViewportSize({ width, height: sweepWindowHeight })
+export async function setWindowSize(page: Page, width: number, height: number): Promise<void> {
+  await page.setViewportSize({ width, height })
   await page.evaluate(
     () =>
       new Promise<void>((resolve) => {
@@ -138,56 +137,10 @@ export async function setWindowWidth(page: Page, width: number): Promise<void> {
 }
 
 /**
- * The inline size of the first element on the page that is a size query
- * container with this name, or null when the page has none.
+ * Resizes the window to a width at the sweep height.
  */
-async function readContainerWidth(page: Page, containerName: string): Promise<number | null> {
-  return page.evaluate((name) => {
-    for (const element of document.querySelectorAll('body *')) {
-      const style = getComputedStyle(element)
-      const isSizeContainer =
-        style.containerType === 'inline-size' || style.containerType === 'size'
-      if (isSizeContainer && style.containerName.split(' ').includes(name)) {
-        return element.getBoundingClientRect().width
-      }
-    }
-    return null
-  }, containerName)
-}
-
-/**
- * The window widths around a container breakpoint: the smallest window width
- * at which the container reaches the breakpoint, one pixel less and one pixel
- * more. Measured in the browser, so the tests hold no copy of the gutter
- * formula. Null when the page has no such container yet.
- */
-export async function findContainerProbeWidths(
-  page: Page,
-  breakpoint: ContainerBreakpoint,
-  [minimumWidth, maximumWidth]: readonly [number, number],
-): Promise<number[] | null> {
-  const widthAt = async (windowWidth: number) => {
-    await setWindowWidth(page, windowWidth)
-    return readContainerWidth(page, breakpoint.container)
-  }
-  const widestContainer = await widthAt(maximumWidth)
-  if (widestContainer === null || widestContainer < breakpoint.width) {
-    return null
-  }
-  let tooNarrow = minimumWidth
-  let wideEnough = maximumWidth
-  if (((await widthAt(minimumWidth)) ?? 0) >= breakpoint.width) {
-    return [minimumWidth, minimumWidth + 1]
-  }
-  while (wideEnough - tooNarrow > 1) {
-    const middle = Math.floor((tooNarrow + wideEnough) / 2)
-    if (((await widthAt(middle)) ?? 0) >= breakpoint.width) {
-      wideEnough = middle
-    } else {
-      tooNarrow = middle
-    }
-  }
-  return [wideEnough - 1, wideEnough, wideEnough + 1]
+export async function setWindowWidth(page: Page, width: number): Promise<void> {
+  await setWindowSize(page, width, sweepWindowHeight)
 }
 
 function fileTimestamp(date: Date): string {

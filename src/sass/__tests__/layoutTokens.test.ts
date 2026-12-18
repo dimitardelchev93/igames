@@ -1,18 +1,12 @@
 /** @jest-environment node */
-import { compileSass } from './compileSass'
 import { evaluateClamp } from './evaluateClamp'
+import { readRootTokens } from './readTokens'
 
-function readLayoutTokens(): Map<string, string> {
-  const css = compileSass(`@use 'tokens';`)
-  const topLevelRootRules = [...css.matchAll(/^:root \{([^}]*)\}/gm)].map(([, body = '']) => body)
-  return new Map(
-    [...topLevelRootRules.join('\n').matchAll(/(--layout-[\w-]+):\s*([^;]+);/g)].map(
-      ([, name = '', value = '']) => [name, value.trim().replace(/\s+/g, ' ')],
-    ),
-  )
-}
-
-const tokens = readLayoutTokens()
+const tokens: ReadonlyMap<string, string> = new Map(
+  [...readRootTokens()]
+    .filter(([name]) => name.startsWith('--layout-'))
+    .map(([name, value]) => [name, value.replace(/\s+/g, ' ')]),
+)
 
 function valueAt(name: string, width: number): number {
   const value = tokens.get(name)

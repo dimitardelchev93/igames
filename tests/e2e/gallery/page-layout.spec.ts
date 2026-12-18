@@ -4,7 +4,9 @@ import { decorationAttribute } from '../../../src/config/decorations'
 import { layoutSlotAttribute } from '../../../src/config/layoutSlots'
 import { findAccessibilityViolations } from '../../helpers/accessibility'
 import { openGallery } from '../../helpers/gallery'
-import { findContainerProbeWidths, findLayoutFaults, setWindowWidth } from '../../helpers/layout'
+import { readContainerBreakpoints } from '../../helpers/breakpoints'
+import { findContainerCrossings } from '../../helpers/container-probe'
+import { findLayoutFaults, setWindowWidth } from '../../helpers/layout'
 import {
   findOrderFaults,
   findPageEndFault,
@@ -16,7 +18,7 @@ import {
   readSlotBoxes,
   type SlotBox,
 } from '../../helpers/page-layout'
-import { containerBreakpoints, supportedWidthRange, testWidths } from '../../helpers/widths'
+import { supportedWidthRange, testWidths } from '../../helpers/widths'
 
 /**
  * The boxes of the 1600 px reference frame, written by hand. The providers
@@ -39,7 +41,7 @@ const referenceBoxes: Readonly<Partial<Record<MeasuredSlot, Omit<SlotBox, 'heigh
 const catalogueOrder: readonly MeasuredSlot[] = ['heading', 'results', 'loadMore']
 
 function findFiltersSidebar() {
-  const breakpoint = containerBreakpoints.find(({ name }) => name === 'filters-sidebar')
+  const breakpoint = readContainerBreakpoints().find(({ name }) => name === 'filters-sidebar')
   if (!breakpoint) {
     throw new Error('The breakpoint list has no filters-sidebar breakpoint')
   }
@@ -95,13 +97,14 @@ test.describe('Page layout', () => {
 
   test('shows the sidebar column exactly from the filters-sidebar breakpoint', async ({ page }) => {
     await openPageLayoutDemo(page)
-    const probeWidths = await findContainerProbeWidths(
+    const crossings = await findContainerCrossings(
       page,
-      findFiltersSidebar(),
-      supportedWidthRange,
+      [{ breakpoint: findFiltersSidebar(), component: `[${layoutSlotAttribute}="results"]` }],
+      { range: supportedWidthRange, mediaWidths: [] },
     )
-    expect(probeWidths).toHaveLength(3)
-    const [below = 0, at = 0] = probeWidths ?? []
+    expect(crossings.map(({ direction }) => direction)).toEqual(['up'])
+    const at = crossings[0]?.windowWidth ?? 0
+    const below = at - 1
 
     await setWindowWidth(page, below)
     const narrow = await readSlotBoxes(page)
