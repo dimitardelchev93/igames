@@ -46,6 +46,11 @@ export type SiteRoute = Readonly<{
   rootSelector: string
   landmarks: readonly TopLevelLandmark[]
   /**
+   * The level-one heading names a region of main and sits in it, as the
+   * heading of the Games catalogue does. Otherwise it is a child of main.
+   */
+  headingInRegion: boolean
+  /**
    * The containers that must be on the page. A section task adds its
    * container here when its component is built; a breakpoint whose
    * container is not listed is an annotation of the sweep.
@@ -73,6 +78,16 @@ const skipLinkNames = {
 const frameLandmarks: readonly TopLevelLandmark[] = ['banner', 'main', 'contentinfo']
 
 /**
+ * The query containers of the Games catalogue: the results slot holds the
+ * game grid, and the content column chooses the presentation of the filter
+ * form.
+ */
+const gamesCatalogueContainers: readonly RequiredContainer[] = [
+  { container: 'game-grid', component: '[data-layout-slot="results"] > *' },
+  { container: 'content', component: '[data-layout-slot="results"]' },
+]
+
+/**
  * A row of the route table. A simple page needs only its path and heading:
  * it is then a 200 page in the frame, and the width sweep checks the whole
  * body.
@@ -85,6 +100,7 @@ function siteRoute({ path, heading, language = 'en', ...rest }: SiteRouteInput):
     heading,
     rootSelector: 'body',
     landmarks: frameLandmarks,
+    headingInRegion: false,
     requiredContainers: [],
     repeatsTemplate: false,
     language,
@@ -110,7 +126,13 @@ function finnishRoute(input: SiteRouteInput): SiteRoute {
  */
 export const allSiteRoutes: readonly SiteRoute[] = [
   siteRoute({ name: 'Home page', path: '/', heading: 'Homepage' }),
-  siteRoute({ name: 'Games page', path: gamesPagePath, heading: 'Casino Games' }),
+  siteRoute({
+    name: 'Games page',
+    path: gamesPagePath,
+    heading: 'Casino Games',
+    headingInRegion: true,
+    requiredContainers: gamesCatalogueContainers,
+  }),
   siteRoute({ path: '/sports', heading: 'Sports' }),
   siteRoute({ path: '/live-casino', heading: 'Live casino', repeatsTemplate: true }),
   siteRoute({ path: '/rewards', heading: 'Rewards', repeatsTemplate: true }),
@@ -129,7 +151,13 @@ export const allSiteRoutes: readonly SiteRoute[] = [
     status: 404,
   }),
   finnishRoute({ name: 'Finnish home page', path: '/fi', heading: 'Etusivu' }),
-  finnishRoute({ name: 'Finnish Games page', path: `/fi${gamesPagePath}`, heading: 'Kasinopelit' }),
+  finnishRoute({
+    name: 'Finnish Games page',
+    path: `/fi${gamesPagePath}`,
+    heading: 'Kasinopelit',
+    headingInRegion: true,
+    requiredContainers: gamesCatalogueContainers,
+  }),
   finnishRoute({ path: '/fi/sports', heading: 'Urheilu', repeatsTemplate: true }),
   finnishRoute({ path: '/fi/live-casino', heading: 'Live-kasino', repeatsTemplate: true }),
   finnishRoute({ path: '/fi/rewards', heading: 'Palkinnot', repeatsTemplate: true }),

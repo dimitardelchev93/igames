@@ -15,6 +15,10 @@ test.describe('Width sweep', { tag: [ownViewportTag] }, () => {
     test(`${route.name} has no layout fault at each width, in both resize directions`, async ({
       page,
     }, testInfo) => {
+      test.slow(
+        route.requiredContainers.length > 0,
+        'the sweep adds the widths around each container crossing of the route',
+      )
       await page.goto(route.path)
       const plan = await planSweep(page, route)
       for (const breakpoint of plan.unlistedBreakpoints) {

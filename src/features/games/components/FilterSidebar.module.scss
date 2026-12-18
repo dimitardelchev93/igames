@@ -1,0 +1,20 @@
+@use 'sass/breakpoints';
+
+/**
+ * The permanent form of the reference: suppliers, then the sort order. Below
+ * the filters-sidebar breakpoint it is not rendered; the dialog holds the
+ * form there.
+ */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3xl);
+  padding: var(--space-md) var(--space-md) var(--space-lg);
+  background: var(--surface-sidebar);
+  border: var(--stroke-standard) solid var(--color-border-accent);
+  border-radius: var(--radius-lg);
+
+  @include breakpoints.container-down(filters-sidebar) {
+    display: none;
+  }
+}

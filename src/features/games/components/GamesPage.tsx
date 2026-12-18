@@ -1,0 +1,55 @@
+import { gamesPagePath } from '@/config/routes'
+import { FooterBackdrop } from '@/features/footer/components/FooterBackdrop'
+import { SiteFooter } from '@/features/footer/components/SiteFooter'
+import type { Catalogue } from '@/features/games/types/catalogue'
+import type { CatalogueAddressState } from '@/features/games/utils/catalogueAddressState'
+import { ProvidersPanel } from '@/features/providers/components/ProvidersPanel'
+import { getDictionary } from '@/i18n/dictionaryLoader'
+import type { Language } from '@/i18n/languages'
+
+import { CatalogueProvider } from './CatalogueProvider'
+import { CatalogueSection } from './CatalogueSection'
+import { CategoryStrip } from './CategoryStrip'
+import { GamesHeading } from './GamesHeading'
+import { GamesPageShell } from './GamesPageShell'
+
+export type GamesPageProps = Readonly<{
+  language: Language
+  /** The catalogue in the page language. */
+  catalogue: Catalogue
+  /**
+   * The catalogue state of the address. The prerendered Games page gives the
+   * default state; the state route gives the state that it read from the
+   * address on the server.
+   */
+  initialState: CatalogueAddressState
+}>
+
+/**
+ * The Games page in one language. The prerendered Games route and the Games
+ * state route both render it, so the two cannot drift apart. The category
+ * strip and the catalogue are separate regions that share one state.
+ */
+export function GamesPage({ language, catalogue, initialState }: GamesPageProps) {
+  const dictionary = getDictionary(language)
+  return (
+    <CatalogueProvider
+      catalogue={catalogue}
+      language={language}
+      text={dictionary.catalogue}
+      initialState={initialState}
+    >
+      <GamesPageShell
+        categories={{ label: dictionary.catalogue.categoriesLabel, content: <CategoryStrip /> }}
+        catalogue={
+          <CatalogueSection
+            heading={<GamesHeading>{dictionary.common.pageNames.games}</GamesHeading>}
+          />
+        }
+        providers={<ProvidersPanel language={language} />}
+        footer={<SiteFooter language={language} pagePath={gamesPagePath} />}
+        footerBackdrop={<FooterBackdrop />}
+      />
+    </CatalogueProvider>
+  )
+}

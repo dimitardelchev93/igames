@@ -17,7 +17,11 @@ export const defaultCatalogueFilters: CatalogueFilters = {
 export type CatalogueQuery =
   Pick<URLSearchParams, 'getAll'> | Readonly<Record<string, string | readonly string[] | undefined>>
 
-function readSingleValue(query: CatalogueQuery, name: string): string | undefined {
+/**
+ * The one value of a query parameter, or undefined when the parameter is
+ * missing, empty or repeated.
+ */
+export function readSingleQueryValue(query: CatalogueQuery, name: string): string | undefined {
   const values =
     'getAll' in query && typeof query.getAll === 'function'
       ? query.getAll(name)
@@ -43,10 +47,10 @@ export function parseCatalogueFilters(
   query: CatalogueQuery,
   catalogue: Catalogue,
 ): CatalogueFilters {
-  const category = readSingleValue(query, 'category')
-  const suppliers = readSingleValue(query, 'suppliers')
-  const sort = readSingleValue(query, 'sort')
-  const shown = readSingleValue(query, 'shown')
+  const category = readSingleQueryValue(query, 'category')
+  const suppliers = readSingleQueryValue(query, 'suppliers')
+  const sort = readSingleQueryValue(query, 'sort')
+  const shown = readSingleQueryValue(query, 'shown')
 
   const filters = {
     category: isCategoryId(catalogue, category) ? category : defaultCatalogueFilters.category,

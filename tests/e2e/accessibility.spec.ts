@@ -5,15 +5,19 @@ import { siteRoutes, type SiteRoute } from '../helpers/routes'
 
 /**
  * The accessibility tree of the frame: the skip link, then the top-level
- * landmarks of the route in order, with the level-one heading in main.
+ * landmarks of the route in order, with the level-one heading in main, or in
+ * the region of main that it names.
  * Other content may sit between them; the page layout task checks it.
  */
-function frameSnapshot({ landmarks, heading, skipLinkName }: SiteRoute): string {
+function frameSnapshot({ landmarks, heading, headingInRegion, skipLinkName }: SiteRoute): string {
   const lines = [`- link ${JSON.stringify(skipLinkName)}`]
+  const headingLine = `heading ${JSON.stringify(heading)} [level=1]`
   for (const landmark of landmarks) {
     lines.push(`- ${landmark}${landmark === 'main' ? ':' : ''}`)
-    if (landmark === 'main') {
-      lines.push(`  - heading ${JSON.stringify(heading)} [level=1]`)
+    if (landmark === 'main' && headingInRegion) {
+      lines.push(`  - region ${JSON.stringify(heading)}:`, `    - ${headingLine}`)
+    } else if (landmark === 'main') {
+      lines.push(`  - ${headingLine}`)
     }
   }
   return lines.join('\n')
