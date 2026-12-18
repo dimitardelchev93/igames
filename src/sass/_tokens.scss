@@ -185,6 +185,15 @@
   --size-dialog-drawer: 400px;
 
   /**
+   * Footer, from the reference at 1600 px: a link column is 246.96 px wide
+   * (the brand column is 1.6 of it), the intro text wraps at 360 px, and the
+   * row of columns is 207.02 px high above the licence block.
+   */
+  --size-footer-column: 246.96px;
+  --size-footer-intro: 360px;
+  --size-footer-columns-block: 207.02px;
+
+  /**
    * Layout. The column is 1280 px at the desktop reference and the gutter is
    * 16 px at the phone reference. The gutter of 12 px at 280 px and of 32 px
    * from 1344 px, where the column reaches 1280 px, and the section gap are

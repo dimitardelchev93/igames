@@ -1,0 +1,59 @@
+@use 'sass/typography';
+
+/*
+ * The columns wrap with no breakpoint: each link column starts at the
+ * reference column width and the brand column at 1.6 of it, so at the
+ * 1280 px column of the 1600 px reference the four fit in one row at their
+ * reference widths. Narrower, the brand column takes a row, then the link
+ * columns stack.
+ */
+.content {
+  inline-size: 100%;
+  padding-block-end: calc(var(--space-3xl) + env(safe-area-inset-bottom));
+}
+
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5xl);
+  min-block-size: var(--size-footer-columns-block);
+}
+
+.brand {
+  display: flex;
+  flex: 1.6 1 calc(1.6 * var(--size-footer-column));
+  flex-direction: column;
+  gap: var(--space-footer-marks-offset);
+  align-items: flex-start;
+  min-inline-size: 0;
+  padding-block-start: var(--space-footer-marks-offset);
+}
+
+.intro {
+  @include typography.type-style(footer-intro);
+
+  max-inline-size: var(--size-footer-intro);
+  color: var(--color-footer-intro);
+}
+
+.legal {
+  margin-block-start: var(--space-4xl);
+}
+
+.licence {
+  @include typography.type-style(licence);
+
+  padding-block-start: var(--space-2xl);
+  color: var(--color-footer-legal);
+}
+
+.copyrightLine {
+  margin-block-start: var(--space-lg);
+}
+
+.copyright {
+  @include typography.type-style(fine-print);
+
+  padding-block-start: var(--space-lg);
+  color: var(--color-footer-copyright);
+}
