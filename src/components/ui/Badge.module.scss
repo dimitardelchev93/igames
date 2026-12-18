@@ -3,7 +3,8 @@
 
 /**
  * 18 px high, at least 18 px wide and 4 px of side padding, as in the
- * reference header. A longer count makes the badge wider.
+ * reference header. A longer count makes the badge wider, and a larger text
+ * size makes it taller.
  */
 .badge {
   @include typography.type-style(badge);
@@ -11,7 +12,7 @@
   display: inline-grid;
   place-items: center;
   min-inline-size: var(--size-badge);
-  block-size: var(--size-badge);
+  min-block-size: var(--size-badge);
   padding-inline: var(--space-xs);
   color: var(--color-badge-label);
   white-space: nowrap;

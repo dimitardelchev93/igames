@@ -2,12 +2,14 @@ import { DialogDemos } from '../DialogDemos'
 import { FilterFormDemo } from '../FilterFormDemo'
 import type { GalleryEntry } from '../galleryEntry'
 import { PlacementSwitchDemo } from '../PlacementSwitchDemo'
+import { ShortWindowDialogDemo } from '../ShortWindowDialogDemo'
 import { Specimen, SpecimenGroup } from '../Specimen'
 
 function DialogExamples() {
   return (
     <>
       <DialogDemos />
+      <ShortWindowDialogDemo />
       <SpecimenGroup title="filter form in three presentations">
         <Specimen
           state="Whole screen below 600 px, drawer from 600 px, sidebar from 1100 px; resize while it is open"

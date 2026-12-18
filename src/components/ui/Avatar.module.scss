@@ -2,7 +2,9 @@
 
 /**
  * 40 px circle with a 1 px border, as in the reference header. The initials
- * are dark on the light surface.
+ * are dark on the light surface. Initials wider than the circle, at a larger
+ * text size or with three wide letters, make it a pill of the same height,
+ * so the text keeps its size and stays inside.
  */
 .avatar {
   @include typography.type-style(avatar);
@@ -10,8 +12,9 @@
   display: inline-grid;
   flex-shrink: 0;
   place-items: center;
-  inline-size: var(--size-avatar);
-  block-size: var(--size-avatar);
+  min-inline-size: var(--size-avatar);
+  min-block-size: var(--size-avatar);
+  padding-inline: calc(var(--space-xs) - var(--stroke-standard));
   color: var(--color-avatar-label);
   white-space: nowrap;
   background-color: var(--surface-avatar);
