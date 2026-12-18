@@ -59,7 +59,12 @@
   position: relative;
 }
 
-.dots {
+/*
+ * The dots group is a centred block below the row. The rule names the rail
+ * as well, so it wins over the inline-flex of the dots group whatever the
+ * order of the stylesheets, and no line box adds height below the dots.
+ */
+.rail .dots {
   display: flex;
   inline-size: fit-content;
   margin-inline: auto;

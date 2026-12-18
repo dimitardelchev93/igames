@@ -64,4 +64,34 @@ test.describe('Rail', () => {
       expect(await rail.evaluate((track) => track.scrollLeft)).toBe(scrollLeft)
     })
   }
+
+  for (const width of [1600, 402]) {
+    test(`centres the dots below the row and adds no height below them at ${width} px`, async ({
+      page,
+    }) => {
+      await openGalleryAt(page, { width, height: 900 })
+      const rail = gallerySection(page, 'Rail').getByRole('list', {
+        name: 'sample rail with dots',
+        exact: true,
+      })
+      await rail.scrollIntoViewIfNeeded()
+
+      const layout = await rail.evaluate((track) => {
+        const wrapper = track.parentElement?.parentElement
+        const dots = wrapper?.querySelector(':scope > [role="group"]')
+        if (!wrapper || !dots) return null
+        const outer = wrapper.getBoundingClientRect()
+        const box = dots.getBoundingClientRect()
+        return {
+          display: getComputedStyle(dots).display,
+          centreOffset: (box.left + box.right) / 2 - (outer.left + outer.right) / 2,
+          spaceBelow: outer.bottom - box.bottom,
+        }
+      })
+
+      expect(layout?.display).toBe('flex')
+      expect(Math.abs(layout?.centreOffset ?? Infinity)).toBeLessThanOrEqual(1)
+      expect(layout?.spaceBelow).toBeCloseTo(0, 0)
+    })
+  }
 })
