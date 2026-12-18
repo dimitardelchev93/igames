@@ -1,6 +1,6 @@
 # Publishing igames
 
-The private repository runs the release workflow (`deploy.yml`) on pushes to main and manual dispatches on main. The owner authorized automatic publication of verified main updates on 17 December 2026. A local commit alone does not publish. Keep sensitive input, Figma originals and private coordination outside Git. Only push assets cleared for the site.
+The repository runs the release workflow (`deploy.yml`) on pushes to main and manual dispatches on main. The owner authorized automatic publication of verified main updates on 17 December 2026. A local commit alone does not publish. Keep sensitive input, Figma originals and private coordination outside Git. Only push assets cleared for the site.
 
 ## Release path
 
@@ -24,6 +24,66 @@ The repository has no signed artifact attestations, so the evidence is the GitHu
 
 Use a dedicated restricted SSH key in GitHub Actions secret `VPS_SSH_KEY`, the verified SSH host key in `VPS_KNOWN_HOSTS`, and repository variables `VPS_USER`, `VPS_HOST` and `DEPLOY_ENABLED`. The user is `deploy-igames`. No interactive shell or Docker group membership is needed. The receiver only accepts the dedicated release format.
 
-An administrator maintains `/opt/apps/igames/{compose.yaml,Dockerfile}` and `/usr/local/sbin/deploy-igames` from the reviewed copy of `infra/deploy.py`. Changes to these files require an administrator update before releasing. Only the igames service joins the existing web network for this app. There are no published host ports. The service reserves /data for persistent state. Before enabling accounts, provision server-side runtime secrets, restricted data access, backups and tested restoration for the selected database. The scaffold has no database.
+An administrator maintains `/opt/apps/igames/{compose.yaml,Dockerfile}` and `/usr/local/sbin/deploy-igames` from the reviewed copy of `infra/deploy.py`. Changes to these files require an administrator update before releasing. Only the igames service joins the existing web network for this app. There are no published host ports. The service reserves /data for persistent state: the account database and its backups. Accounts stay off until an administrator follows [Accounts](#accounts).
 
 To pause releases set `DEPLOY_ENABLED=false`. To retry, dispatch the workflow on current main. For recovery after a later regression, revert the affected changes through a reviewed main update. The server also retains the prior healthy tag in `previous-revision` for administrator recovery. Confirm database compatibility before any future rollback. Always verify the site and health response after recovery.
+
+## Accounts
+
+Accounts are off by default. The application reads six [settings](../docs/auth.md#settings). On the server they come from one optional file, `/opt/apps/igames/secrets.env`, that `compose.yaml` loads with `required: false`. Without the file the service starts as before, with accounts off, and so does the container test of the checks. A merge changes the application and the reviewed copy of `compose.yaml` only. The server copy of `compose.yaml`, the settings file and the data folder change only by an administrator, and a merge never turns accounts on. Each step below needs the owner's word.
+
+### Prepare the server (accounts stay off)
+
+1. Run `docker compose version`. The optional file needs Docker Compose 2.24.0 or later. An older version cannot read the new `compose.yaml`: then a release and its automatic rollback both fail. Update Compose first.
+2. Keep the current file as `compose.yaml.previous`, then copy the reviewed `infra/compose.yaml` to `/opt/apps/igames/compose.yaml`. Check: the next release is healthy, and `/api/account/session` answers `{"accounts":"off","account":null}`.
+3. Give the data folder to the container user: `chown 1000:1000 /opt/apps/igames/data && chmod 700 /opt/apps/igames/data`. Check: `stat -c '%u:%g %a' /opt/apps/igames/data` prints `1000:1000 700`. The server makes `igames.sqlite` (mode 600) and `backups/` (mode 700) in it.
+4. Make the settings file: `install -m 600 -o root -g root /dev/null /opt/apps/igames/secrets.env`. Check: `stat -c '%U:%G %a'` on it prints `root:root 600`. Compose reads it as root through the receiver. The container user never reads the file; it gets only the values.
+
+### The settings file
+
+```sh
+IGAMES_ACCOUNTS=off
+AUTH_SECRET='<output of openssl rand -base64 32>'
+IGAMES_DATA_DIR=/data
+IGAMES_PUBLIC_ORIGIN=https://igames.livingthreadstudios.com
+IGAMES_DEMO_ACCOUNT_ALIAS='<alias>'
+IGAMES_DEMO_ACCOUNT_PASSWORD_HASH='<output of yarn -s account:hash-password>'
+```
+
+- Put a value in single quotes. Compose replaces `$NAME` in an unquoted or a double-quoted value, and keeps a single-quoted value exactly. The password hash has four `$`. Unquoted, it arrives changed, and the log shows `demo account: not seeded (demo_hash_invalid)`.
+- The owner makes the hash in the owner's own terminal, at the hidden prompt of `yarn -s account:hash-password`. Only the hash reaches the server. No password, hash or secret goes into Git, a log, a message or a release.
+- Put only these six settings in the file: a value in it replaces a value of the image, such as `PORT`. Never name it `.env`: the receiver rewrites `/opt/apps/igames/.env` at each release.
+- `docker compose config` without `--quiet`, and `docker inspect`, print the values. Do not run them where the output is kept or shared.
+- Check that the container has the hash exactly, without printing it. The answer is `same` or `different`:
+
+```sh
+a=$(docker compose -p igames -f /opt/apps/igames/compose.yaml exec -T app printenv IGAMES_DEMO_ACCOUNT_PASSWORD_HASH | sha256sum)
+b=$(sed -n "s/^IGAMES_DEMO_ACCOUNT_PASSWORD_HASH='\(.*\)'\$/\1/p" /opt/apps/igames/secrets.env | sha256sum)
+[ "$a" = "$b" ] && [ "$a" != "$(printf '\n' | sha256sum)" ] && echo same || echo different
+```
+
+### Turn accounts on
+
+1. With all six settings in the file and `IGAMES_ACCOUNTS=off`, start the service again: `docker compose -p igames -f /opt/apps/igames/compose.yaml up -d --wait` (the receiver's `.env` gives `IMAGE_TAG`). Check: the site and `/api/health` are unchanged, and the hash check prints `same`.
+2. Set `IGAMES_ACCOUNTS=on` and start the service again. The demo settings must be in the file at this first start: the server creates the seeded demo account before it serves the first registration. Read the lines with `docker compose -p igames -f /opt/apps/igames/compose.yaml logs app | grep '\[accounts\]'`. Expected: `database migrated from version 0 to 1`, `demo account: created`, `accounts on`.
+   - `demo account: alias_taken`: another account holds the alias. Stop: set `IGAMES_ACCOUNTS=off`, start again and tell the owner. Do not change or delete that account.
+   - `demo account: not seeded (<reason>)`: set `IGAMES_ACCOUNTS=off` and start again before you correct the demo settings, so that no one can register the alias first.
+   - `accounts off: <reason>`: correct the named setting. Accounts stayed off and the site worked.
+3. On the live site, with a throwaway alias and password: register, save a game, reload, find it, sign out, then delete the throwaway account. Check the HTTPS-only facts: the session cookie is `__Host-igames-session` with `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/` and no `Domain`; the hint cookie `igames-session-hint` has `Secure`; each `/api/account/` answer has `Cache-Control: private, no-store` after Traefik; `http://` redirects to `https://`; a second browser sees no account; after five wrong sign-ins of the throwaway alias, the sixth answers `rate_limited` while a second network still signs in, which proves that the right-most `X-Forwarded-For` entry is the visitor's address.
+4. The owner signs in with the demo account: AP, Level 7, 82%, NEXT 10 FS, two unread rewards, two unread notifications and three favourites.
+
+A later start logs `demo account: present`. No start, release or changed demo setting overwrites an existing account, its favourites or its read marks.
+
+### Backups and restore
+
+- The server makes a consistent copy with the SQLite backup command, never a file copy: at start and then each hour when the newest copy is a day old, and before each migration of an existing file. The copies are in `/opt/apps/igames/data/backups/`, and the newest 7 stay.
+- The copies are on the same disk. They protect against a bad migration or a damaged file, not against the loss of the server.
+- The first copy after the seed is the reset point of the seeded demo account. It leaves `backups/` after 7 days, so keep it once outside the data folder, as root with mode 600.
+- Restore: stop the service with `docker compose -p igames -f /opt/apps/igames/compose.yaml stop app`, move `igames.sqlite`, `igames.sqlite-wal` and `igames.sqlite-shm` to a dated folder, `install -m 600 -o 1000 -g 1000 <copy> /opt/apps/igames/data/igames.sqlite`, and start it with `up -d --wait`. Check: the log shows `demo account: present` and `accounts on`; the demo account signs in and has its favourites. Each account and change after the copy is lost, and each session made after it ends.
+
+### Switch accounts off, roll back, recover
+
+- Switch off: set `IGAMES_ACCOUNTS=off` and start the service again. The page is the guest preview, each account request answers `accounts_off`, and the data stays.
+- Image rollback works as above. Each migration only adds, so an earlier image with accounts can open a newer file, and an image without accounts ignores the settings and the data. Make a copy before a manual rollback over a migration.
+- `compose.yaml` rollback: put `compose.yaml.previous` back and start the service again.
+- No setting changes the demo password or resets the demo account. A restore of the reset point does both and removes later accounts; any other way needs an application change first.
