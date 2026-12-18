@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { getCatalogue, getGameIds } from '../getCatalogue'
+import { getCatalogue, getGameIds } from '../catalogueLoader'
 
 describe('getCatalogue', () => {
   it('resolves the category names in the language of the page', async () => {

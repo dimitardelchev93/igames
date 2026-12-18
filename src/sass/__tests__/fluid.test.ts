@@ -1,7 +1,7 @@
 /** @jest-environment node */
 import { compileSass } from '../../../tests/helpers/sass'
-import { readDeclarations } from './compileSass'
-import { evaluateClamp as evaluateAtWidth } from './evaluateClamp'
+import { readDeclarations } from './cssDeclarations'
+import { evaluateClamp as evaluateAtWidth } from './cssClamp'
 
 function compileValue(expression: string): string {
   const css = compileSass(`@use 'fluid'; .value { value: ${expression}; }`)

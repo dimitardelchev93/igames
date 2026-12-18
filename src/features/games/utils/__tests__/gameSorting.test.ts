@@ -1,7 +1,7 @@
 import { fixtureCatalogue, gameIds } from '@/features/games/fixtures/catalogueFixtures'
 import type { Game } from '@/features/games/types/catalogue'
 
-import { compareGameNames, sortGames } from '../sortGames'
+import { compareGameNames, sortGames } from '../gameSorting'
 
 const games = fixtureCatalogue.games
 

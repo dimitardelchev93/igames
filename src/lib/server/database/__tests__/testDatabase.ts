@@ -6,7 +6,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { NEW_ACCOUNT_PROFILE } from '../../accounts/displayProfiles'
 import { insertAccount } from '../../accounts/accountStore'
 import { migrateDatabase } from '../migrations'
-import { databasePath, openAccountDatabase } from '../openAccountDatabase'
+import { databasePath, openAccountDatabase } from '../accountDatabase'
 
 /** A migrated database in a new temporary folder, for one test. */
 export type TestDatabase = Readonly<{

@@ -1,6 +1,6 @@
 import { fixtureCatalogue, gameIds } from '@/features/games/fixtures/catalogueFixtures'
 
-import { filterGames } from '../filterGames'
+import { filterGames } from '../gameFiltering'
 import { getFilterFormSuppliers } from '../filterFormSuppliers'
 
 describe('filterGames', () => {
