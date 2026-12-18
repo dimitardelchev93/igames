@@ -16,6 +16,12 @@ export const gamesPagePath = '/casino'
 export const gamesStatePath = '/casino/state'
 
 /**
+ * The page of the Push Pots game spotlight, the fourth promotion panel. It
+ * tells about a game that is not in the catalogue.
+ */
+export const pushPotsPagePath = '/promotions/push-pots'
+
+/**
  * The local component gallery. It is a route only in the gallery build, and
  * the language proxy leaves its addresses as they are.
  */

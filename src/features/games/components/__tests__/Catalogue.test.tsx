@@ -130,7 +130,7 @@ describe('the Games catalogue', () => {
     expect(window.location.search).toBe('?suppliers=beta-studio')
     const chips = screen.getByRole('list', { name: 'Active filters' })
     expect(within(chips).getByRole('button', { name: 'Remove Beta Studio' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Clear all' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Clear suppliers' })).not.toBeInTheDocument()
 
     await user.click(within(sidebar()).getByRole('checkbox', { name: 'Alpha Games' }))
 
@@ -139,7 +139,20 @@ describe('the Games catalogue', () => {
         .getAllByRole('button')
         .map((button) => button.textContent),
     ).toEqual(['Remove Alpha Games', 'Remove Beta Studio'])
-    expect(screen.getByRole('button', { name: 'Clear all' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Clear suppliers' })).toBeInTheDocument()
+  })
+
+  it('clears the suppliers above the results and keeps the category and the sort', async () => {
+    const user = userEvent.setup()
+    renderCatalogue({
+      filters: { category: 'hot', suppliers: ['alpha-games', 'beta-studio'], sort: 'a-z' },
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Clear suppliers' }))
+    await act(() => new Promise(requestAnimationFrame))
+
+    expect(window.location.search).toBe('?category=hot&sort=a-z')
+    expect(screen.getByRole('button', { name: /^Filters/ })).toHaveFocus()
   })
 
   it('moves focus to the next chip after a removal, then to the Filters button', async () => {
@@ -161,7 +174,7 @@ describe('the Games catalogue', () => {
     expect(screen.getByRole('button', { name: 'Filters 2 active' })).toBeInTheDocument()
   })
 
-  it('applies a change in the filter dialog at once and keeps it open after Clear all', async () => {
+  it('applies a change in the filter dialog at once and keeps it open after Clear suppliers', async () => {
     const user = userEvent.setup()
     renderCatalogue()
 
@@ -172,7 +185,7 @@ describe('the Games catalogue', () => {
     expect(screen.getAllByText('4 Results')[0]).toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: 'Show 4 games' })).toBeInTheDocument()
 
-    await user.click(within(dialog).getByRole('button', { name: 'Clear all' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Clear suppliers' }))
     expect(within(dialog).getByRole('checkbox', { name: 'Alpha Games' })).not.toBeChecked()
     expect(dialog).toHaveAttribute('open')
 
@@ -190,7 +203,7 @@ describe('the Games catalogue', () => {
     expect(window.location.search).toBe('?sort=a-z')
   })
 
-  it('shows the empty result with Clear all at each width', async () => {
+  it('shows the empty result with Clear all filters, which clears the category and the suppliers', async () => {
     const user = userEvent.setup()
     const catalogue: Catalogue = {
       ...fixtureCatalogue,
@@ -199,15 +212,20 @@ describe('the Games catalogue', () => {
         { id: 'empty', name: 'Empty', includesEveryGame: false },
       ],
     }
-    renderCatalogue({ catalogue, filters: { category: 'empty', sort: 'z-a' } })
+    renderCatalogue({
+      catalogue,
+      filters: { category: 'empty', suppliers: ['alpha-games'], sort: 'z-a' },
+    })
 
     expect(screen.getByText('No games match these filters.')).toBeInTheDocument()
     expect(screen.queryByRole('list', { name: 'Games' })).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Clear all' }))
+    await user.click(screen.getByRole('button', { name: 'Clear all filters' }))
+    await act(() => new Promise(requestAnimationFrame))
 
     expect(tileNames()).toHaveLength(8)
     expect(window.location.search).toBe('?sort=z-a')
+    expect(screen.getByRole('button', { name: /^Filters/ })).toHaveFocus()
   })
 
   it('loads one more page, replaces the history entry and moves focus to the first new game', async () => {
@@ -282,7 +300,7 @@ describe('the Games catalogue', () => {
 
     expect(screen.getByRole('navigation', { name: 'Pelikategoriat' })).toBeInTheDocument()
     expect(screen.getAllByText('41 tulosta')[0]).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Tyhjennä kaikki' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tyhjennä pelivalmistajat' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Lataa lisää' })).toBeInTheDocument()
     expect(screen.getByRole('complementary', { name: 'Suodattimet' })).toBeInTheDocument()
   })

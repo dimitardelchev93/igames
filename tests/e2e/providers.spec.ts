@@ -554,9 +554,9 @@ test.describe('Providers panel geometry', { tag: [chromiumOnlyTag, ownViewportTa
     await page.setViewportSize({ width: 1600, height: 1000 })
     await page.goto(gamesPagePath)
     const marks = page.getByRole('list', { name: englishDictionary.footer.marksLabel })
-    const gcb = await boxOf(marks.getByRole('img', { name: 'GCB' }))
-    const ageLimit = await boxOf(marks.getByRole('img', { name: '18+' }))
-    const peluuri = await boxOf(marks.getByText('Peluuri.fi'))
+    const gcb = await boxOf(marks.getByRole('img', { name: /^GCB / }))
+    const ageLimit = await boxOf(marks.getByRole('img', { name: /^18\+ / }))
+    const peluuri = await boxOf(marks.getByRole('link', { name: /^Peluuri\.fi / }))
 
     expect([gcb.width, gcb.height]).toEqual([48, expect.closeTo(27.2, 1)])
     expect([ageLimit.width, ageLimit.height]).toEqual([36, 36])
@@ -564,7 +564,7 @@ test.describe('Providers panel geometry', { tag: [chromiumOnlyTag, ownViewportTa
     expect(peluuri.x - (ageLimit.x + ageLimit.width)).toBeCloseTo(12, 0)
     const centres = [gcb, ageLimit, peluuri].map((box) => box.y + box.height / 2)
     for (const centre of centres) expect(centre).toBeCloseTo(centres[1] ?? 0, 0)
-    await expect(marks.getByRole('link')).toHaveCount(0)
+    await expect(marks.getByRole('link')).toHaveCount(3)
     await expect(marks.getByRole('button')).toHaveCount(0)
   })
 

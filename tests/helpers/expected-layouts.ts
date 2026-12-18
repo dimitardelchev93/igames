@@ -225,20 +225,26 @@ const fullHeader: HeaderLayout = {
 }
 
 /**
- * The width of the first promotion panel and where its art is: in a band at
- * the top of a narrow panel, or behind the text of the reference panel.
+ * The width of the first promotion panel, whether its art fills the panel
+ * height, and whether its text stands on the ink block of a narrow panel
+ * or on the art of the reference panel.
  */
-export async function measurePromotionPanel(
-  page: Page,
-): Promise<{ width: number; art: 'band' | 'behind' }> {
+export async function measurePromotionPanel(page: Page): Promise<{
+  width: number
+  art: 'full-height' | 'band'
+  text: 'ink-block' | 'reference'
+}> {
   const panel = page.locator('[data-layout-slot="promotions"] li > *').first()
-  return panel.evaluate((element) => ({
-    width: Math.round(element.getBoundingClientRect().width),
-    art:
-      getComputedStyle(element.querySelector('img') ?? element).position === 'absolute'
-        ? 'behind'
-        : 'band',
-  }))
+  return panel.evaluate((element) => {
+    const panelBox = element.getBoundingClientRect()
+    const artBox = (element.querySelector('img') ?? element).getBoundingClientRect()
+    const heading = element.querySelector('p[data-size]')?.parentElement ?? element
+    return {
+      width: Math.round(panelBox.width),
+      art: Math.abs(artBox.height - element.clientHeight) < 1 ? 'full-height' : 'band',
+      text: getComputedStyle(heading).backgroundImage === 'none' ? 'reference' : 'ink-block',
+    }
+  })
 }
 
 /**
@@ -332,16 +338,16 @@ export const expectedLayouts: readonly LayoutExpectation[] = [
     ],
   }),
   layoutExpectation({
-    name: 'promotion panel: art in a band below 480 px, the 480 px reference panel above',
+    name: 'promotion panel: full-height art, an ink block below 480 px, the 480 px reference panel above',
     server: 'page',
     path: gamesPagePath,
     measure: measurePromotionPanel,
     samples: [
-      { width: 280, expected: { width: 232, art: 'band' } },
-      { width: 402, expected: { width: 346, art: 'band' } },
-      { width: 768, expected: { width: 480, art: 'behind' } },
-      { width: 1600, expected: { width: 480, art: 'behind' } },
-      { width: 3840, expected: { width: 480, art: 'behind' } },
+      { width: 280, expected: { width: 232, art: 'full-height', text: 'ink-block' } },
+      { width: 402, expected: { width: 346, art: 'full-height', text: 'ink-block' } },
+      { width: 768, expected: { width: 480, art: 'full-height', text: 'reference' } },
+      { width: 1600, expected: { width: 480, art: 'full-height', text: 'reference' } },
+      { width: 3840, expected: { width: 480, art: 'full-height', text: 'reference' } },
     ],
   }),
   layoutExpectation({

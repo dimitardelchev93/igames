@@ -15,6 +15,7 @@ $palette: (
   violet-dark: #7b24cf,
   violet-darker: #6a1fb3,
   violet-deep: #2a123f,
+  violet-light: #b47cf4,
   pink: #ff2d8e,
   pink-light: #ff7aa8,
   ink: #1a0e24,
@@ -299,14 +300,19 @@ $palette: (
 
     /**
      * Promotion panels: the panel surface under its violet glow, the white
-     * title (its label and full stop are the brand violet), the dark
-     * backdrop over the picture of the fourth panel, and the surface of the
-     * round arrow link.
+     * title (its label and full stop are the brand violet) and the surface
+     * of the round arrow link.
      */
     --surface-promotion: #{palette(ink)};
     --color-promotion-title: #{palette(white)};
-    --surface-promotion-art: #{palette(violet-deep, 36%)};
     --surface-promotion-arrow: #{palette(black)};
+
+    /**
+     * The label of a promotion page. The page is not in the reference, so it
+     * meets 4.5:1: the light violet is 5.96:1 on the page at 1600 px and
+     * 6.65:1 at 402 px, where the brand violet is 2.94:1 and 3.29:1.
+     */
+    --color-promotion-details-label: #{palette(violet-light)};
 
     /**
      * Gradients of the reference, one token for each whole gradient. The page
@@ -316,7 +322,14 @@ $palette: (
      * - promotion-panel: a violet glow from the lower right of a panel; the
      *   ellipse is skewed, so an SVG image draws it.
      * - promotion-art-fade: the dark fade from the text into the art.
-     * - promotion-art-tint: the violet tint at both ends of the fourth panel.
+     * - promotion-text-fade, promotion-text-mask: the ink block behind the
+     *   text of a narrow panel, solid to its last 48 px and fading out to
+     *   its end and to its foot. As the block nears the panel edge, where a
+     *   long title can reach into its end, the ink stays solid further, and
+     *   at the edge it is solid to the end, so the title never stands on art.
+     *   The block uses `cqi` of its panel container for that.
+     * - promotion-spotlight: the ink over the start of the spotlight art at
+     *   the full panel width, solid to 36 % and gone at 62 %.
      * - category-fade, providers-fade, grid-fade: the fades at the end of a
      *   rail or a row that shows more content beyond its edge.
      * - providers-panel: a violet glow from the top left over the panel surface.
@@ -337,11 +350,23 @@ $palette: (
       #{palette(ink)} 16.602%,
       #{palette(ink, 0%)}
     );
-    --gradient-promotion-art-tint: linear-gradient(
+    --gradient-promotion-text-fade: linear-gradient(
       to right,
-      #{palette(violet, 30%)},
-      #{palette(violet, 0%)} 51.442%,
-      #{palette(violet, 30%)}
+      #{palette(ink)}
+        calc(
+          100% - clamp(0px, 100cqi - 2 * var(--stroke-promotion) - 100%, var(--size-promotion-fade))
+        ),
+      #{palette(ink, 0%)}
+    );
+    --gradient-promotion-text-mask: linear-gradient(
+      to bottom,
+      #{palette(black)} calc(100% - var(--size-promotion-fade)),
+      #{palette(black, 0%)}
+    );
+    --gradient-promotion-spotlight: linear-gradient(
+      to right,
+      #{palette(ink)} 36%,
+      #{palette(ink, 0%)} 62%
     );
     --gradient-category-fade: linear-gradient(to right, #{palette(ink, 0%)}, #{palette(ink)} 82%);
     --gradient-providers-fade: linear-gradient(to right, #{palette(ink, 0%)}, #{palette(plum)} 82%);

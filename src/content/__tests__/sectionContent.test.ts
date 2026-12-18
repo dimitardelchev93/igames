@@ -32,7 +32,8 @@ describe('the content layer', () => {
 
     expect(finnish).toEqual(resolveEntry(footerEntry, 'fi'))
     expect(finnish.intro).toBe(footerEntry.localized.fi.intro)
-    expect(finnish.marks.map(({ name }) => name)).toEqual(['GCB', '18+', 'Peluuri.fi'])
+    expect(finnish.marks.map(({ label }) => label)).toEqual(['GCB', '18+', 'Peluuri.fi'])
+    expect(finnish.markLinks.ageLimit.description).toBe('Vastuullinen pelaaminen')
     expect(finnish.copyrightHolder).toBe('Test')
   })
 

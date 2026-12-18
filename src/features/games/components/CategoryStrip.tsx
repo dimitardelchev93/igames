@@ -35,6 +35,9 @@ const categoryIcons: Readonly<Record<CategoryId, ReferenceIconName>> = {
  * The category chips in one row that scrolls sideways. Each chip is a link
  * to the Games page with its category, so it works with no script; with the
  * script, a click changes the catalogue in place and adds a history entry.
+ * The page handles each chip itself, so no chip prefetches its address: a
+ * prefetch would load a page that a plain click never opens. The chip of the
+ * current category is kept clear of the fade.
  */
 export function CategoryStrip() {
   const { catalogue, filters, text, changeFilters, addressFor } = useCatalogue()
@@ -52,6 +55,7 @@ export function CategoryStrip() {
       label={text.categoriesLabel}
       fade="end"
       controls={{ previous: text.previousCategories, next: text.nextCategories }}
+      keepCurrentClear
       className={styles.rail}
     >
       {catalogue.categories.map((category) => (
@@ -61,6 +65,7 @@ export function CategoryStrip() {
             selected={category.id === filters.category}
             icon={<ReferenceIcon name={categoryIcons[category.id] ?? 'grid'} />}
             scroll={false}
+            prefetch={false}
             onClick={(event: MouseEvent<HTMLAnchorElement>) => chooseCategory(event, category.id)}
           >
             {category.name}
