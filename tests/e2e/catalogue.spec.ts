@@ -13,6 +13,7 @@ import { waitForHydration } from '../helpers/hydration'
 import { findLayoutFaults, setWindowSize, setWindowWidth } from '../helpers/layout'
 import { measureLayoutShift } from '../helpers/layout-shift'
 import { gamesPagePath } from '../helpers/routes'
+import { checkWithEachScrollbar } from '../helpers/scrollbars'
 import { chromiumOnlyTag, ownViewportTag } from '../helpers/tags'
 import { setRootFontSize } from '../helpers/text-size'
 
@@ -103,6 +104,29 @@ async function findCrossing(
     else below = middle
   }
   return atOrAbove
+}
+
+/**
+ * The Load More box: its offsets from the panel and from the first card, its
+ * height, the room between its label and each outer edge, and whether its
+ * label is cut.
+ */
+async function readLoadMoreBox(page: Page) {
+  return page.locator('[data-layout-slot="loadMore"] button').evaluate((element) => {
+    const panel = element.parentElement?.getBoundingClientRect()
+    const firstCard = document.querySelector('[data-game-id]')?.getBoundingClientRect()
+    const own = element.getBoundingClientRect()
+    const label = document.createRange()
+    label.selectNodeContents(element)
+    const text = label.getBoundingClientRect()
+    return {
+      fromPanel: own.left - (panel?.left ?? 0),
+      fromCard: own.left - (firstCard?.left ?? 0),
+      height: own.height,
+      labelRoom: [text.left - own.left, own.right - text.right],
+      clipped: element.scrollWidth > element.clientWidth,
+    }
+  })
 }
 
 async function tileCount(page: Page): Promise<number> {
@@ -402,6 +426,215 @@ test.describe('the Games catalogue', () => {
       await expect(page).toHaveURL(/\?category=jackpots$/)
       expect(await tileCount(page)).toBe(12)
     })
+  })
+
+  test.describe('details of the reference at 1600 px', { tag: [ownViewportTag] }, () => {
+    test.beforeEach(async ({ page }) => {
+      await setWindowWidth(page, 1600)
+    })
+
+    test('insets the tile art 2.23 px inside the 1 px border, with 12 px corners', async ({
+      page,
+    }) => {
+      await openGamesPage(page)
+      const tile = await page
+        .locator(`${resultsSlot} [data-game-id]`)
+        .first()
+        .evaluate((element) => {
+          const art = element.firstElementChild
+          if (!(art instanceof HTMLElement)) return null
+          const outer = element.getBoundingClientRect()
+          const inner = art.getBoundingClientRect()
+          return {
+            inset: [inner.left - outer.left, inner.top - outer.top, outer.right - inner.right],
+            size: [outer.width, outer.height],
+            corner: getComputedStyle(art).borderTopLeftRadius,
+            clips: getComputedStyle(art).overflow,
+          }
+        })
+      expect(tile).not.toBeNull()
+      for (const inset of tile?.inset ?? []) expect(inset).toBeCloseTo(3.23, 1)
+      expect(tile?.size[0]).toBeCloseTo(178.72, 1)
+      expect(tile?.size[1]).toBeCloseTo(236.13, 1)
+      expect(tile?.corner).toBe('12px')
+      expect(tile?.clips).toBe('hidden')
+    })
+
+    test('ends the category fade 2 px before the next control at the end of the row', async ({
+      page,
+    }) => {
+      await openGamesPage(page)
+      const rail = page
+        .getByRole('navigation', { name: text.categoriesLabel })
+        .locator('[data-fade]')
+      await expect(rail.locator('button:not([hidden])')).toHaveCount(1)
+      const parts = await rail.evaluate((element) => {
+        const row = element.getBoundingClientRect()
+        const fade = element.querySelector(':scope > span:last-of-type')
+        const control = element.querySelector('button:not([hidden])')
+        if (!fade || !control) return null
+        const fadeBox = fade.getBoundingClientRect()
+        const controlBox = control.getBoundingClientRect()
+        return {
+          fadeStart: fadeBox.left - row.left,
+          fadeEnd: row.right - fadeBox.right,
+          controlStart: controlBox.left - row.left,
+          controlEnd: row.right - controlBox.right,
+          layers: getComputedStyle(fade).backgroundImage.match(/linear-gradient/g)?.length ?? 0,
+        }
+      })
+      expect(parts).not.toBeNull()
+      expect(parts?.fadeStart).toBeCloseTo(1151, 0)
+      expect(parts?.fadeEnd).toBeCloseTo(0, 0)
+      expect(parts?.controlStart).toBeCloseTo(1244, 0)
+      expect(parts?.controlEnd).toBeCloseTo(0, 0)
+      expect(parts?.layers).toBe(2)
+    })
+
+    test('shows 12 of the 17 suppliers, hides the scrollbar at rest and reaches the last one by keyboard', async ({
+      page,
+    }) => {
+      await openGamesPage(page)
+      const list = page.getByRole('group', { name: text.suppliers }).getByRole('list')
+      const options = list.getByRole('checkbox')
+      await expect(options).toHaveCount(17)
+      const visibleNames = await list.evaluate((element) => {
+        const area = element.getBoundingClientRect()
+        return [...element.querySelectorAll('label')].filter((label) => {
+          const name = document.createRange()
+          name.selectNodeContents(label)
+          const box = name.getBoundingClientRect()
+          return box.top >= area.top - 0.5 && box.bottom <= area.bottom + 0.5
+        }).length
+      })
+      expect(visibleNames).toBe(12)
+      expect(await list.evaluate((element) => getComputedStyle(element).maskImage)).toBe('none')
+
+      await options.first().focus()
+      for (let index = 1; index < 17; index += 1) await page.keyboard.press('Tab')
+      await expect(options.last()).toBeFocused()
+      await expect
+        .poll(() =>
+          options.last().evaluate((element) => {
+            const area = element.closest('ul')?.getBoundingClientRect()
+            const box = element.getBoundingClientRect()
+            return area !== undefined && box.top >= area.top && box.bottom <= area.bottom
+          }),
+        )
+        .toBe(true)
+    })
+
+    test('takes no width for a scrollbar in the supplier list with each kind of scrollbar', async ({
+      playwright,
+      browserName,
+      baseURL,
+    }, testInfo) => {
+      const checks = await checkWithEachScrollbar(
+        playwright[browserName],
+        { baseURL: baseURL ?? '', width: 1600, height: 900 },
+        (page) =>
+          page
+            .getByRole('group', { name: text.suppliers })
+            .getByRole('list')
+            .evaluate((element) =>
+              element instanceof HTMLElement ? element.offsetWidth - element.clientWidth : -1,
+            ),
+        (page) => openGamesPage(page),
+      )
+      for (const { kind, shown } of checks) {
+        testInfo.annotations.push({
+          type: `${kind} scrollbar`,
+          description: shown ? 'shown' : `${browserName} cannot show it`,
+        })
+      }
+      const shownChecks = checks.filter(({ shown }) => shown)
+      expect(shownChecks.length).toBeGreaterThan(0)
+      expect(shownChecks.map(({ result }) => result)).toEqual(shownChecks.map(() => 0))
+    })
+
+    test('gives the sort order of the sidebar the 240 px reference width at its left edge', async ({
+      page,
+    }) => {
+      await openGamesPage(page)
+      const sidebar = page.getByRole('complementary', { name: text.filters })
+      const [sort, suppliers] = await Promise.all([
+        sidebar.getByRole('combobox', { name: text.sort }).boundingBox(),
+        sidebar.getByRole('group', { name: text.suppliers }).boundingBox(),
+      ])
+      expect(sort?.width).toBeCloseTo(240, 1)
+      expect(sort?.height).toBe(42)
+      expect(sort?.x).toBeCloseTo(suppliers?.x ?? 0, 1)
+    })
+
+    test('draws the heading underline 4 px below the title, at its own size, as a decoration', async ({
+      page,
+    }) => {
+      await openGamesPage(page)
+      const heading = page.getByRole('heading', { level: 1 })
+      const underline = page.locator('h1 + img')
+      await expect(underline).toHaveAttribute('alt', '')
+      await expect(underline).toHaveJSProperty('complete', true)
+      const [title, stroke] = await Promise.all([heading.boundingBox(), underline.boundingBox()])
+      expect(stroke?.width).toBeCloseTo(155, 1)
+      expect(stroke?.height).toBeCloseTo(13, 1)
+      expect(stroke?.x).toBeCloseTo(title?.x ?? 0, 1)
+      expect((stroke?.y ?? 0) - ((title?.y ?? 0) + (title?.height ?? 0))).toBeCloseTo(4, 1)
+
+      const [slot, results] = await Promise.all([
+        page.locator('[data-layout-slot="heading"]').boundingBox(),
+        page.locator(resultsSlot).boundingBox(),
+      ])
+      expect((title?.x ?? 0) - (slot?.x ?? 0)).toBeCloseTo(10, 1)
+      expect((title?.y ?? 0) - (slot?.y ?? 0)).toBeCloseTo(10, 1)
+      expect((results?.y ?? 0) - ((stroke?.y ?? 0) + (stroke?.height ?? 0))).toBeCloseTo(50, 0)
+    })
+
+    test('puts Load More on the left edge of the first card, with the reference padding', async ({
+      page,
+    }) => {
+      await openGamesPage(page)
+      const english = await readLoadMoreBox(page)
+      await openGamesPage(page, '', 'fi')
+      const finnish = await readLoadMoreBox(page)
+
+      for (const box of [english, finnish]) {
+        expect(box.fromPanel).toBeCloseTo(12, 1)
+        expect(box.fromCard).toBeCloseTo(0, 1)
+        expect(box.height).toBe(40)
+        expect(box.clipped).toBe(false)
+        for (const room of box.labelRoom) expect(room).toBeCloseTo(20, 0)
+      }
+    })
+  })
+
+  test('starts the title on the edge of the content where the sidebar is absent', async ({
+    page,
+  }) => {
+    for (const width of [402, 280]) {
+      await setWindowWidth(page, width)
+      await openGamesPage(page)
+      const [title, stroke, filtersButton] = await Promise.all([
+        page.getByRole('heading', { level: 1 }).boundingBox(),
+        page.locator('h1 + img').boundingBox(),
+        filterForm.opener(page).boundingBox(),
+      ])
+      expect(title?.x, `${width} px`).toBeCloseTo(filtersButton?.x ?? 0, 1)
+      expect(stroke?.x, `${width} px`).toBeCloseTo(filtersButton?.x ?? 0, 1)
+    }
+  })
+
+  test('gives the Filters and Sort controls of the toolbar the 42 px field height', async ({
+    page,
+  }) => {
+    await setWindowWidth(page, 402)
+    await openGamesPage(page)
+    const filtersButton = filterForm.opener(page)
+    const sort = page.getByRole('combobox', { name: text.sort })
+    for (const control of [filtersButton, sort]) {
+      expect((await control.boundingBox())?.height).toBeGreaterThanOrEqual(42)
+    }
+    await setRootFontSize(page, '200%')
+    expect((await filtersButton.boundingBox())?.height).toBeGreaterThan(42)
   })
 
   test('keeps each focused category chip clear of the fade', async ({ page }) => {

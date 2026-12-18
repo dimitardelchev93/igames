@@ -21,7 +21,7 @@ export function FilterSidebar({ sidebarRef }: FilterSidebarProps) {
   return (
     <aside ref={sidebarRef} aria-label={text.filters} className={styles.sidebar}>
       <SupplierOptions presentation="sidebar" />
-      <SortSelect />
+      <SortSelect className={styles.sort} />
     </aside>
   )
 }

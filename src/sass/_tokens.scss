@@ -96,6 +96,9 @@
   --space-rail-inset: 1.6px;
   --space-icon-nudge: 2px;
 
+  /* The Games heading: the title and its underline 10 px inside their block */
+  --space-games-heading-inset: 10px;
+
   /* Filters and the game grid */
   --space-option-gap: 10.4px;
   --space-results-inline: 5px;
@@ -137,8 +140,8 @@
   /**
    * Radius. The 2, 8, 12, 24 and 999 px steps and the 4 px action corner come
    * from the reference layers; the 32 px band corner rounds the bottom of the
-   * level row and of the article card. The 1 px corner is the tile art, the
-   * 5.6 px corner the outlined footer mark. Each round shape (the 7 px dot,
+   * level row and of the article card. The tile art takes the 12 px corner of
+   * its tile, and the 5.6 px corner is the outlined footer mark. Each round shape (the 7 px dot,
    * the 32 px arrow, the 40 px avatar) uses the pill.
    */
   --radius-xs: 2px;
@@ -150,7 +153,7 @@
   --radius-xl: 24px;
   --radius-band: 32px;
   --radius-pill: 999px;
-  --radius-tile-art: 1px;
+  --radius-tile-art: var(--radius-lg);
   --radius-mark: 5.6px;
   --radius-promotion: calc(var(--radius-lg) * var(--scale-promotion));
 
@@ -169,11 +172,12 @@
    * Control sizes. Each pointer target is at least 24 px. The 40 px action
    * height, the 36 px rail control and chip, the 12 px dot on a 24 px pitch,
    * the 18 px badge, the 16 px checkbox in a 38 px row, the 42 px field, the
-   * 42 px result count row, the 448 px supplier list of the sidebar, the
-   * 40 px avatar, the 5 px progress bar and the 7 px navigation dot are
-   * reference values. The 44 px phone menu row, the 44 px rows and the
-   * height limit of the open select list, the 28 px remove button of a filter
-   * chip and the 10 px checkbox tick are project decisions. The 16 px chip
+   * 240 px sort field of the sidebar, the 42 px result count row, the 448 px
+   * supplier list of the sidebar, the 40 px avatar, the 5 px progress bar and
+   * the 7 px navigation dot are reference values. The 44 px phone menu row,
+   * the 44 px rows and the height limit of the open select list, the 24 px
+   * scroll cue at the edge of a list that scrolls, the 28 px remove button of
+   * a filter chip and the 10 px checkbox tick are project decisions. The 16 px chip
    * icon box and the 14 px select arrow are reference values. The least room
    * of a dialog view, about two lines of body text, is a project decision: a
    * window too short to keep it beside the title and the actions scrolls the
@@ -189,8 +193,10 @@
   --size-checkbox: 16px;
   --size-option: 38px;
   --size-field: 42px;
+  --size-sidebar-sort: 240px;
   --size-result-count: 42px;
   --size-supplier-list: 448px;
+  --size-scroll-cue: 24px;
   --size-avatar: 40px;
   --size-progress: 5px;
   --size-navigation-dot: 7px;
@@ -240,6 +246,17 @@
   --size-provider-logo-block: 36px;
   --size-rail-fade: 59px;
   --size-providers-star: 30px;
+
+  /**
+   * Category row fade: two overlapping layers, 91 and 60 px wide, the narrow
+   * one 21 px into the wide one, each solid from 82 % of its width. With a
+   * fine pointer the fade runs on under the 36 px control, 2 px after the
+   * wide layer, to the end of the row.
+   */
+  --size-category-fade: 91px;
+  --size-category-fade-near: 60px;
+  --size-category-fade-near-offset: 21px;
+  --size-category-fade-control-gap: 2px;
 
   /* Footer marks: the height of their row. Each image mark has its size in the content entry. */
   --size-footer-marks-row: 64px;
