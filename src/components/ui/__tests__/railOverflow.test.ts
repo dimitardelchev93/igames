@@ -12,7 +12,7 @@ function trackWith(clientWidth: number, items: readonly ItemBox[], trackLeft = 0
     ({ left: trackLeft, right: trackLeft + clientWidth }) as DOMRect
   for (const { left, width } of items) {
     const item = document.createElement('li')
-    item.getBoundingClientRect = () => ({ left, right: left + width }) as DOMRect
+    item.getBoundingClientRect = () => ({ left, right: left + width, width }) as DOMRect
     track.append(item)
   }
   return track
