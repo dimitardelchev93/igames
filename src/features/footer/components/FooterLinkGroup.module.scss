@@ -1,0 +1,46 @@
+@use 'sass/focus';
+@use 'sass/typography';
+
+/* A column: the heading with its gap below, then the list, 11.2 px apart. */
+.group {
+  display: flex;
+  flex: 1 1 var(--size-footer-column);
+  flex-direction: column;
+  gap: var(--space-footer-stack);
+  min-inline-size: 0;
+}
+
+.heading {
+  @include typography.type-style(footer-heading);
+
+  padding-block-end: var(--space-footer-heading-gap);
+  color: var(--color-footer-heading);
+}
+
+.links {
+  display: grid;
+  gap: var(--space-footer-stack);
+  justify-items: start;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.link {
+  @include typography.type-style(footer-link);
+
+  display: inline-block;
+  min-block-size: var(--size-target-min);
+  overflow-wrap: anywhere;
+  color: var(--color-footer-link);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--color-footer-link-hover);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    @include focus.focus-ring;
+  }
+}

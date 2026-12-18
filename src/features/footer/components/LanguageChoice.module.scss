@@ -1,0 +1,78 @@
+@use 'sass/focus';
+@use 'sass/typography';
+
+.choice {
+  display: flex;
+  flex: 1 1 var(--size-footer-column);
+  flex-direction: column;
+  gap: var(--space-footer-stack);
+  min-inline-size: 0;
+}
+
+/*
+ * Unlike the link columns, the reference gives this heading no space below
+ * it. The decorative globe sits beside the heading, not inside it, so the
+ * heading holds text only.
+ */
+.headingRow {
+  display: flex;
+  gap: var(--space-heading-icon-gap);
+  align-items: center;
+}
+
+.heading {
+  @include typography.type-style(footer-heading);
+
+  color: var(--color-footer-heading);
+}
+
+.options {
+  display: grid;
+  gap: var(--space-sm);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+/* A reference row: 40 px high, radius 8, with 13 by 9 px of space that holds the 1 px stroke. */
+.option {
+  @include typography.type-style(footer-option);
+
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+  min-block-size: var(--size-action);
+  padding: var(--space-sm) var(--space-md);
+  color: var(--color-footer-option);
+  text-decoration: none;
+  background-color: var(--surface-language-option);
+  border: var(--stroke-standard) solid var(--color-language-option-border);
+  border-radius: var(--radius-md);
+
+  &:hover .name {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    @include focus.focus-ring;
+  }
+}
+
+.current {
+  color: var(--color-footer-option-current);
+  background-color: var(--surface-language-option-current);
+  border-color: var(--color-language-option-current-border);
+}
+
+.flag {
+  flex: none;
+}
+
+.name {
+  overflow-wrap: anywhere;
+}
+
+.tick {
+  flex: none;
+  margin-inline-start: auto;
+}

@@ -22,7 +22,9 @@ function readSourceIcon(file: string): Promise<Buffer> {
 test.describe('Site icons', { tag: [chromiumOnlyTag] }, () => {
   for (const { path: pagePath, status } of [
     { path: '/', status: 200 },
+    { path: '/fi', status: 200 },
     { path: '/missing-page', status: 404 },
+    { path: '/fi/missing-page', status: 404 },
   ]) {
     test(`links each icon once in the head of ${pagePath}`, async ({ page, request }) => {
       const response = await page.goto(pagePath)

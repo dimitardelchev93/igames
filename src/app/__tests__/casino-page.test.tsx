@@ -1,18 +1,32 @@
 import { render, screen } from '@testing-library/react'
 
-import GamesPage, { metadata } from '../casino/page'
+import GamesPage, { generateMetadata } from '../[lang]/casino/page'
+
+jest.mock('@/features/footer/components/SiteFooter', () => ({
+  SiteFooter: () => <p>Site footer</p>,
+}))
+
+function paramsFor(lang: string) {
+  return { params: Promise.resolve({ lang }) } as PageProps<'/[lang]/casino'>
+}
 
 describe('Games page route', () => {
-  it('shows Casino Games as the only level-one heading inside main', () => {
-    render(<GamesPage />)
+  it.each([
+    ['en', 'Casino Games'],
+    ['fi', 'Kasinopelit'],
+  ])('shows the page name in %s as the only level-one heading inside main', async (lang, name) => {
+    render(await GamesPage(paramsFor(lang)))
 
     const headings = screen.getAllByRole('heading', { level: 1 })
     expect(headings).toHaveLength(1)
-    expect(headings[0]).toHaveTextContent('Casino Games')
+    expect(headings[0]).toHaveTextContent(name)
     expect(screen.getByRole('main')).toContainElement(headings[0] ?? null)
+    expect(await generateMetadata(paramsFor(lang))).toEqual({ title: name })
   })
 
-  it('has its own document title', () => {
-    expect(metadata.title).toBe('Casino Games')
+  it('puts the site footer in the footer landmark', async () => {
+    render(await GamesPage(paramsFor('en')))
+
+    expect(screen.getByRole('contentinfo')).toHaveTextContent('Site footer')
   })
 })

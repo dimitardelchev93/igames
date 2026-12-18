@@ -1,5 +1,8 @@
 import { allSiteRoutes } from '../../../tests/helpers/routes'
-import { gamesPagePath, homePagePath, simplePages } from '../routes'
+import { englishDictionary } from '@/i18n/dictionaries/en'
+import { finnishDictionary } from '@/i18n/dictionaries/fi'
+
+import { gamesPagePath, homePagePath, simplePages, type SimplePageKey } from '../routes'
 
 describe('site routes', () => {
   const simplePagePaths = Object.values(simplePages).map(({ path }) => path)
@@ -32,23 +35,52 @@ describe('site routes', () => {
     }
   })
 
-  it('matches the hand-written route table of the browser tests', () => {
-    const pagesInTable = allSiteRoutes
-      .filter(({ status }) => status === 200)
-      .map(({ path, heading }) => ({ path, heading }))
+  it.each([
+    ['en', '', englishDictionary],
+    ['fi', '/fi', finnishDictionary],
+  ] as const)(
+    'matches the hand-written %s rows of the route table of the browser tests',
+    (language, prefix, { common }) => {
+      const pagesInTable = allSiteRoutes
+        .filter((route) => route.status === 200 && route.language === language)
+        .map(({ path, heading }) => ({ path, heading }))
 
-    expect(pagesInTable).toEqual([
-      { path: homePagePath, heading: 'Homepage' },
-      { path: gamesPagePath, heading: 'Casino Games' },
-      ...Object.values(simplePages).map(({ path, name }) => ({ path, heading: name })),
-    ])
+      expect(pagesInTable).toEqual([
+        { path: prefix || homePagePath, heading: common.pageNames.home },
+        { path: `${prefix}${gamesPagePath}`, heading: common.pageNames.games },
+        ...(Object.keys(simplePages) as SimplePageKey[]).map((key) => ({
+          path: `${prefix}${simplePages[key].path}`,
+          heading: common.pageNames[key],
+        })),
+      ])
+      expect(
+        allSiteRoutes.find((route) => route.status === 404 && route.language === language),
+      ).toMatchObject({ path: `${prefix}/missing-page`, heading: common.notFoundHeading })
+    },
+  )
+
+  it('keeps the English page names as they were', () => {
+    expect(englishDictionary.common.pageNames.home).toBe('Homepage')
+    expect(englishDictionary.common.pageNames.games).toBe('Casino Games')
   })
 
+  /**
+   * One route of each template, and the Finnish home page and Games page:
+   * the language changes their document and their text. The Finnish simple
+   * pages and the Finnish not-found page repeat a template.
+   */
   it('keeps one route of each template in the critical set of the browser tests', () => {
     const criticalPaths = allSiteRoutes
       .filter(({ repeatsTemplate }) => !repeatsTemplate)
       .map(({ path }) => path)
 
-    expect(criticalPaths).toEqual([homePagePath, gamesPagePath, '/sports', '/missing-page'])
+    expect(criticalPaths).toEqual([
+      homePagePath,
+      gamesPagePath,
+      '/sports',
+      '/missing-page',
+      '/fi',
+      `/fi${gamesPagePath}`,
+    ])
   })
 })

@@ -1,3 +1,6 @@
+import { englishDictionary } from '../../src/i18n/dictionaries/en'
+import { finnishDictionary } from '../../src/i18n/dictionaries/fi'
+
 import { scope } from './scope'
 
 /**
@@ -53,10 +56,19 @@ export type SiteRoute = Readonly<{
    * `tests/helpers/scope.ts` leaves it out, and the full run tests it.
    */
   repeatsTemplate: boolean
+  /** The language of the page: the `lang` of its root element. */
+  language: 'en' | 'fi'
+  /** The name of the skip link, from the dictionary of the language. */
+  skipLinkName: string
 }>
 
 type SiteRouteInput = Readonly<{ path: string; heading: string }> &
-  Partial<Omit<SiteRoute, 'path' | 'heading'>>
+  Partial<Omit<SiteRoute, 'path' | 'heading' | 'skipLinkName'>>
+
+const skipLinkNames = {
+  en: englishDictionary.common.skipToContent,
+  fi: finnishDictionary.common.skipToContent,
+} as const
 
 const frameLandmarks: readonly TopLevelLandmark[] = ['banner', 'main', 'contentinfo']
 
@@ -65,7 +77,7 @@ const frameLandmarks: readonly TopLevelLandmark[] = ['banner', 'main', 'contenti
  * it is then a 200 page in the frame, and the width sweep checks the whole
  * body.
  */
-function siteRoute({ path, heading, ...rest }: SiteRouteInput): SiteRoute {
+function siteRoute({ path, heading, language = 'en', ...rest }: SiteRouteInput): SiteRoute {
   return {
     name: heading,
     path,
@@ -75,14 +87,26 @@ function siteRoute({ path, heading, ...rest }: SiteRouteInput): SiteRoute {
     landmarks: frameLandmarks,
     requiredContainers: [],
     repeatsTemplate: false,
+    language,
+    skipLinkName: skipLinkNames[language],
     ...rest,
   }
 }
 
 /**
- * Each route of the site. A new route is a new row and no new test code.
- * The simple pages share one template, so each one after the first repeats
- * it.
+ * A Finnish row: the same page under `/fi`. A Finnish simple page repeats
+ * the template of the English one.
+ */
+function finnishRoute(input: SiteRouteInput): SiteRoute {
+  return siteRoute({ language: 'fi', ...input })
+}
+
+/**
+ * Each route of the site, in English and in Finnish. A new route is a new
+ * row and no new test code. The simple pages share one template, so each one
+ * after the first repeats it, and each Finnish simple page repeats it too.
+ * The Finnish home page and Games page are in the critical set: the language
+ * changes their document and their text.
  */
 export const allSiteRoutes: readonly SiteRoute[] = [
   siteRoute({ name: 'Home page', path: '/', heading: 'Homepage' }),
@@ -103,6 +127,30 @@ export const allSiteRoutes: readonly SiteRoute[] = [
     path: '/missing-page',
     heading: 'Page not found',
     status: 404,
+  }),
+  finnishRoute({ name: 'Finnish home page', path: '/fi', heading: 'Etusivu' }),
+  finnishRoute({ name: 'Finnish Games page', path: `/fi${gamesPagePath}`, heading: 'Kasinopelit' }),
+  finnishRoute({ path: '/fi/sports', heading: 'Urheilu', repeatsTemplate: true }),
+  finnishRoute({ path: '/fi/live-casino', heading: 'Live-kasino', repeatsTemplate: true }),
+  finnishRoute({ path: '/fi/rewards', heading: 'Palkinnot', repeatsTemplate: true }),
+  finnishRoute({ path: '/fi/info', heading: 'Infokeskus', repeatsTemplate: true }),
+  finnishRoute({ path: '/fi/deposit', heading: 'Talletus', repeatsTemplate: true }),
+  finnishRoute({ path: '/fi/banking', heading: 'Pankkiasiat', repeatsTemplate: true }),
+  finnishRoute({ path: '/fi/profile', heading: 'Profiili', repeatsTemplate: true }),
+  finnishRoute({ path: '/fi/faq', heading: 'Usein kysytyt kysymykset', repeatsTemplate: true }),
+  finnishRoute({
+    path: '/fi/responsible-gaming',
+    heading: 'Vastuullinen pelaaminen',
+    repeatsTemplate: true,
+  }),
+  finnishRoute({ path: '/fi/terms', heading: 'Käyttöehdot', repeatsTemplate: true }),
+  finnishRoute({ path: '/fi/support', heading: 'Asiakastuki', repeatsTemplate: true }),
+  finnishRoute({
+    name: 'Finnish not found page',
+    path: '/fi/missing-page',
+    heading: 'Sivua ei löytynyt',
+    status: 404,
+    repeatsTemplate: true,
   }),
 ]
 

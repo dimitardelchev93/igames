@@ -8,8 +8,8 @@ import { siteRoutes, type SiteRoute } from '../helpers/routes'
  * landmarks of the route in order, with the level-one heading in main.
  * Other content may sit between them; the page layout task checks it.
  */
-function frameSnapshot({ landmarks, heading }: SiteRoute): string {
-  const lines = ['- link "Skip to main content"']
+function frameSnapshot({ landmarks, heading, skipLinkName }: SiteRoute): string {
+  const lines = [`- link ${JSON.stringify(skipLinkName)}`]
   for (const landmark of landmarks) {
     lines.push(`- ${landmark}${landmark === 'main' ? ':' : ''}`)
     if (landmark === 'main') {
