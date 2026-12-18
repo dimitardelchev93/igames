@@ -40,6 +40,20 @@ describe('GamesPageShell', () => {
   })
 })
 
+describe('GamesPageShell background', () => {
+  it('puts the background in main, hidden from assistive technology', () => {
+    render(
+      <GamesPageShell background={<p>Background slot</p>}>
+        <span>Page content</span>
+      </GamesPageShell>,
+    )
+
+    expect(screen.getByRole('main')).toContainElement(screen.getByText('Background slot'))
+    expect(screen.queryByRole('paragraph')).toBeNull()
+    expect(screen.getByRole('paragraph', { hidden: true })).toHaveTextContent('Background slot')
+  })
+})
+
 describe('GamesPageShell regions', () => {
   it('renders no region element for an empty slot', () => {
     render(
