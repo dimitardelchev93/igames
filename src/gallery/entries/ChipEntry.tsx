@@ -60,7 +60,10 @@ export const chipGalleryEntry: GalleryEntry = {
   placements: [
     { variant: 'selected', uses: ['Category strip: the current category'] },
     { variant: 'default', uses: ['Category strip: the other categories'] },
-    { variant: 'FilterChip', uses: ['Above the results: each active filter, with "Clear all"'] },
+    {
+      variant: 'FilterChip',
+      uses: ['Above the results: each active filter, with "Clear suppliers"'],
+    },
   ],
   Examples: ChipExamples,
   FrameExamples: ChipFrameExamples,

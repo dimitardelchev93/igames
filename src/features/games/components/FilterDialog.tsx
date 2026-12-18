@@ -19,7 +19,7 @@ type FilterDialogProps = Readonly<{
  * the narrowest windows and a drawer at the start side from the
  * filters-drawer breakpoint. It holds the suppliers; the sort order stays
  * above the grid. A change applies at once. "Show N games" closes the form;
- * "Clear all" removes each supplier and leaves the form open.
+ * "Clear suppliers" removes each supplier and leaves the form open.
  */
 export function FilterDialog({ returnFocus }: FilterDialogProps) {
   const { filters, results, text, language, filterFormOpen, closeFilterForm, changeFilters } =
@@ -40,7 +40,7 @@ export function FilterDialog({ returnFocus }: FilterDialogProps) {
             disabled={filters.suppliers.length === 0}
             onClick={() => changeFilters(withoutSuppliers)}
           >
-            {text.clearAll}
+            {text.clearSuppliers}
           </Button>
           <Button variant="primary" onClick={closeFilterForm}>
             {countedText(text.showGames, results.total, language)}

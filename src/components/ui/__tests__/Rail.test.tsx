@@ -713,3 +713,140 @@ describe('Rail mouse drag', () => {
     expect(scrollTo).toHaveBeenCalledWith({ left: 512, behavior: 'smooth' })
   })
 })
+
+describe('Rail that keeps the current item clear', () => {
+  const itemWidth = 90
+  const itemPitch = 100
+  let keepClearCallbacks: (() => void)[] = []
+
+  class KeepClearResizeObserver {
+    constructor(private readonly callback: () => void) {
+      keepClearCallbacks.push(callback)
+    }
+    observe() {}
+    unobserve() {}
+    disconnect() {
+      keepClearCallbacks = keepClearCallbacks.filter((callback) => callback !== this.callback)
+    }
+  }
+
+  function CategoryRail({ current }: Readonly<{ current: number }>) {
+    return (
+      <Rail label="Categories" fade="end" keepCurrentClear>
+        {['All', 'Slots', 'Live', 'Table', 'Cards', 'Weekly'].map((name, index) => (
+          <RailItem key={name}>
+            <a href={`#${name}`} aria-current={index === current ? 'page' : undefined}>
+              {name}
+            </a>
+          </RailItem>
+        ))}
+      </Rail>
+    )
+  }
+
+  /** A row 336 px wide with a 59 px fade, each item 90 px wide at a 100 px pitch. */
+  function laidOut(list: HTMLElement): HTMLElement {
+    list.style.scrollPaddingInlineEnd = '59px'
+    list.getBoundingClientRect = () => ({ left: 0, right: 336, width: 336 }) as DOMRect
+    within(list)
+      .getAllByRole('listitem')
+      .forEach((item, index) => {
+        item.getBoundingClientRect = () => {
+          const left = index * itemPitch - list.scrollLeft
+          return { left, right: left + itemWidth, width: itemWidth } as DOMRect
+        }
+      })
+    return list
+  }
+
+  function showCategoryRail(current: number) {
+    const view = render(<CategoryRail current={current} />)
+    const list = laidOut(screen.getByRole('list', { name: 'Categories' }))
+    return { view, list }
+  }
+
+  function measureAgain() {
+    act(() => {
+      keepClearCallbacks.forEach((callback) => callback())
+    })
+  }
+
+  /** The rail sees a new `aria-current` through a mutation record, which comes in a microtask. */
+  async function changeCurrent(view: ReturnType<typeof render>, current: number) {
+    view.rerender(<CategoryRail current={current} />)
+    await act(() => Promise.resolve())
+  }
+
+  beforeEach(() => {
+    keepClearCallbacks = []
+    globalThis.ResizeObserver = KeepClearResizeObserver as unknown as typeof ResizeObserver
+  })
+
+  it('moves the row so that the current item ends before the fade', () => {
+    const { list } = showCategoryRail(5)
+
+    measureAgain()
+
+    expect(list.scrollLeft).toBe(313)
+  })
+
+  it('moves the row again when the current item changes', async () => {
+    const { view, list } = showCategoryRail(5)
+    measureAgain()
+
+    await changeCurrent(view, 0)
+
+    expect(list.scrollLeft).toBe(0)
+  })
+
+  it('leaves the row where the visitor moved it, until the current item changes', async () => {
+    const { view, list } = showCategoryRail(5)
+    fireEvent.wheel(list)
+    list.scrollLeft = 40
+
+    measureAgain()
+    expect(list.scrollLeft).toBe(40)
+
+    await changeCurrent(view, 4)
+    expect(list.scrollLeft).toBe(213)
+  })
+
+  it.each(['data-dragging', 'data-coasting'])(
+    'leaves the row alone while the track has %s',
+    (name) => {
+      const { list } = showCategoryRail(5)
+      list.setAttribute(name, '')
+
+      measureAgain()
+
+      expect(list.scrollLeft).toBe(0)
+    },
+  )
+
+  it('leaves the row to the focus correction while an item has keyboard focus', () => {
+    const { list } = showCategoryRail(5)
+    within(list).getByRole('link', { name: 'All' }).focus()
+
+    measureAgain()
+
+    expect(list.scrollLeft).toBe(0)
+  })
+
+  it('does nothing without the option', () => {
+    render(
+      <Rail label="Plain" fade="end">
+        <RailItem>
+          <a href="#one" aria-current="page">
+            One
+          </a>
+        </RailItem>
+      </Rail>,
+    )
+    const list = laidOut(screen.getByRole('list', { name: 'Plain' }))
+    list.getBoundingClientRect = () => ({ left: 0, right: 50, width: 50 }) as DOMRect
+
+    measureAgain()
+
+    expect(list.scrollLeft).toBe(0)
+  })
+})
