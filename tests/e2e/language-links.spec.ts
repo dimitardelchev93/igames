@@ -91,7 +91,9 @@ test.describe('Language links that keep the address', () => {
     'a press before hydration keeps the parameters',
     { tag: [chromiumOnlyTag] },
     async ({ page }) => {
-      await page.route('**/_next/static/chunks/**', (route) => route.abort())
+      await page.route('**/_next/static/chunks/**', (route) =>
+        route.request().resourceType() === 'script' ? route.abort() : route.continue(),
+      )
       await page.goto(`${gamesPagePath}${catalogueSearch}`)
       const link = languageLink(page, 'Language', 'Suomi')
       await expect(link).toBeVisible()
