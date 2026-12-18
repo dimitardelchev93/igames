@@ -14,6 +14,15 @@ type Reach = Readonly<{ back: boolean; forward: boolean }>
 /** The scroll position may stop a fraction of a pixel short of its end. */
 const endTolerance = 1
 
+/**
+ * A browser can run its own focus scroll after the rail's correction, or
+ * report the scroll position late (WebKit on a touch screen does both). So
+ * for a short time after a focus the rail checks the item again each time
+ * the scrolling settles.
+ */
+const focusSettleDelay = 100
+const focusSettleWindow = 800
+
 function trackOf(anchor: HTMLElement | null): HTMLElement | null {
   return anchor?.parentElement?.querySelector<HTMLElement>(':scope > ul') ?? null
 }
@@ -92,10 +101,22 @@ export function RailBehaviour({ controls }: Readonly<{ controls?: RailControlLab
     const keepFocusClear = (event: FocusEvent) => {
       const item = event.target instanceof Element ? event.target.closest('li') : null
       if (!item || item.parentElement !== track) return
-      requestAnimationFrame(() => {
+      const correct = () => {
+        if (!item.contains(document.activeElement)) return
         const distance = distanceToClear(track, item)
         if (distance !== 0) track.scrollBy({ left: distance, behavior: 'instant' })
-      })
+      }
+      let settleTimer = window.setTimeout(correct, focusSettleDelay)
+      const correctWhenSettled = () => {
+        window.clearTimeout(settleTimer)
+        settleTimer = window.setTimeout(correct, focusSettleDelay)
+      }
+      track.addEventListener('scroll', correctWhenSettled, { passive: true })
+      window.setTimeout(
+        () => track.removeEventListener('scroll', correctWhenSettled),
+        focusSettleWindow,
+      )
+      requestAnimationFrame(correct)
     }
     update()
     track.addEventListener('scroll', update, { passive: true })

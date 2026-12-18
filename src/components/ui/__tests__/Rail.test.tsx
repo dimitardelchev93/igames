@@ -199,4 +199,34 @@ describe('Rail', () => {
 
     expect(scrollBy).toHaveBeenCalledWith({ left: 91, behavior: 'instant' })
   })
+
+  it('corrects again when a late browser scroll settles with the focused item under the fade', () => {
+    jest.useFakeTimers()
+    jest.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      callback(0)
+      return 0
+    })
+    const list = showRail(false)
+    list.style.scrollPaddingInlineEnd = '59px'
+    list.getBoundingClientRect = () => ({ left: 0, right: 336 }) as DOMRect
+    const scrollBy = jest.fn()
+    list.scrollBy = scrollBy as typeof list.scrollBy
+    const third = within(list).getAllByRole('listitem')[2]
+    if (!third) throw new Error('The rail has no third item')
+    third.getBoundingClientRect = () => ({ left: 100, right: 212 }) as DOMRect
+    within(list).getByRole('link', { name: 'Three' }).focus()
+    act(() => {
+      jest.advanceTimersByTime(300)
+    })
+    expect(scrollBy).not.toHaveBeenCalled()
+
+    third.getBoundingClientRect = () => ({ left: 256, right: 368 }) as DOMRect
+    fireEvent.scroll(list)
+    act(() => {
+      jest.advanceTimersByTime(100)
+    })
+
+    expect(scrollBy).toHaveBeenCalledWith({ left: 91, behavior: 'instant' })
+    jest.useRealTimers()
+  })
 })
