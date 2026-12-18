@@ -15,6 +15,7 @@ import styles from './DialogDemos.module.scss'
 import { GalleryIcon } from './GalleryIcon'
 import { demoFilterOptions, longFinnishLabels } from './galleryContent'
 import { Specimen, SpecimenGroup } from './Specimen'
+import { gamesPageRoute } from '@/gallery/galleryRoutes'
 
 type OpenDialog = 'details' | 'menu' | 'filters' | 'finnish' | null
 type DetailsView = 'details' | 'sign-in'
@@ -133,7 +134,7 @@ export function DialogDemos() {
           <ul className={styles.menu}>
             {(['Casino', 'Live casino', 'Rewards'] as const).map((name) => (
               <li key={name}>
-                <NavLink href="/" placement="menu" current={name === 'Casino'}>
+                <NavLink href={gamesPageRoute} placement="menu" current={name === 'Casino'}>
                   {name}
                 </NavLink>
               </li>

@@ -31,6 +31,7 @@ test.describe('Page shell', () => {
 
       const response = await page.goto(route.path)
       expect(response?.status()).toBe(route.status)
+      await expect(page.locator('html')).toHaveAttribute('lang', route.language)
 
       await expect(page.getByRole('heading', { level: 1, name: route.heading })).toBeVisible()
       await expect
@@ -50,7 +51,7 @@ test.describe('Page shell', () => {
       await expect(page.getByRole('heading', { level: 1, name: route.heading })).toBeVisible()
 
       await page.keyboard.press('Tab')
-      const skipLink = page.getByRole('link', { name: 'Skip to main content' })
+      const skipLink = page.getByRole('link', { name: route.skipLinkName })
       await expect(skipLink).toBeFocused()
       await expect(skipLink).toBeInViewport()
 

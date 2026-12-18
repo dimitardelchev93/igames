@@ -54,13 +54,15 @@ The second command downloads the browsers for the browser tests into the user ca
 
 | Path | Content |
 | --- | --- |
-| `src/app/` | Routes only: `layout.tsx`, `page.tsx` (the home page), `casino/page.tsx` (the Games page), `[page]/page.tsx` (the simple pages), `not-found.tsx`, `api/health/route.ts` |
+| `src/app/` | Routes only. `[lang]/` holds the root layout and each page in each language: `[lang]/layout.tsx`, `[lang]/page.tsx` (the home page), `[lang]/casino/page.tsx` (the Games page), `[lang]/[page]/page.tsx` (the simple pages). `global-not-found.tsx` (the 404 page), `gallery/layout.tsx` (the root layout of the gallery), `api/health/route.ts` |
 | `src/components/layout/` | The page frame, the page heading and the simple page |
 | `src/config/` | Shared constants, such as the id of the main landmark |
 | `src/components/ui/` | The shared UI primitives, each with its SCSS Module and tests |
 | `src/gallery/` | The component gallery: one entry file per component in `entries/` |
 | `src/assets/icons/` | Icon files that the components and the gallery import |
 | `src/features/<feature>/` | Feature components, hooks, helpers and their tests |
+| `src/i18n/` | Languages, the language of an address, the language cookie, and the dictionary of interface text for each language |
+| `src/content/` | The data access layer of editorial content: a mock CMS entry for each section, read on the server |
 | `src/sass/` | Design tokens, the colour palette, named text styles, reset, fluid functions, breakpoint, layout and focus mixins, global styles |
 | `src/fonts/` | Font declarations, one CSS variable per family |
 | `tests/e2e/` | Playwright tests |
@@ -93,7 +95,7 @@ The gallery shows each primitive of `src/components/ui/` with each variant and s
 
 The first five sections draw the foundations: every text style with an English and a Finnish specimen, every spacing value and size, every colour, line width, radius and shadow, and every icon file. All colour values live in one palette, `src/sass/_colors.scss`; a part takes a named text style and a spacing, colour, radius, line or shadow name, and a unit test fails on a literal value in a part.
 
-The last section, "Footer and providers foundations", shows the footer and providers tokens, type styles and icons. Their composites belong to the footer and providers features.
+The section "Footer and providers foundations" shows the footer and providers tokens, type styles and icons. The "Footer" section shows the footer composites of `src/features/footer/` in English and Finnish, which read their content through `src/content/` as a page does.
 
 **Walkthrough, two minutes.**
 
@@ -103,7 +105,7 @@ The last section, "Footer and providers foundations", shows the footer and provi
 4. In Dialog, open "Filters" in a window below 600 px: the form fills the screen and "Show results" stays in view. Widen the window past 1100 px with the form open: the dialog closes and focus moves to the same control in the sidebar.
 5. In "Reference check", compare each control with the 1600 px reference on its reference background.
 
-**Add a component.** Write `src/gallery/entries/<Name>Entry.tsx` that exports a `GalleryEntry` (`src/gallery/galleryEntry.ts`): a title, a summary, where it appears, an `Examples` component with each variant and state, and optionally `FrameExamples` for the container frames. Then add one line to `galleryEntries` in `src/gallery/galleryEntries.ts`. The gallery browser tests check the new section for automated accessibility rules and layout faults at each width.
+**Add a component.** Write `src/gallery/entries/<Name>Entry.tsx` that exports a `GalleryEntry` (`src/gallery/galleryEntry.ts`): a title, a summary, where it appears, an `Examples` component with each variant and state, and optionally `FrameExamples` for the container frames, which gets the `frameWidth` of its frame (each frame renders its own copy, so a part with landmarks can name each copy apart). Then add one line to `galleryEntries` in `src/gallery/galleryEntries.ts`. The gallery browser tests check the new section for automated accessibility rules and layout faults at each width.
 
 ## Responsive rules
 
@@ -112,6 +114,26 @@ The last section, "Footer and providers foundations", shows the footer and provi
 - **Page grid.** `main` is a grid with the lines `window-start`, `content-start`, `content-end` and `window-end` (`src/sass/_layout.scss`). Each child of `main` is a column section and a `content` query container. A rail that continues to the window edge uses `column-to-window-end`; a band from edge to edge uses `window-wide`. Do not use `100vw` for a width: it includes the scrollbar.
 - **Query containers.** A container is one section, not the whole column. In current Chromium and Firefox, `container-type: inline-size` adds no layout containment. Older engines of the support list can add it, and then a fixed or absolute descendant takes the section as its containing block. So an overlay uses the top layer (a modal `dialog` or a popover), and a part that leaves the column belongs to a section placed with `column-to-window-end` or `window-wide`.
 - **Scrollers.** A part that is designed to scroll sideways has the attribute `data-scroller` (`src/config/scrollers.ts`) and `overflow-x: auto`. The width sweep accepts content outside the window only inside such a part. Never hide a fault with `overflow: hidden`.
+
+## Language, text and content
+
+- **The address is the language.** English is at `/` and Finnish is the same path after `/fi`. The server renders each address in its language and sets `lang` on the root element; nothing in the browser stores the language. `src/i18n/languageAddress.ts` gives the language of a path, the path of a page in a language, and `addressInLanguage`, which keeps the whole query string and the hash. Never build a language path by hand.
+- **Two kinds of text.** Interface text (headings, labels, messages that the code owns) is in the dictionary, `src/i18n/dictionaries/<language>.ts`, grouped by feature: `common`, `footer`, `header`, `catalogue`, `promotions`, `account`. Editorial text (intros, legal lines, lists and their order) is content, `src/content/entries/<section>.ts`. Product names, game names, supplier names and the brand stay the same in each language.
+- **A new string.** Interface text: add the key to `en.ts`, then to `fi.ts`; the type of the Finnish dictionary refuses a missing key. Content: add a field to the shared part when it is the same in each language, or to each language of the localized part.
+- **Server only.** A Server Component calls `getDictionary(language)` and `await getSectionContent(section, language)` and passes a client component only the strings that it needs, as props. So the text of the other language is not in the browser bundle of a page. A unit test fails when a `'use client'` file imports a dictionary or the content layer.
+- **A real CMS later.** Only the body of `getSectionContent` changes: it fetches the entry, checks the response at that boundary and returns the same shape. Keep secrets and `process.env` in that layer. A page calls the layer directly, not an API route of its own: the pages are prerendered at build time, when no server runs.
+- **In a test.** A component test passes a dictionary group and a resolved entry as props: `resolveEntry(footerEntry, 'fi')` from `src/content/contentEntry.ts`. A browser test reads the expected text from the same dictionary or entry, not from a copy.
+- **State that must stay after a language change lives in the address.** The switch goes to the same page in the other language with the same query string and hash, and a client component starts again with its first state. So a filter, a sort order or the count of loaded results that must stay after the switch is in the query string.
+- **The language cookie** (`igames-language`, `src/i18n/languageCookie.ts`) only remembers the last choice for a later first visit to `/`. It holds `en` or `fi` and nothing else, and it is not HttpOnly, because the switch writes it at the click.
+- **Routes and the proxy.** The pages live under `src/app/[lang]/` and are prerendered for `en` and `fi`. `src/proxy.ts` calls `routeLanguage` (`src/i18n/languageProxy.ts`) for each request except `/api/`, `/_next/` and files:
+  - An English address is served from the `/en` segment by a rewrite, so `/` answers 200 with no redirect. `/en` and `/en/...` redirect with 308 to the address without `/en`, with the query string.
+  - A typed visit to `/` (no referrer site) with the Finnish choice in the cookie goes to `/fi` with 307 and `Cache-Control: private, no-store`.
+  - The proxy writes the cookie only on a click on a link of the site that loads a new document, which is the switch without JavaScript. A typed address does not change the choice.
+  - Two request headers belong to the proxy, and it removes a client copy of each. `x-igames-language-rewrite` marks its own rewrite: with `HOSTNAME=127.0.0.1` the rewritten request passes the proxy a second time, and the marker stops the `/en` redirect there. Its value is new in each server process. `x-igames-language` gives the global not-found page the language of the address.
+  - `/gallery` goes through unchanged: it is a route of the gallery build only.
+- **The 404 page.** The root layout is in a dynamic segment, so a not-found file in the segment is not used. `src/app/global-not-found.tsx` (`experimental.globalNotFound` in `next.config.ts`) renders the frame, the heading, a link to the Games page and the footer in the language of the address. An unknown simple page and an unknown first segment are not routes (`dynamicParams = false`), so each answers 404.
+- **A link.** `localizedRoute(path, language)` gives the typed address of a page in a language. The route types do not hold `/` or `/casino` as literals, because each page is under `[lang]`.
+- **The switch** (`LanguageSwitch`) is a list of normal links, so it works without JavaScript. With JavaScript a click writes the cookie, keeps the query string and the hash, does not scroll and keeps the focus on the chosen language. Without JavaScript the query string and the hash are not kept, and the new page opens at the top: the links are prerendered and cannot know them.
 
 ## When to run which tests
 

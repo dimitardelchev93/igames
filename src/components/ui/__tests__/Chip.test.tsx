@@ -2,6 +2,9 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { Chip } from '../Chip'
+import { localizedRoute } from '@/i18n/languageAddress'
+
+const gamesPageRoute = localizedRoute('/casino', 'en')
 
 describe('Chip', () => {
   it('is a toggle button that reports its selected state', async () => {
@@ -27,7 +30,7 @@ describe('Chip', () => {
 
   it('is a link with aria-current when it has an address', () => {
     render(
-      <Chip href="/" selected icon={<svg data-testid="icon" />}>
+      <Chip href={gamesPageRoute} selected icon={<svg data-testid="icon" />}>
         All
       </Chip>,
     )

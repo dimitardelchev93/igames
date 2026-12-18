@@ -11,9 +11,9 @@ export type ComponentPlacement = Readonly<{ variant: string; uses: readonly stri
  * `galleryEntries`.
  *
  * - `Examples` shows each variant and each state at its natural size.
- * - `FrameExamples` is what each container-width frame shows. Leave it out
- *   for a part that does not depend on its container, such as a dialog in
- *   the top layer.
+ * - `FrameExamples` is what each container-width frame shows. It gets the
+ *   width of its frame. Leave it out for a part that does not depend on its
+ *   container, such as a dialog in the top layer.
  */
 export type GalleryEntry = Readonly<{
   id: string
@@ -21,5 +21,5 @@ export type GalleryEntry = Readonly<{
   summary: string
   placements: readonly ComponentPlacement[]
   Examples: ComponentType
-  FrameExamples?: ComponentType
+  FrameExamples?: ComponentType<Readonly<{ frameWidth: number }>>
 }>

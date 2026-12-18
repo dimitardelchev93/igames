@@ -4,6 +4,7 @@ import type { GalleryEntry } from '../galleryEntry'
 import { longFinnishLabels } from '../galleryContent'
 import { Specimen, SpecimenGroup } from '../Specimen'
 import styles from './NavLinkEntry.module.scss'
+import { gamesPageRoute } from '@/gallery/galleryRoutes'
 
 const destinations = ['Casino', 'Live casino', 'Rewards'] as const
 
@@ -16,7 +17,7 @@ function NavLinkExamples() {
             <ul className={styles.row}>
               {destinations.map((name) => (
                 <li key={name}>
-                  <NavLink href="/" placement="header" current={name === 'Casino'}>
+                  <NavLink href={gamesPageRoute} placement="header" current={name === 'Casino'}>
                     {name}
                   </NavLink>
                 </li>
@@ -31,7 +32,7 @@ function NavLinkExamples() {
             <ul className={styles.column}>
               {[...destinations, longFinnishLabels.word].map((name) => (
                 <li key={name}>
-                  <NavLink href="/" placement="menu" current={name === 'Casino'}>
+                  <NavLink href={gamesPageRoute} placement="menu" current={name === 'Casino'}>
                     {name}
                   </NavLink>
                 </li>

@@ -48,7 +48,7 @@ export function PageLayoutDemo() {
         <CatalogueFrame
           heading={
             <LayoutPlaceholder label="Heading" blockSize={sizes.catalogueHeading}>
-              <GamesHeading />
+              <GamesHeading>Casino Games</GamesHeading>
             </LayoutPlaceholder>
           }
           sidebar={

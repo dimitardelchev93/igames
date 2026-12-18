@@ -16,6 +16,11 @@ export type ContrastException = Readonly<{ name: string; foreground: string; rat
  */
 export const knownContrastExceptions: readonly ContrastException[] = [
   { name: 'footer licence text, white at 38% on the footer', foreground: '#776d81', ratio: 3.52 },
+  {
+    name: 'footer licence text, white at 38% on the footer backdrop of a page, on pixels',
+    foreground: '#ffffff61',
+    ratio: 3.54,
+  },
   { name: 'providers eyebrow, brand violet on the panel', foreground: '#8a2be2', ratio: 3.08 },
 ]
 
