@@ -13,6 +13,17 @@
  */
 $content-container: content;
 
+/**
+ * The footer content: the inner column of the footer, without its inline
+ * padding. A footer column holds 208 px: the widest link, the Finnish
+ * "Usein kysytyt kysymykset", is 202 px at normal text size in each engine,
+ * and 6 px leave room for font differences. Two columns need 2 × 208 px and
+ * one 48 px gap; four columns of 1.6, 1, 1 and 1 parts need 4.6 × 208 px and
+ * three gaps. The widths are px, so at 200 % text the four columns stay and
+ * the labels wrap.
+ */
+$footer-container: footer;
+
 $breakpoints: (
   header-compact-actions: (
     width: 600px,
@@ -58,6 +69,18 @@ $breakpoints: (
     query: container,
     container: $content-container,
     provisional: true,
+  ),
+  footer-2-columns: (
+    width: 464px,
+    query: container,
+    container: $footer-container,
+    provisional: false,
+  ),
+  footer-4-columns: (
+    width: 1101px,
+    query: container,
+    container: $footer-container,
+    provisional: false,
   ),
 );
 

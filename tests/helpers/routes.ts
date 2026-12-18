@@ -79,13 +79,15 @@ const frameLandmarks: readonly TopLevelLandmark[] = ['banner', 'main', 'contenti
 
 /**
  * The query containers of the Games page: the results slot holds the game
- * grid, the content column chooses the presentation of the filter form, and
- * each item of the promotion rail chooses the layout of its panel.
+ * grid, the content column chooses the presentation of the filter form,
+ * each item of the promotion rail chooses the layout of its panel, and the
+ * footer content chooses the layout of its columns.
  */
 const gamesCatalogueContainers: readonly RequiredContainer[] = [
   { container: 'game-grid', component: '[data-layout-slot="results"] > *' },
   { container: 'content', component: '[data-layout-slot="results"]' },
   { container: 'promotion-panel', component: '[data-layout-slot="promotions"] li > *' },
+  { container: 'footer', component: '[data-layout-slot="footer"] > * > :first-child' },
 ]
 
 /**
