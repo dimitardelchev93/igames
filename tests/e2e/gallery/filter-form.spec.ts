@@ -1,22 +1,21 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { gallerySection, openGallery } from '../../helpers/gallery'
-import { setWindowWidth } from '../../helpers/layout'
+import { scrollLockAttribute } from '../../../src/components/ui/scrollLock'
+import {
+  galleryFiltersButtonName,
+  gallerySection,
+  openGallery,
+  openGalleryDialog,
+} from '../../helpers/gallery'
+import { readClientWidth, setWindowWidth } from '../../helpers/layout'
 import { ownViewportTag } from '../../helpers/tags'
-
-const scrollLockAttribute = 'data-scroll-locked'
 
 function filterDemo(page: Page) {
   return gallerySection(page, 'Dialog')
 }
 
-async function openFilters(page: Page) {
-  await filterDemo(page)
-    .getByRole('button', { name: /^Filters \(\d+\)$/ })
-    .click()
-  const dialog = page.getByRole('dialog', { name: 'Filters' })
-  await expect(dialog).toBeVisible()
-  return dialog
+function openFilters(page: Page) {
+  return openGalleryDialog(page, galleryFiltersButtonName, 'Filters')
 }
 
 test.describe('Filter form in three presentations', { tag: [ownViewportTag] }, () => {
@@ -82,7 +81,7 @@ test.describe('Dialog placement change', () => {
     await openGallery(page)
     await filterDemo(page).getByRole('button', { name: 'Open the placement switch' }).click()
     const dialog = page.getByRole('dialog', { name: 'Placement switch' })
-    const contentWidth = await page.evaluate(() => document.documentElement.clientWidth)
+    const contentWidth = await readClientWidth(page)
 
     await dialog.getByRole('radio', { name: 'Centre' }).focus()
     await page.keyboard.press('ArrowDown')

@@ -1,19 +1,17 @@
 import { expect, test } from '@playwright/test'
 
 import { decorationAttribute } from '../../../src/config/layoutAttributes'
-import { layoutSlotAttribute } from '../../../src/config/layoutSlots'
+import { layoutSlotAttribute, pageRegionNames } from '../../../src/config/layoutSlots'
 import { findAccessibilityViolations } from '../../helpers/accessibility'
 import { openGallery } from '../../helpers/gallery'
 import { readContainerBreakpoints } from '../../helpers/breakpoints'
 import { findContainerCrossings } from '../../helpers/container-probe'
-import { findLayoutFaults, setWindowWidth } from '../../helpers/layout'
+import { findLayoutFaults, readClientWidth, setWindowWidth } from '../../helpers/layout'
 import {
   findOrderFaults,
   findPageEndFault,
-  measuredRegions,
   type MeasuredSlot,
   openPageLayoutDemo,
-  readClientWidth,
   readInnerColumn,
   readSlotBoxes,
   type SlotBox,
@@ -83,7 +81,7 @@ test.describe('Page layout', () => {
       const boxes = await readSlotBoxes(page)
       const clientWidth = await readClientWidth(page)
       for (const fault of [
-        ...findOrderFaults(boxes, measuredRegions, clientWidth),
+        ...findOrderFaults(boxes, pageRegionNames, clientWidth),
         ...findOrderFaults(boxes, catalogueOrder, clientWidth),
         ...(await findLayoutFaults(page, 'body')),
         ...[await findPageEndFault(page)].filter((fault) => fault !== null),

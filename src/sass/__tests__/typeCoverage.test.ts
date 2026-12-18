@@ -1,5 +1,6 @@
 /** @jest-environment node */
-import { compileSass, readDeclarations } from './compileSass'
+import { compileSass } from '../../../tests/helpers/sass'
+import { readDeclarations } from './compileSass'
 import { readMediaTokens, readRootTokens, resolvePixels, type Tokens } from './readTokens'
 
 type ReferenceTextStyle = Readonly<{

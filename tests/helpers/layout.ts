@@ -188,3 +188,11 @@ export async function sweepWidths(
   }
   return faults
 }
+
+/**
+ * The width of the window without a classic scrollbar: the width that the
+ * page content can use.
+ */
+export async function readClientWidth(page: Page): Promise<number> {
+  return page.evaluate(() => document.documentElement.clientWidth)
+}

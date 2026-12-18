@@ -1,10 +1,10 @@
 import { NavLink } from '@/components/ui/NavLink'
 
 import type { GalleryEntry } from '../galleryEntry'
-import { longFinnishLabels } from '../galleryContent'
+import { longFinnishLabels } from '../utils/galleryContent'
 import { Specimen, SpecimenGroup } from '../Specimen'
 import styles from './NavLinkEntry.module.scss'
-import { gamesPageRoute } from '@/gallery/galleryRoutes'
+import { gamesPageRoute } from '@/gallery/utils/galleryRoutes'
 
 const destinations = ['Casino', 'Live casino', 'Rewards'] as const
 

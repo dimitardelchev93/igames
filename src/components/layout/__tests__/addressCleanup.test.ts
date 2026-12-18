@@ -1,3 +1,5 @@
+import { visit } from '../../../../tests/helpers/documentAddress'
+
 import { mergeRepeatedSlashesScript } from '../addressCleanup'
 
 function runCleanup() {
@@ -5,10 +7,6 @@ function runCleanup() {
   script.textContent = mergeRepeatedSlashesScript
   document.head.append(script)
   script.remove()
-}
-
-function visit(address: string) {
-  window.history.replaceState(null, '', `${window.location.origin}${address}`)
 }
 
 describe('mergeRepeatedSlashesScript', () => {

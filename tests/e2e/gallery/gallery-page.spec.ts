@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { findAccessibilityViolations } from '../../helpers/accessibility'
-import { openGallery } from '../../helpers/gallery'
+import { galleryFrame, openGallery } from '../../helpers/gallery'
 import { findLayoutFaults, setWindowWidth } from '../../helpers/layout'
 import { setRootFontSize } from '../../helpers/text-size'
 
@@ -52,9 +52,7 @@ test.describe('Component gallery', () => {
       'Divider',
     ]) {
       for (const width of [280, 402, 768, 1280]) {
-        await expect(
-          page.getByRole('region', { name: `${title} in a ${width} px container`, exact: true }),
-        ).toBeAttached()
+        await expect(galleryFrame(page, title, width)).toBeAttached()
       }
     }
   })

@@ -1,0 +1,40 @@
+import { avatarGalleryEntry } from '../entries/AvatarEntry'
+import { badgeGalleryEntry } from '../entries/BadgeEntry'
+import { buttonGalleryEntry } from '../entries/ButtonEntry'
+import { carouselDotsGalleryEntry } from '../entries/CarouselDotsEntry'
+import { checkboxGalleryEntry } from '../entries/CheckboxEntry'
+import { chipGalleryEntry } from '../entries/ChipEntry'
+import { dialogGalleryEntry } from '../entries/DialogEntry'
+import { dividerGalleryEntry } from '../entries/DividerEntry'
+import { footerGalleryEntry } from '../entries/FooterEntry'
+import { footerFoundationsGalleryEntry } from '../entries/FooterFoundationsEntry'
+import { iconButtonGalleryEntry } from '../entries/IconButtonEntry'
+import { navLinkGalleryEntry } from '../entries/NavLinkEntry'
+import { noticeGalleryEntry } from '../entries/NoticeEntry'
+import { progressBarGalleryEntry } from '../entries/ProgressBarEntry'
+import { selectGalleryEntry } from '../entries/SelectEntry'
+import { textFieldGalleryEntry } from '../entries/TextFieldEntry'
+import type { GalleryEntry } from '../galleryEntry'
+
+/**
+ * The components of the gallery, from the top of the page down. To add a
+ * component, write its entry file in `entries/` and add one line here.
+ */
+export const galleryEntries: readonly GalleryEntry[] = [
+  navLinkGalleryEntry,
+  buttonGalleryEntry,
+  iconButtonGalleryEntry,
+  badgeGalleryEntry,
+  avatarGalleryEntry,
+  progressBarGalleryEntry,
+  carouselDotsGalleryEntry,
+  chipGalleryEntry,
+  checkboxGalleryEntry,
+  selectGalleryEntry,
+  textFieldGalleryEntry,
+  noticeGalleryEntry,
+  dialogGalleryEntry,
+  dividerGalleryEntry,
+  footerFoundationsGalleryEntry,
+  footerGalleryEntry,
+]

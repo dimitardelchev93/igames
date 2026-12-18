@@ -1,4 +1,4 @@
-import { compileSass } from './compileSass'
+import { compileSass } from '../../../tests/helpers/sass'
 import { type LengthUnit, lengthInPixels, rootFontSize } from './cssLengths'
 
 export type Tokens = ReadonlyMap<string, string>

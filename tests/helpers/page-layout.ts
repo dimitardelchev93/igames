@@ -1,26 +1,18 @@
 import { expect, type Page } from '@playwright/test'
 
-import { layoutSlotAttribute } from '../../src/config/layoutSlots'
-import { galleryPageLayoutPath } from '../../src/gallery/galleryContent'
+import {
+  layoutSlotAttribute,
+  type CatalogueSlotName,
+  type PageRegionName,
+} from '../../src/config/layoutSlots'
+import { galleryPageLayoutPath } from '../../src/gallery/utils/galleryRoutes'
 
 export type SlotBox = Readonly<{ x: number; y: number; width: number; height: number }>
 
 /**
- * The page regions and catalogue slots that the layout tests measure, in the
- * order of the page.
+ * The page regions and catalogue slots that the layout tests measure.
  */
-export const measuredRegions = [
-  'header',
-  'promotions',
-  'categories',
-  'catalogue',
-  'article',
-  'providers',
-  'footer',
-] as const
-
-export type MeasuredSlot =
-  (typeof measuredRegions)[number] | 'heading' | 'sidebar' | 'toolbar' | 'results' | 'loadMore'
+export type MeasuredSlot = PageRegionName | CatalogueSlotName
 
 /**
  * Opens the page layout demo of the gallery.
@@ -84,10 +76,6 @@ export async function findPageEndFault(page: Page): Promise<string | null> {
       ? `the document is ${documentHeight} px high, but the footer ends at ${footerEnd}`
       : null
   })
-}
-
-export async function readClientWidth(page: Page): Promise<number> {
-  return page.evaluate(() => document.documentElement.clientWidth)
 }
 
 /**

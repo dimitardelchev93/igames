@@ -105,7 +105,7 @@ The section "Footer and providers foundations" shows the footer and providers to
 4. In Dialog, open "Filters" in a window below 600 px: the form fills the screen and "Show results" stays in view. Widen the window past 1100 px with the form open: the dialog closes and focus moves to the same control in the sidebar.
 5. In "Reference check", compare each control with the 1600 px reference on its reference background.
 
-**Add a component.** Write `src/gallery/entries/<Name>Entry.tsx` that exports a `GalleryEntry` (`src/gallery/galleryEntry.ts`): a title, a summary, where it appears, an `Examples` component with each variant and state, and optionally `FrameExamples` for the container frames, which gets the `frameWidth` of its frame (each frame renders its own copy, so a part with landmarks can name each copy apart). Then add one line to `galleryEntries` in `src/gallery/galleryEntries.ts`. The gallery browser tests check the new section for automated accessibility rules and layout faults at each width.
+**Add a component.** Write `src/gallery/entries/<Name>Entry.tsx` that exports a `GalleryEntry` (`src/gallery/galleryEntry.ts`): a title, a summary, where it appears, an `Examples` component with each variant and state, and optionally `FrameExamples` for the container frames, which gets the `frameWidth` of its frame (each frame renders its own copy, so a part with landmarks can name each copy apart). Then add one line to `galleryEntries` in `src/gallery/utils/galleryEntries.ts`. The gallery browser tests check the new section for automated accessibility rules and layout faults at each width.
 
 ## Responsive rules
 

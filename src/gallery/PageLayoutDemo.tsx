@@ -5,10 +5,10 @@ import { GamesHeading } from '@/features/games/components/GamesHeading'
 import { GamesPageShell } from '@/features/games/components/GamesPageShell'
 import { articleHeadingId, providersHeadingId } from '@/config/landmarks'
 
-import { galleryMarker } from './galleryContent'
+import { galleryMarker } from './utils/galleryContent'
 import { LayoutPlaceholder } from './LayoutPlaceholder'
 import styles from './PageLayoutDemo.module.scss'
-import { footerBackdropShape, placeholderBlockSizes as sizes } from './pageLayoutPlaceholders'
+import { footerBackdropShape, placeholderBlockSizes as sizes } from './utils/pageLayoutPlaceholders'
 
 const backdropStyle = {
   insetInlineStart: `${footerBackdropShape.left}px`,

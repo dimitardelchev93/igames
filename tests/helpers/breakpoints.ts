@@ -1,7 +1,7 @@
-import path from 'node:path'
-
 import { compileString, SassMap, SassNumber, SassString, sassFalse, sassNull, sassTrue } from 'sass'
 import type { Value } from 'sass'
+
+import { projectSassFolder } from './sass'
 
 /**
  * The breakpoint list for the tests, read from `src/sass/_breakpoints.scss`,
@@ -37,8 +37,6 @@ export type BreakpointList = Readonly<{
  * searches the build output for them.
  */
 export const breakpointSchemaFault = 'Breakpoint list schema'
-
-export const defaultSassFolder = path.resolve(__dirname, '../../src/sass')
 
 const knownKeys = ['width', 'query', 'container', 'provisional'] as const
 const cssName = /^[a-z][a-z0-9-]*$/
@@ -165,7 +163,7 @@ function parseBreakpointList(list: Value, contentContainer: Value): BreakpointLi
  * Tests pass a folder with a changed copy; each other caller uses
  * `readBreakpoints`.
  */
-export function readBreakpointList(sassFolder: string = defaultSassFolder): BreakpointList {
+export function readBreakpointList(sassFolder: string = projectSassFolder): BreakpointList {
   let result: BreakpointList | undefined
   compileString(
     `@use 'breakpoints';
