@@ -74,6 +74,13 @@ const NO_ITEMS_STATUS: AccountItemsStatus = Object.freeze({
 /** The channel that tells the other tabs of this site that the session changed. */
 const SESSION_CHANNEL_NAME = 'igames-account-session'
 
+/**
+ * The two messages between the tabs of the site. Neither carries data: no
+ * game, list or account name. A tab that receives one asks the server.
+ */
+const SESSION_CHANGED_MESSAGE = 'session-changed'
+const FAVOURITES_CHANGED_MESSAGE = 'favourites-changed'
+
 /** A focus check runs at most this often, so tab switches do not flood the server. */
 const FOCUS_CHECK_INTERVAL_MS = 2_000
 
@@ -177,6 +184,9 @@ export function AccountProvider({ language, text, children }: AccountProviderPro
   const signOutRef = useRef<SignOutState>('idle')
   const checkRef = useRef<Readonly<{ generation: number; again: boolean }> | null>(null)
   const markingRef = useRef(new Set<string>())
+  const favouritesReadRef = useRef(0)
+  const favouritesStaleRef = useRef(false)
+  const readStaleFavouritesRef = useRef<() => void>(() => undefined)
 
   useEffect(() => {
     sessionRef.current = session
@@ -190,6 +200,9 @@ export function AccountProvider({ language, text, children }: AccountProviderPro
     }
     dialogViewRef.current = view
     setDialogView(view)
+    if (view === 'favourites') {
+      readStaleFavouritesRef.current()
+    }
   }, [])
 
   const closeDialog = useCallback(() => {
@@ -208,6 +221,7 @@ export function AccountProvider({ language, text, children }: AccountProviderPro
     requestsRef.current = new AbortController()
     confirmedChangesRef.current = new Map()
     markingRef.current = new Set()
+    favouritesStaleRef.current = false
     return requestsRef.current.signal
   }, [])
 
@@ -231,11 +245,19 @@ export function AccountProvider({ language, text, children }: AccountProviderPro
       : null
   }, [])
 
+  /**
+   * Reads the favourites list. Each read has a number, so when reads overlap
+   * only the answer of the newest one applies; a change that this tab
+   * confirmed after the read started stays applied.
+   */
   const loadFavourites = useCallback(async () => {
     const requests = readAccountRequests()
     if (!requests) {
       return
     }
+    favouritesStaleRef.current = false
+    favouritesReadRef.current += 1
+    const read = favouritesReadRef.current
     const startOrder = changeOrderRef.current
     setFavourites((current) => ({ status: 'loading', gameIds: current.gameIds }))
     const result = await requestWithinTimeLimit(
@@ -243,7 +265,7 @@ export function AccountProvider({ language, text, children }: AccountProviderPro
       PRIVATE_READ_TIME_LIMIT_MS,
       requests.signal,
     )
-    if (requests.generation !== generationRef.current) {
+    if (requests.generation !== generationRef.current || read !== favouritesReadRef.current) {
       return
     }
     if (isUnauthenticated(result)) {
@@ -292,6 +314,17 @@ export function AccountProvider({ language, text, children }: AccountProviderPro
     [readAccountRequests, showSignedOut],
   )
 
+  /** Reads the favourites list again when another tab has changed it. */
+  const readStaleFavourites = useCallback(() => {
+    if (favouritesStaleRef.current && sessionRef.current.status === 'account') {
+      void loadFavourites()
+    }
+  }, [loadFavourites])
+
+  useEffect(() => {
+    readStaleFavouritesRef.current = readStaleFavourites
+  }, [readStaleFavourites])
+
   /** Each private list loads on its own, so a slow or failed one holds back no other. */
   const loadPrivateData = useCallback(() => {
     void loadFavourites()
@@ -318,13 +351,16 @@ export function AccountProvider({ language, text, children }: AccountProviderPro
     [loadPrivateData, startGeneration],
   )
 
-  const tellOtherTabs = useCallback(() => {
-    channelRef.current?.postMessage('session-changed')
-  }, [])
+  const tellOtherTabs = useCallback(
+    (message: typeof SESSION_CHANGED_MESSAGE | typeof FAVOURITES_CHANGED_MESSAGE) => {
+      channelRef.current?.postMessage(message)
+    },
+    [],
+  )
 
   const confirmSignOut = useCallback(() => {
     changeSignOutState('confirmed')
-    tellOtherTabs()
+    tellOtherTabs(SESSION_CHANGED_MESSAGE)
     if (dialogViewRef.current === 'sign-out-unconfirmed') {
       closeDialog()
     }
@@ -431,19 +467,40 @@ export function AccountProvider({ language, text, children }: AccountProviderPro
     const channel = openSessionChannel()
     channelRef.current = channel
     let lastFocusCheck = 0
+    /**
+     * On a return to the tab: a list that another tab changed is read at
+     * once, and the session is checked at most every two seconds. With no
+     * channel, no tab can tell this one of a change, so the throttled
+     * check also reads the favourites list again.
+     */
     const checkOnReturn = () => {
+      if (document.visibilityState !== 'visible' || sessionRef.current.status === 'off') {
+        return
+      }
+      readStaleFavourites()
       const now = Date.now()
-      if (
-        document.visibilityState !== 'visible' ||
-        sessionRef.current.status === 'off' ||
-        now - lastFocusCheck < FOCUS_CHECK_INTERVAL_MS
-      ) {
+      if (now - lastFocusCheck < FOCUS_CHECK_INTERVAL_MS) {
         return
       }
       lastFocusCheck = now
       void checkSession()
+      if (!channel && sessionRef.current.status === 'account') {
+        void loadFavourites()
+      }
     }
-    const checkOnMessage = () => void checkSession(true)
+    const checkOnMessage = (event: MessageEvent) => {
+      if (event.data !== FAVOURITES_CHANGED_MESSAGE) {
+        void checkSession(true)
+        return
+      }
+      if (sessionRef.current.status !== 'account') {
+        return
+      }
+      favouritesStaleRef.current = true
+      if (document.visibilityState === 'visible') {
+        readStaleFavourites()
+      }
+    }
     /**
      * A page that goes into the back-forward cache keeps its last view. It
      * hides the account values before it leaves, so a return with Back or
@@ -475,7 +532,7 @@ export function AccountProvider({ language, text, children }: AccountProviderPro
       window.removeEventListener('pageshow', checkOnRestore)
       document.removeEventListener('visibilitychange', checkOnReturn)
     }
-  }, [checkSession])
+  }, [checkSession, loadFavourites, readStaleFavourites])
 
   const enter = useCallback(
     async (
@@ -494,7 +551,7 @@ export function AccountProvider({ language, text, children }: AccountProviderPro
       if (result.ok) {
         changeSignOutState('idle')
         showAccount(result.data.account)
-        tellOtherTabs()
+        tellOtherTabs(SESSION_CHANGED_MESSAGE)
       } else if (result.error.code === 'accounts_off') {
         showSignedOut('off')
       }
@@ -603,9 +660,10 @@ export function AccountProvider({ language, text, children }: AccountProviderPro
         status: current.status,
         gameIds: withConfirmedChanges(current.gameIds, new Map([[gameId, change]])),
       }))
+      tellOtherTabs(FAVOURITES_CHANGED_MESSAGE)
       return { kind: 'done' }
     },
-    [readChangeFromServer, showSignedOut],
+    [readChangeFromServer, showSignedOut, tellOtherTabs],
   )
 
   /**

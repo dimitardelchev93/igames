@@ -200,6 +200,27 @@ describe('the save action of the game details', () => {
     expect(saveFavouriteGame).toHaveBeenCalledTimes(2)
   })
 
+  it('offers Save again after another tab removed the saved game, with no reload', async () => {
+    signedInAs(newAccountSummary)
+    renderGamesPage()
+    await pressSave()
+    expect(await within(detailsDialog()).findByText(text.savedToFavourites)).toBeInTheDocument()
+    expect('BroadcastChannel' in window).toBe(false)
+    jest.mocked(listFavouriteGameIds).mockResolvedValue({ ok: true, data: { gameIds: [] } })
+
+    act(() => {
+      window.dispatchEvent(new Event('focus'))
+    })
+
+    await waitFor(() => expect(listFavouriteGameIds).toHaveBeenCalledTimes(2))
+    await waitFor(() =>
+      expect(
+        within(detailsDialog()).getByRole('button', { name: text.saveToFavourites }),
+      ).not.toHaveAttribute('aria-busy'),
+    )
+    expect(within(detailsDialog()).queryByText(text.savedToFavourites)).not.toBeInTheDocument()
+  })
+
   it('shows Saved for a game that is already a favourite', async () => {
     signedInAs(newAccountSummary)
     jest

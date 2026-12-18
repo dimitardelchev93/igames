@@ -171,6 +171,11 @@ export function GameDetailsWithFavourites() {
     },
   })
 
+  /**
+   * The list decides "saved": a confirmed save is in it at once, and a
+   * removal in another tab takes the game out when this tab reads the list
+   * again, so the details then offer Save again.
+   */
   const isFavourite = openGameId !== null && favourites.gameIds.includes(openGameId)
   const saveState: SaveFavouriteState | null =
     session.status === 'unknown' || session.status === 'off' || session.status === 'unavailable'
@@ -180,7 +185,7 @@ export function GameDetailsWithFavourites() {
         ? 'checking'
         : activeSave?.phase === 'saving'
           ? 'saving'
-          : activeSave?.phase === 'saved' || (session.status === 'account' && isFavourite)
+          : session.status === 'account' && isFavourite
             ? 'saved'
             : activeSave?.phase === 'failed'
               ? 'failed'
