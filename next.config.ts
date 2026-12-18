@@ -38,6 +38,13 @@ const nextConfig: NextConfig = {
    */
   experimental: {
     agentUpgrade: false,
+    /**
+     * The root layout is in a dynamic segment (`src/app/[lang]/`), so only
+     * the global not-found page, `src/app/global-not-found.tsx`, gives a 404
+     * with the frame and the footer; a not-found file in the segment is not
+     * used for an address that no route matches.
+     */
+    globalNotFound: true,
   },
 }
 

@@ -142,6 +142,9 @@ export const sizeTokens = [
   '--size-dialog-center',
   '--size-dialog-drawer',
   '--size-dialog-view-min',
+  '--size-footer-column',
+  '--size-footer-intro',
+  '--size-footer-columns-block',
 ] as const
 
 export const colourTokens = [

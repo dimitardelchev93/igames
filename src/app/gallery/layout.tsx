@@ -1,21 +1,17 @@
-import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
 
 import { mainContentId } from '@/config/landmarks'
 import { fontVariableClassNames } from '@/fonts/googleFonts'
 import '@/sass/global.scss'
 
-export const metadata: Metadata = {
-  title: 'Games',
-  description: 'Browse the games catalogue.',
-}
+export { viewport } from '../[lang]/layout'
 
-export const viewport: Viewport = {
-  themeColor: '#1a0e24',
-  colorScheme: 'dark',
-}
-
-export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+/**
+ * The root layout of the component gallery. The pages of the site have their
+ * root layout under the language segment, so the gallery, which is only in
+ * the gallery build, has its own. It is in English.
+ */
+export default function GalleryRootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="en" className={fontVariableClassNames}>
       <body>

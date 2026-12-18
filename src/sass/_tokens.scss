@@ -190,6 +190,15 @@
   --size-dialog-view-min: 4rem;
 
   /**
+   * Footer, from the reference at 1600 px: a link column is 246.96 px wide
+   * (the brand column is 1.6 of it), the intro text wraps at 360 px, and the
+   * row of columns is 207.02 px high above the licence block.
+   */
+  --size-footer-column: 246.96px;
+  --size-footer-intro: 360px;
+  --size-footer-columns-block: 207.02px;
+
+  /**
    * Layout values in Sass. The sidebar range of the catalogue starts at the filters-sidebar
    * breakpoint of the list and ends where the column reaches its width.
    */

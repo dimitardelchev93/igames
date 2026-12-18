@@ -1,0 +1,23 @@
+@use 'sass/typography';
+
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  align-items: center;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+/* The reference mark: 6.6 by 9.8 px of space with a 1 px stroke inside it. */
+.mark {
+  @include typography.type-style(footer-mark);
+
+  padding: calc(var(--space-mark-block) - var(--stroke-standard))
+    calc(var(--space-mark-inline) - var(--stroke-standard));
+  color: var(--color-footer-mark);
+  white-space: nowrap;
+  border: var(--stroke-standard) solid var(--color-footer-mark-border);
+  border-radius: var(--radius-mark);
+}

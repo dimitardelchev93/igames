@@ -4,7 +4,11 @@ import SimplePageRoute, {
   dynamicParams,
   generateMetadata,
   generateStaticParams,
-} from '../[page]/page'
+} from '../[lang]/[page]/page'
+
+jest.mock('@/features/footer/components/SiteFooter', () => ({
+  SiteFooter: () => <p>Site footer</p>,
+}))
 
 jest.mock('next/navigation', () => ({
   notFound: () => {
@@ -12,8 +16,8 @@ jest.mock('next/navigation', () => ({
   },
 }))
 
-function paramsFor(page: string) {
-  return { params: Promise.resolve({ page }) } as PageProps<'/[page]'>
+function paramsFor(page: string, lang = 'en') {
+  return { params: Promise.resolve({ lang, page }) } as PageProps<'/[lang]/[page]'>
 }
 
 describe('Simple page route', () => {
@@ -44,6 +48,21 @@ describe('Simple page route', () => {
     expect(headings[0]).toHaveTextContent('Live casino')
     expect(screen.queryByRole('form')).not.toBeInTheDocument()
     expect(await generateMetadata(paramsFor('live-casino'))).toEqual({ title: 'Live casino' })
+  })
+
+  it('gives the Finnish page its Finnish name', async () => {
+    render(await SimplePageRoute(paramsFor('live-casino', 'fi')))
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Live-kasino')
+    expect(await generateMetadata(paramsFor('live-casino', 'fi'))).toEqual({
+      title: 'Live-kasino',
+    })
+  })
+
+  it('puts the site footer in the footer landmark', async () => {
+    render(await SimplePageRoute(paramsFor('faq')))
+
+    expect(screen.getByRole('contentinfo')).toHaveTextContent('Site footer')
   })
 
   it('returns the not-found page for an address that is not a simple page', async () => {

@@ -8,20 +8,28 @@ export const gamesPagePath = '/casino'
 
 /**
  * The simple pages: the page frame and one level-one heading with the page
- * name. Each key names a destination of the header or the footer.
+ * name. Each key names a destination of the header or the footer, and the
+ * page name is the dictionary text `common.pageNames.<key>`. Each path is the
+ * English address; `src/i18n/languageAddress.ts` gives it in a language.
  */
 export const simplePages = {
-  sports: { path: '/sports', name: 'Sports' },
-  liveCasino: { path: '/live-casino', name: 'Live casino' },
-  rewards: { path: '/rewards', name: 'Rewards' },
-  infoCentre: { path: '/info', name: 'Info centre' },
-  deposit: { path: '/deposit', name: 'Deposit' },
-  banking: { path: '/banking', name: 'Banking' },
-  profile: { path: '/profile', name: 'Profile' },
-  faq: { path: '/faq', name: 'FAQ' },
-  responsibleGaming: { path: '/responsible-gaming', name: 'Responsible gaming' },
-  terms: { path: '/terms', name: 'Terms' },
-  customerSupport: { path: '/support', name: 'Customer support' },
+  sports: { path: '/sports' },
+  liveCasino: { path: '/live-casino' },
+  rewards: { path: '/rewards' },
+  infoCentre: { path: '/info' },
+  deposit: { path: '/deposit' },
+  banking: { path: '/banking' },
+  profile: { path: '/profile' },
+  faq: { path: '/faq' },
+  responsibleGaming: { path: '/responsible-gaming' },
+  terms: { path: '/terms' },
+  customerSupport: { path: '/support' },
 } as const
 
-export type SimplePage = (typeof simplePages)[keyof typeof simplePages]
+export type SimplePageKey = keyof typeof simplePages
+
+export function findSimplePageKey(segment: string): SimplePageKey | undefined {
+  return (Object.keys(simplePages) as SimplePageKey[]).find(
+    (key) => simplePages[key].path === `/${segment}`,
+  )
+}

@@ -33,9 +33,10 @@ export function GallerySection({
       {FrameExamples ? (
         <>
           <h3 className={styles.subtitle}>At container widths</h3>
-          <WidthFrames label={title}>
-            <FrameExamples />
-          </WidthFrames>
+          <WidthFrames
+            label={title}
+            renderFrame={(frameWidth) => <FrameExamples frameWidth={frameWidth} />}
+          />
         </>
       ) : null}
     </section>
