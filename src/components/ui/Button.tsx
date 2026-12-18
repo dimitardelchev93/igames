@@ -2,6 +2,8 @@ import type { Route } from 'next'
 import Link from 'next/link'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 
+import { joinClassNames } from '@/utils/classNames'
+
 import styles from './Button.module.scss'
 
 /**
@@ -40,10 +42,6 @@ export type ButtonAsLinkProps = SharedButtonProps &
   }>
 
 export type ButtonProps = ButtonAsButtonProps | ButtonAsLinkProps
-
-function joinClassNames(...names: ReadonlyArray<string | false | undefined>): string {
-  return names.filter(Boolean).join(' ')
-}
 
 function isLinkProps(props: ButtonProps): props is ButtonAsLinkProps {
   return typeof props.href === 'string'

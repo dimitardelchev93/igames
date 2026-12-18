@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react'
 
-import { hasSlotContent } from '@/components/layout/hasSlotContent'
 import { PageFrame } from '@/components/layout/PageFrame'
+import { hasSlotContent, slotAttribute } from '@/components/layout/slots'
 import { articleHeadingId, catalogueHeadingId, providersHeadingId } from '@/config/landmarks'
-import { layoutSlotAttribute, type PageRegionName } from '@/config/layoutSlots'
 
 import styles from './GamesPageShell.module.scss'
 
@@ -27,10 +26,6 @@ type GamesPageShellProps = Readonly<{
   footerBackdrop?: ReactNode
   children?: ReactNode
 }>
-
-function slotAttribute(name: PageRegionName) {
-  return { [layoutSlotAttribute]: name }
-}
 
 function hasRegionContent(region: LabelledRegion | undefined): region is LabelledRegion {
   return region !== undefined && hasSlotContent(region.content)

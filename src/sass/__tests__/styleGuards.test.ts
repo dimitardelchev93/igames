@@ -5,7 +5,8 @@ import path from 'node:path'
 const sourceFolder = path.resolve(__dirname, '../..')
 const colourFile = 'sass/_colors.scss'
 const sharedSassFolder = 'sass/'
-const galleryValuesFile = 'gallery/_gallery.scss'
+const galleryValuesFile = 'sass/_gallery.scss'
+const galleryFolder = 'gallery/'
 
 function listFiles(folder: string, extensions: readonly string[]): string[] {
   return readdirSync(path.join(sourceFolder, folder), { recursive: true, withFileTypes: true })
@@ -32,12 +33,12 @@ function readDeclarations(file: string): Declaration[] {
 
 /**
  * The stylesheets of parts: the primitives, the features and the gallery.
- * The shared Sass folder and the gallery value file hold the names.
+ * The shared Sass folder holds the names, the gallery value file too.
  */
 const partStylesheets = [
   ...listFiles('components', ['.scss']),
   ...listFiles('features', ['.scss']),
-  ...listFiles('gallery', ['.scss']).filter((file) => file !== galleryValuesFile),
+  ...listFiles('gallery', ['.scss']),
 ]
 
 const partDeclarations = partStylesheets.flatMap(readDeclarations)
@@ -63,6 +64,22 @@ describe('style guards', () => {
         'gallery/foundations/Foundations.module.scss',
       ]),
     )
+  })
+
+  /**
+   * The gallery value file is in the shared Sass folder with the other
+   * partials, but its values are for the gallery only. A stylesheet outside
+   * the gallery folder that loads it would put gallery values on the page.
+   */
+  it('lets only gallery stylesheets load the gallery value file', () => {
+    const loadsGalleryValues = /@(?:use|forward|import)\s+['"][^'"]*\bgallery(?:\.scss)?['"]/
+    const stylesheets = listFiles('.', ['.scss']).filter((file) => file !== galleryValuesFile)
+    const galleryUsers = stylesheets.filter((file) =>
+      loadsGalleryValues.test(withoutComments(readFileSync(path.join(sourceFolder, file), 'utf8'))),
+    )
+
+    expect(galleryUsers.length).toBeGreaterThan(10)
+    expect(galleryUsers.filter((file) => !file.startsWith(galleryFolder))).toEqual([])
   })
 
   it('lets text in parts come only from named type styles and font tokens', () => {

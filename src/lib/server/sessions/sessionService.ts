@@ -3,7 +3,7 @@ import 'server-only'
 import type { DatabaseSync } from 'node:sqlite'
 
 import { findAccountById, type AccountRecord } from '../accounts/accountStore'
-import { MILLISECONDS_PER_SECOND, type Clock } from '../clock'
+import { MILLISECONDS_PER_SECOND, toWholeSeconds, type Clock } from '../clock'
 import { runInTransaction } from '../database/transaction'
 import { ACCOUNT_LIMITS } from '../limits/accountLimits'
 import type { SessionTokenCodec } from './sessionToken'
@@ -45,15 +45,14 @@ export function createSessionService(dependencies: {
   async function issue(accountId: string): Promise<IssuedSession> {
     const now = clock()
     const expiresAt =
-      Math.floor((now + ACCOUNT_LIMITS.sessionLifetimeMs) / MILLISECONDS_PER_SECOND) *
-      MILLISECONDS_PER_SECOND
+      toWholeSeconds(now + ACCOUNT_LIMITS.sessionLifetimeMs) * MILLISECONDS_PER_SECOND
     const sessionId = createSessionId()
     runInTransaction(database, () => {
       insertSession(database, { sessionId, accountId, now, expiresAt })
       trimAccountSessions(database, { accountId, kept: ACCOUNT_LIMITS.maximumSessionsPerAccount })
     })
     const token = await tokens.issue({ accountId, sessionId, issuedAt: now, expiresAt })
-    return { token, maxAgeSeconds: Math.floor((expiresAt - now) / MILLISECONDS_PER_SECOND) }
+    return { token, maxAgeSeconds: toWholeSeconds(expiresAt - now) }
   }
 
   async function authenticate(token: string | null): Promise<AuthenticatedSession | null> {

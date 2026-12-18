@@ -1,6 +1,8 @@
 /**
  * @jest-environment node
  */
+import { MILLISECONDS_PER_DAY } from '@/lib/server/clock'
+
 import * as registerRoute from '../register/route'
 import * as signOutRoute from '../sign-out/route'
 import { NO_PARAMS, apiRequest, cookieHeaderFrom, readJson } from './accountApiHarness'
@@ -10,7 +12,7 @@ import { freshAddress, createAccountApiDriver } from './accountApiDriver'
  * The session read, registration, sign-in, sign-out, the end time of a
  * session and account deletion.
  */
-const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000
+const SEVEN_DAYS_MS = 7 * MILLISECONDS_PER_DAY
 const api = createAccountApiDriver()
 const {
   clock,

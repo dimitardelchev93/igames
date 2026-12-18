@@ -25,9 +25,10 @@ import { initialsFromAlias, isAlias, normalizeAlias } from '../aliasRule'
 import { seedDemoAccount } from '../demoAccountSeed'
 import { NEW_ACCOUNT_PROFILE } from '../displayProfiles'
 import { listFavouriteGameIds } from '../favouriteStore'
+import { MILLISECONDS_PER_DAY } from '@/lib/server/clock'
+import { TEST_START_TIME } from '@/lib/server/__tests__/testTime'
 
-const NOW = Date.UTC(2026, 11, 18, 9, 0, 0)
-const DAY_MS = 86_400_000
+const NOW = TEST_START_TIME
 const DEMO = { alias: 'demo-tester', passwordHash: 'placeholder-hash-for-tests' }
 let test: TestDatabase
 let nextId = 0
@@ -80,7 +81,7 @@ describe('seedDemoAccount', () => {
     const second = await seedDemoAccount({
       database: test.database,
       demoAccount: { ...DEMO, alias: 'another-demo' },
-      now: NOW + DAY_MS,
+      now: NOW + MILLISECONDS_PER_DAY,
       isKnownGameId: knownGames([]),
       createAccountId: newId,
     })
@@ -113,16 +114,20 @@ describe('seedDemoAccount', () => {
 
 describe('runAccountMaintenance', () => {
   it('deletes accounts with no sign-in for 30 days, but never the demo account, and ended sessions', async () => {
-    insertTestAccount(test.database, { id: 'old', alias: 'old-account', now: NOW - 31 * DAY_MS })
+    insertTestAccount(test.database, {
+      id: 'old',
+      alias: 'old-account',
+      now: NOW - 31 * MILLISECONDS_PER_DAY,
+    })
     insertTestAccount(test.database, {
       id: 'recent',
       alias: 'recent-account',
-      now: NOW - 29 * DAY_MS,
+      now: NOW - 29 * MILLISECONDS_PER_DAY,
     })
     insertTestAccount(test.database, {
       id: 'demo',
       alias: 'old-demo',
-      now: NOW - 400 * DAY_MS,
+      now: NOW - 400 * MILLISECONDS_PER_DAY,
       isDemo: true,
     })
     const ended = 'E'.repeat(43)
@@ -130,14 +135,14 @@ describe('runAccountMaintenance', () => {
     insertSession(test.database, {
       sessionId: ended,
       accountId: 'recent',
-      now: NOW - DAY_MS,
+      now: NOW - MILLISECONDS_PER_DAY,
       expiresAt: NOW - 1,
     })
     insertSession(test.database, {
       sessionId: active,
       accountId: 'recent',
       now: NOW,
-      expiresAt: NOW + DAY_MS,
+      expiresAt: NOW + MILLISECONDS_PER_DAY,
     })
 
     const outcome = await runAccountMaintenance({
@@ -165,12 +170,12 @@ describe('runAccountMaintenance', () => {
     const sameDay = await runAccountMaintenance({
       database: test.database,
       backupFolder,
-      now: NOW + DAY_MS - 1,
+      now: NOW + MILLISECONDS_PER_DAY - 1,
     })
     const nextDay = await runAccountMaintenance({
       database: test.database,
       backupFolder,
-      now: NOW + DAY_MS,
+      now: NOW + MILLISECONDS_PER_DAY,
     })
 
     expect(sameDay.backupName).toBeNull()

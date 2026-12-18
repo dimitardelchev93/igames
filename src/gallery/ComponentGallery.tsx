@@ -3,8 +3,9 @@ import { mainContentId } from '@/config/landmarks'
 import styles from './ComponentGallery.module.scss'
 import { FocusRingTokenDemo } from './FocusRingTokenDemo'
 import { galleryFoundations } from './foundations/galleryFoundations'
-import { galleryEntries } from './galleryEntries'
-import { galleryMarker, galleryPageLayoutPath } from './galleryContent'
+import { galleryEntries } from './utils/galleryEntries'
+import { galleryMarker } from './utils/galleryContent'
+import { galleryPageLayoutPath } from './utils/galleryRoutes'
 import { GallerySection } from './GallerySection'
 import { ReferenceCheck } from './ReferenceCheck'
 
@@ -36,8 +37,8 @@ export function ComponentGallery() {
           </ul>
         </nav>
       </div>
-      {galleryFoundations.map(({ id, Page }) => (
-        <Page key={id} />
+      {galleryFoundations.map(({ id, title, Page }) => (
+        <Page key={id} id={id} title={title} />
       ))}
       <FocusRingTokenDemo />
       <ReferenceCheck />

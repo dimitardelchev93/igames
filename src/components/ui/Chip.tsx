@@ -2,6 +2,8 @@ import type { Route } from 'next'
 import Link from 'next/link'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 
+import { joinClassNames } from '@/utils/classNames'
+
 import styles from './Chip.module.scss'
 
 type SharedChipProps = Readonly<{
@@ -56,9 +58,7 @@ export function Chip(props: ChipProps) {
       <Link
         {...linkProps}
         aria-current={selected ? 'page' : undefined}
-        className={[styles.chip, selected ? styles.selected : null, className]
-          .filter(Boolean)
-          .join(' ')}
+        className={joinClassNames(styles.chip, selected ? styles.selected : null, className)}
       >
         <ChipContent icon={icon}>{children}</ChipContent>
       </Link>
@@ -70,9 +70,7 @@ export function Chip(props: ChipProps) {
       {...buttonProps}
       type={type}
       aria-pressed={selected}
-      className={[styles.chip, selected ? styles.selected : null, className]
-        .filter(Boolean)
-        .join(' ')}
+      className={joinClassNames(styles.chip, selected ? styles.selected : null, className)}
     >
       <ChipContent icon={icon}>{children}</ChipContent>
     </button>

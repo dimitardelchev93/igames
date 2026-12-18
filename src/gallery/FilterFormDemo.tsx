@@ -9,13 +9,12 @@ import { Select } from '@/components/ui/Select'
 
 import { ActiveFilters } from './ActiveFilters'
 import styles from './FilterFormDemo.module.scss'
+import { demoFilterOptions } from './utils/galleryContent'
 
-const suppliers = [
-  'Demo supplier 1',
-  'Demo supplier 2',
-  'Demo supplier 3',
-  'Demo supplier 4',
-] as const
+/**
+ * The sidebar demo shows the first four of the shared demo options.
+ */
+const suppliers = demoFilterOptions.slice(0, 4)
 const sortOptions = ['Recommended', 'Newest', 'A to Z'] as const
 
 /**

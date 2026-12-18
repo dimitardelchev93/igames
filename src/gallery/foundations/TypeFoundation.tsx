@@ -1,5 +1,7 @@
+import { joinClassNames } from '@/utils/classNames'
+
 import { ComputedTypeValues } from './ComputedTypeValues'
-import { FoundationGroup, FoundationSection } from './FoundationSection'
+import { FoundationGroup, type FoundationHeading, FoundationSection } from './FoundationSection'
 import styles from './Foundations.module.scss'
 import {
   fontFamilyTokens,
@@ -28,11 +30,11 @@ const familySampleWeights: Record<string, string> = {
  * The font families and weights, then every named text style with an
  * English and a Finnish specimen and the values that the browser computed.
  */
-export function TypeFoundation() {
+export function TypeFoundation({ id, title }: FoundationHeading) {
   return (
     <FoundationSection
-      id="type"
-      title="Type"
+      id={id}
+      title={title}
       summary="Five families, five weights and one named style for each text of the reference. A part takes a named style; it never sets a family, size, line height or tracking of its own."
     >
       <FoundationGroup title="Families">
@@ -40,11 +42,11 @@ export function TypeFoundation() {
           {fontFamilyTokens.map((token) => (
             <li key={token} className={styles.row}>
               <p
-                className={[
+                className={joinClassNames(
                   styles.familySample,
                   styles[`family-${tokenSuffix(token, '--font-family-')}`],
                   styles[`weight-${familySampleWeights[tokenSuffix(token, '--font-family-')]}`],
-                ].join(' ')}
+                )}
               >
                 {typeSpecimens.english} · {typeSpecimens.finnish}
               </p>
@@ -61,7 +63,10 @@ export function TypeFoundation() {
           {fontWeightTokens.map((token) => (
             <li key={token} className={styles.row}>
               <p
-                className={`${styles.familySample} ${styles[`weight-${tokenSuffix(token, '--font-weight-')}`]}`}
+                className={joinClassNames(
+                  styles.familySample,
+                  styles[`weight-${tokenSuffix(token, '--font-weight-')}`],
+                )}
               >
                 {typeSpecimens.english}
               </p>
@@ -79,10 +84,10 @@ export function TypeFoundation() {
             <li key={name} className={styles.row} data-type-style={name}>
               <code>{name}</code>
               <ComputedTypeValues className={styles.typeValues}>
-                <p className={`${styles.typeSample} ${styles[`style-${name}`]}`}>
+                <p className={joinClassNames(styles.typeSample, styles[`style-${name}`])}>
                   {typeSpecimens.english}
                 </p>
-                <p className={`${styles.typeSample} ${styles[`style-${name}`]}`} lang="fi">
+                <p className={joinClassNames(styles.typeSample, styles[`style-${name}`])} lang="fi">
                   {typeSpecimens.finnish}
                 </p>
               </ComputedTypeValues>

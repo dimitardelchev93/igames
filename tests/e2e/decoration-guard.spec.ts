@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { decorationAttribute } from '../../src/config/decorations'
+import { decorationAttribute } from '../../src/config/layoutAttributes'
 import { findLayoutFaults, setWindowWidth } from '../helpers/layout'
 import { fullRunTag, ownViewportTag } from '../helpers/tags'
 

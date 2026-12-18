@@ -14,9 +14,10 @@ import {
   isActiveSession,
   trimAccountSessions,
 } from '../sessionStore'
+import { MILLISECONDS_PER_HOUR } from '@/lib/server/clock'
+import { TEST_START_TIME } from '@/lib/server/__tests__/testTime'
 
-const NOW = Date.UTC(2026, 11, 18, 9, 0, 0)
-const HOUR_MS = 3_600_000
+const NOW = TEST_START_TIME
 let test: TestDatabase
 
 function sessionIdNumber(index: number): string {
@@ -41,7 +42,7 @@ describe('session list', () => {
       sessionId,
       accountId: 'owner',
       now: NOW,
-      expiresAt: NOW + HOUR_MS,
+      expiresAt: NOW + MILLISECONDS_PER_HOUR,
     })
   })
 
@@ -56,9 +57,9 @@ describe('session list', () => {
     const check = (accountId: string, now: number) =>
       isActiveSession(test.database, { sessionId, accountId, now })
 
-    expect(check('owner', NOW + HOUR_MS - 1)).toBe(true)
+    expect(check('owner', NOW + MILLISECONDS_PER_HOUR - 1)).toBe(true)
     expect(check('other', NOW)).toBe(false)
-    expect(check('owner', NOW + HOUR_MS)).toBe(false)
+    expect(check('owner', NOW + MILLISECONDS_PER_HOUR)).toBe(false)
   })
 
   it('stops the session when its row is deleted', () => {
@@ -71,7 +72,7 @@ describe('session list', () => {
     insertSession(test.database, {
       sessionId: sessionIdNumber(2),
       accountId: 'owner',
-      now: NOW - 2 * HOUR_MS,
+      now: NOW - 2 * MILLISECONDS_PER_HOUR,
       expiresAt: NOW,
     })
 
@@ -87,14 +88,14 @@ describe('trimAccountSessions', () => {
         sessionId: sessionIdNumber(index),
         accountId: 'owner',
         now: NOW + index,
-        expiresAt: NOW + HOUR_MS,
+        expiresAt: NOW + MILLISECONDS_PER_HOUR,
       })
     }
     insertSession(test.database, {
       sessionId: sessionIdNumber(9),
       accountId: 'other',
       now: NOW - 1,
-      expiresAt: NOW + HOUR_MS,
+      expiresAt: NOW + MILLISECONDS_PER_HOUR,
     })
 
     trimAccountSessions(test.database, { accountId: 'owner', kept: 2 })

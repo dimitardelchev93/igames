@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react'
 
-import { decorationAttribute } from '@/config/decorations'
+import { decorationAttribute } from '@/config/layoutAttributes'
 import { mainContentId } from '@/config/landmarks'
-import { layoutSlotAttribute } from '@/config/layoutSlots'
+import { joinClassNames } from '@/utils/classNames'
 
-import { hasSlotContent } from './hasSlotContent'
 import styles from './PageFrame.module.scss'
+import { hasSlotContent, slotAttribute } from './slots'
 
 type PageFrameProps = Readonly<{
   header?: ReactNode
@@ -42,10 +42,10 @@ export function PageFrame({
 
   return (
     <div className={styles.page}>
-      <header {...{ [layoutSlotAttribute]: 'header' }}>{header}</header>
+      <header {...slotAttribute('header')}>{header}</header>
       <main
         id={mainContentId}
-        className={centerContent ? `${styles.main} ${styles.centered}` : styles.main}
+        className={joinClassNames(styles.main, centerContent && styles.centered)}
         tabIndex={-1}
       >
         {children}
@@ -53,7 +53,7 @@ export function PageFrame({
       <footer className={hasFooterArea ? styles.footerArea : undefined}>
         {footerLead}
         {hasSlotContent(footer) && (
-          <div className={styles.footerContent} {...{ [layoutSlotAttribute]: 'footer' }}>
+          <div className={styles.footerContent} {...slotAttribute('footer')}>
             {footer}
           </div>
         )}

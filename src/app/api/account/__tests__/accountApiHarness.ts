@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { resetAccountRuntimeForTests } from '@/lib/server/runtime/accountRuntime'
+import { TEST_START_TIME } from '@/lib/server/__tests__/testTime'
 
 /**
  * Helpers of the account handler tests. Each value here is a synthetic test
@@ -13,7 +14,6 @@ export const TEST_ORIGIN = 'http://localhost:3382'
 export const TEST_SECRET = Buffer.from('test-only-secret-never-used-in-production').toString(
   'base64',
 )
-export const TEST_START_TIME = Date.UTC(2026, 11, 18, 9, 0, 0)
 
 export type TestClock = { now: number; advance: (milliseconds: number) => void }
 
@@ -119,4 +119,16 @@ export function cookieHeaderFrom(response: Response): string {
 
 export async function readJson(response: Response): Promise<unknown> {
   return (await response.json()) as unknown
+}
+
+/**
+ * Sends each console line of the code under test into `lines` and keeps it
+ * out of the test output. A log check then reads the lines that a run wrote.
+ */
+export function captureConsoleLines(lines: string[]): void {
+  for (const method of ['info', 'warn', 'error', 'log'] as const) {
+    jest.spyOn(console, method).mockImplementation((...parts: unknown[]) => {
+      lines.push(parts.map(String).join(' '))
+    })
+  }
 }

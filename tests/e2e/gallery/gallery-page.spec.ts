@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { findAccessibilityViolations } from '../../helpers/accessibility'
-import { openGallery } from '../../helpers/gallery'
+import { galleryFrame, openGallery } from '../../helpers/gallery'
 import { findLayoutFaults, setWindowWidth } from '../../helpers/layout'
 import { setRootFontSize } from '../../helpers/text-size'
 
@@ -52,10 +52,39 @@ test.describe('Component gallery', () => {
       'Divider',
     ]) {
       for (const width of [280, 402, 768, 1280]) {
-        await expect(
-          page.getByRole('region', { name: `${title} in a ${width} px container`, exact: true }),
-        ).toBeAttached()
+        await expect(galleryFrame(page, title, width)).toBeAttached()
       }
+    }
+  })
+
+  test('links each section in the navigation to a section with that ID and heading', async ({
+    page,
+  }) => {
+    await openGallery(page)
+    const links = await page
+      .getByRole('navigation', { name: 'Gallery sections' })
+      .getByRole('link')
+      .evaluateAll((elements) =>
+        elements.map((link) => ({
+          href: link.getAttribute('href') ?? '',
+          name: link.textContent ?? '',
+        })),
+      )
+
+    expect(links.map(({ name }) => name).slice(0, 5)).toEqual([
+      'Type',
+      'Spacing',
+      'Colours',
+      'Lines, radius and shadows',
+      'Icons',
+    ])
+    for (const { href, name } of links) {
+      expect(href).toMatch(/^#[\w-]+$/)
+      const section = page.locator(`[id="${href.slice(1)}"]`)
+      await expect(section).toHaveCount(1)
+      await expect(section).toHaveRole('region')
+      await expect(section).toHaveAccessibleName(name)
+      await expect(section.getByRole('heading', { level: 2, name, exact: true })).toBeVisible()
     }
   })
 
