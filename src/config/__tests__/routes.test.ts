@@ -1,4 +1,4 @@
-import { siteRoutes } from '../../../tests/helpers/routes'
+import { allSiteRoutes } from '../../../tests/helpers/routes'
 import { gamesPagePath, homePagePath, simplePages } from '../routes'
 
 describe('site routes', () => {
@@ -33,7 +33,7 @@ describe('site routes', () => {
   })
 
   it('matches the hand-written route table of the browser tests', () => {
-    const pagesInTable = siteRoutes
+    const pagesInTable = allSiteRoutes
       .filter(({ status }) => status === 200)
       .map(({ path, heading }) => ({ path, heading }))
 
@@ -42,5 +42,13 @@ describe('site routes', () => {
       { path: gamesPagePath, heading: 'Casino Games' },
       ...Object.values(simplePages).map(({ path, name }) => ({ path, heading: name })),
     ])
+  })
+
+  it('keeps one route of each template in the critical set of the browser tests', () => {
+    const criticalPaths = allSiteRoutes
+      .filter(({ repeatsTemplate }) => !repeatsTemplate)
+      .map(({ path }) => path)
+
+    expect(criticalPaths).toEqual([homePagePath, gamesPagePath, '/sports', '/missing-page'])
   })
 })

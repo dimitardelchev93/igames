@@ -1,8 +1,10 @@
 import { defineConfig, devices, type Project } from '@playwright/test'
 
+import { scope } from './tests/helpers/scope'
 import {
   chromiumOnlyTag,
   enginesWithoutStyledSelect,
+  fullRunTag,
   ownViewportTag,
   styledSelectTag,
 } from './tests/helpers/tags'
@@ -81,6 +83,7 @@ function excludedTags(engine: Engine, setsOwnViewport: boolean): RegExp | undefi
     ...(engine === 'chromium' ? [] : [chromiumOnlyTag]),
     ...(setsOwnViewport ? [] : [ownViewportTag]),
     ...(enginesWithoutStyledSelect.includes(engine) ? [styledSelectTag] : []),
+    ...(scope === 'critical' ? [fullRunTag] : []),
   ]
   return tags.length === 0 ? undefined : new RegExp(tags.join('|'))
 }

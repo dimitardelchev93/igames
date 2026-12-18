@@ -1,3 +1,5 @@
+import { scope } from './scope'
+
 /**
  * The address of the Games page (the catalogue). A test that opens the
  * catalogue uses this constant, never a literal path, so a route change is
@@ -46,6 +48,11 @@ export type SiteRoute = Readonly<{
    * container is not listed is an annotation of the sweep.
    */
   requiredContainers: readonly RequiredContainer[]
+  /**
+   * The route repeats the template of an earlier row. The critical set of
+   * `tests/helpers/scope.ts` leaves it out, and the full run tests it.
+   */
+  repeatsTemplate: boolean
 }>
 
 type SiteRouteInput = Readonly<{ path: string; heading: string }> &
@@ -67,29 +74,30 @@ function siteRoute({ path, heading, ...rest }: SiteRouteInput): SiteRoute {
     rootSelector: 'body',
     landmarks: frameLandmarks,
     requiredContainers: [],
+    repeatsTemplate: false,
     ...rest,
   }
 }
 
 /**
- * Each route of the site. The width sweep, the accessibility test and the
- * shell test cover each row, so a new route is a new row and no new test
- * code.
+ * Each route of the site. A new route is a new row and no new test code.
+ * The simple pages share one template, so each one after the first repeats
+ * it.
  */
-export const siteRoutes: readonly SiteRoute[] = [
+export const allSiteRoutes: readonly SiteRoute[] = [
   siteRoute({ name: 'Home page', path: '/', heading: 'Homepage' }),
   siteRoute({ name: 'Games page', path: gamesPagePath, heading: 'Casino Games' }),
   siteRoute({ path: '/sports', heading: 'Sports' }),
-  siteRoute({ path: '/live-casino', heading: 'Live casino' }),
-  siteRoute({ path: '/rewards', heading: 'Rewards' }),
-  siteRoute({ path: '/info', heading: 'Info centre' }),
-  siteRoute({ path: '/deposit', heading: 'Deposit' }),
-  siteRoute({ path: '/banking', heading: 'Banking' }),
-  siteRoute({ path: '/profile', heading: 'Profile' }),
-  siteRoute({ path: '/faq', heading: 'FAQ' }),
-  siteRoute({ path: '/responsible-gaming', heading: 'Responsible gaming' }),
-  siteRoute({ path: '/terms', heading: 'Terms' }),
-  siteRoute({ path: '/support', heading: 'Customer support' }),
+  siteRoute({ path: '/live-casino', heading: 'Live casino', repeatsTemplate: true }),
+  siteRoute({ path: '/rewards', heading: 'Rewards', repeatsTemplate: true }),
+  siteRoute({ path: '/info', heading: 'Info centre', repeatsTemplate: true }),
+  siteRoute({ path: '/deposit', heading: 'Deposit', repeatsTemplate: true }),
+  siteRoute({ path: '/banking', heading: 'Banking', repeatsTemplate: true }),
+  siteRoute({ path: '/profile', heading: 'Profile', repeatsTemplate: true }),
+  siteRoute({ path: '/faq', heading: 'FAQ', repeatsTemplate: true }),
+  siteRoute({ path: '/responsible-gaming', heading: 'Responsible gaming', repeatsTemplate: true }),
+  siteRoute({ path: '/terms', heading: 'Terms', repeatsTemplate: true }),
+  siteRoute({ path: '/support', heading: 'Customer support', repeatsTemplate: true }),
   siteRoute({
     name: 'Not found page',
     path: '/missing-page',
@@ -97,3 +105,12 @@ export const siteRoutes: readonly SiteRoute[] = [
     status: 404,
   }),
 ]
+
+/**
+ * The routes that this run tests. The width sweep, the accessibility test
+ * and the shell test cover each one.
+ */
+export const siteRoutes: readonly SiteRoute[] =
+  scope === 'critical'
+    ? allSiteRoutes.filter(({ repeatsTemplate }) => !repeatsTemplate)
+    : allSiteRoutes

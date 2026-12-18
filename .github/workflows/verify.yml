@@ -1,6 +1,8 @@
 name: Verify pull request
 
 # Runs the verification jobs of deploy.yml on a pull request and never deploys.
+# The browser jobs run the critical set of the tests here. The release
+# workflow runs the full set before it deploys.
 on:
   pull_request:
     branches: [main]
@@ -50,29 +52,41 @@ jobs:
           bash infra/verify-site.sh http://127.0.0.1:3214 || { docker logs smoke; exit 1; }
 
   browser-tests:
-    name: Browser tests (${{ matrix.engine }})
+    name: Browser tests (${{ matrix.engine }}, ${{ matrix.shard }} of 2)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         engine: [chromium, firefox, webkit]
+        shard: [1, 2]
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       E2E_ENGINES: ${{ matrix.engine }}
+      E2E_SCOPE: critical
+      E2E_SHARD: ${{ matrix.shard }}/2
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        id: node
         with:
           node-version: '22.23.2'
           package-manager-cache: false
-      - name: Install locked dependencies
+      - name: Enable Yarn
         run: |
           corepack enable
           yarn --version
-          yarn install --frozen-lockfile --non-interactive
+      - name: Restore the installed packages
+        id: packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: packages-ubuntu-24.04-node-${{ steps.node.outputs.node-version }}-${{ hashFiles('yarn.lock') }}
+      - name: Install locked dependencies
+        if: steps.packages.outputs.cache-hit != 'true'
+        run: yarn install --frozen-lockfile --non-interactive
       - name: Read the Playwright version
         id: playwright
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
@@ -84,4 +98,4 @@ jobs:
       - name: Install the browser and its system packages
         run: yarn playwright install --with-deps "$E2E_ENGINES"
       - name: Run production browser tests
-        run: yarn test:e2e
+        run: yarn test:e2e --shard="$E2E_SHARD"
