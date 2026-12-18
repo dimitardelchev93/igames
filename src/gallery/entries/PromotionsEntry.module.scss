@@ -1,0 +1,23 @@
+@use 'sass/breakpoints';
+
+/* A panel needs the query container that the rail item gives it on the page. */
+.fullPanel,
+.narrowPanel {
+  @include breakpoints.query-container(promotion-panel);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.fullPanel {
+  inline-size: min(var(--size-promotion-panel), 100%);
+}
+
+.narrowPanel {
+  inline-size: min(calc(var(--size-promotion-panel) / 1.6), 100%);
+}
+
+/* The rail spans its specimen, as it spans the window on the page. */
+.rail {
+  inline-size: 100%;
+}

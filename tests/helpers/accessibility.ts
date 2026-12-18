@@ -82,20 +82,61 @@ async function measureContrastOnPixels(
   target: readonly string[],
 ): Promise<ContrastMeasurement> {
   const element = locateTarget(page, target).first()
-  const foreground = await element.evaluate((target, attribute) => {
+  /**
+   * One call hides the text, saves the scroll positions and scrolls the
+   * element to the centre with no animation and no wait for stability, which
+   * costs over a second per element in WebKit; the picture turns animations
+   * off. The scroll can move a sideways rail, whose start control then covers
+   * the next item, so each scroll position goes back after the picture, also
+   * when a step fails.
+   */
+  const { foreground, scrollPositions } = await element.evaluate((target, attribute) => {
     const color = getComputedStyle(target).color
     target.setAttribute(attribute, '')
     const style = document.createElement('style')
     style.id = attribute
     style.textContent = `[${attribute}], [${attribute}] * { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; }`
     document.head.append(style)
-    return color
+    const ancestors: { left: number; top: number }[] = []
+    for (let node = target.parentElement; node; node = node.parentElement) {
+      ancestors.push({ left: node.scrollLeft, top: node.scrollTop })
+    }
+    const windowPosition = { left: window.scrollX, top: window.scrollY }
+    target.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })
+    return { foreground: color, scrollPositions: { window: windowPosition, ancestors } }
   }, hiddenTextAttribute)
-  const screenshot = await element.screenshot({ animations: 'disabled' })
-  await element.evaluate((target, attribute) => {
-    target.removeAttribute(attribute)
-    document.getElementById(attribute)?.remove()
-  }, hiddenTextAttribute)
+  let screenshot: Buffer
+  try {
+    const box = await element.boundingBox()
+    if (!box) {
+      throw new Error(`No box for the contrast measurement of ${target.join(' ')}`)
+    }
+    const left = Math.ceil(box.x)
+    const top = Math.ceil(box.y)
+    screenshot = await page.screenshot({
+      animations: 'disabled',
+      clip: {
+        x: left,
+        y: top,
+        width: Math.max(1, Math.floor(box.x + box.width) - left),
+        height: Math.max(1, Math.floor(box.y + box.height) - top),
+      },
+    })
+  } finally {
+    await element.evaluate(
+      (target, { attribute, scroll }) => {
+        target.removeAttribute(attribute)
+        document.getElementById(attribute)?.remove()
+        let node = target.parentElement
+        for (const { left, top } of scroll.ancestors) {
+          node?.scrollTo({ left, top, behavior: 'instant' })
+          node = node?.parentElement ?? null
+        }
+        window.scrollTo({ left: scroll.window.left, top: scroll.window.top, behavior: 'instant' })
+      },
+      { attribute: hiddenTextAttribute, scroll: scrollPositions },
+    )
+  }
 
   return page.evaluate(
     async ({ png, foreground }) => {

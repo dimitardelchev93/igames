@@ -225,6 +225,36 @@ const fullHeader: HeaderLayout = {
 }
 
 /**
+ * The width of the first promotion panel and where its art is: in a band at
+ * the top of a narrow panel, or behind the text of the reference panel.
+ */
+export async function measurePromotionPanel(
+  page: Page,
+): Promise<{ width: number; art: 'band' | 'behind' }> {
+  const panel = page.locator('[data-layout-slot="promotions"] li > *').first()
+  return panel.evaluate((element) => ({
+    width: Math.round(element.getBoundingClientRect().width),
+    art:
+      getComputedStyle(element.querySelector('img') ?? element).position === 'absolute'
+        ? 'behind'
+        : 'band',
+  }))
+}
+
+/**
+ * The left edge and the width of the first article card.
+ */
+export async function measureArticleCard(page: Page): Promise<{ left: number; width: number }> {
+  return page
+    .locator('[data-layout-slot="article"] article')
+    .first()
+    .evaluate((element) => {
+      const { left, width } = element.getBoundingClientRect()
+      return { left: Math.round(left), width: Math.round(width) }
+    })
+}
+
+/**
  * The expected layouts of the site. A section task adds its lines here,
  * for example the catalogue: two columns at 280, 402 and 480 px, three at
  * 550 px, four at 600, 768 and 820 px, five at 1024, 1180 and 1600 px.
@@ -282,6 +312,31 @@ export const expectedLayouts: readonly LayoutExpectation[] = [
       { width: 480, height: 874, expected: 'screen' },
       { width: 768, height: 1024, expected: 'drawer' },
       { width: 1024, height: 768, expected: 'drawer' },
+    ],
+  }),
+  layoutExpectation({
+    name: 'promotion panel: art in a band below 480 px, the 480 px reference panel above',
+    server: 'page',
+    path: gamesPagePath,
+    measure: measurePromotionPanel,
+    samples: [
+      { width: 280, expected: { width: 232, art: 'band' } },
+      { width: 402, expected: { width: 346, art: 'band' } },
+      { width: 768, expected: { width: 480, art: 'behind' } },
+      { width: 1600, expected: { width: 480, art: 'behind' } },
+      { width: 3840, expected: { width: 480, art: 'behind' } },
+    ],
+  }),
+  layoutExpectation({
+    name: 'article card: as wide as the content column',
+    server: 'page',
+    path: gamesPagePath,
+    measure: measureArticleCard,
+    samples: [
+      { width: 280, expected: { left: 12, width: 256 } },
+      { width: 402, expected: { left: 16, width: 370 } },
+      { width: 1600, expected: { left: 160, width: 1280 } },
+      { width: 3840, expected: { left: 1280, width: 1280 } },
     ],
   }),
 ]

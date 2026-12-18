@@ -133,7 +133,25 @@ export const englishDictionary = {
     detailsCategories: 'Categories',
     closeDetails: 'Close',
   },
-  promotions: {},
+  promotions: {
+    regionLabel: 'Promotions',
+    listLabel: 'Promotion panels',
+    previous: 'Previous promotions',
+    next: 'Next promotions',
+    slidesLabel: 'Promotion slides',
+    /** The name of one dot: {index} and {count} are numbers. */
+    slideLabel: 'Promotion {index} of {count}',
+  },
+  article: {
+    /** The heading of the article region; it is read, not shown. */
+    heading: 'About the games',
+    listLabel: 'Articles about the games',
+    readMore: 'Read More',
+    readLess: 'Read less',
+    slidesLabel: 'Article slides',
+    /** The name of one dot: {index} and {count} are numbers. */
+    slideLabel: 'Article {index} of {count}',
+  },
   account: {
     guestPreview: 'Guest preview',
     title: 'My account',

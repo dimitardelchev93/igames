@@ -1,0 +1,67 @@
+/**
+ * The web fonts of the site, served from `public/fonts/` with a content hash
+ * in each file name. Each face uses the display value `optional`: the browser
+ * uses a font only when it is ready at the first paint and never swaps it
+ * later, so a late font moves no text. `src/fonts/siteFonts.ts` preloads the
+ * same files in each root layout. Only the latin subset is served. Inter is
+ * one variable file, so it is one face with a weight range: a face for each
+ * weight would load the file once per face in Firefox, and a face that is
+ * late for the first paint is not used.
+ */
+$latin-range:
+  U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+  U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+
+$faces: (
+  ('Poppins', 400, 'poppins-400-latin.3dc5d0c524.woff2'),
+  ('Poppins', 500, 'poppins-500-latin.289e0afc8b.woff2'),
+  ('Poppins', 700, 'poppins-700-latin.197a3cbd72.woff2'),
+  ('Poppins', 800, 'poppins-800-latin.4ef5511d8e.woff2'),
+  ('Poppins', 900, 'poppins-900-latin.d1ebe21db0.woff2'),
+  ('Inter', 400 900, 'inter-latin.b7d69bafd0.woff2'),
+  ('Archivo Black', 400, 'archivo-black-400-latin.4eca2abdbb.woff2'),
+  ('Archivo', 900, 'archivo-900-latin.915d42340c.woff2'),
+  ('Cousine', 700, 'cousine-700-latin.13cf61f6bd.woff2')
+);
+
+@each $family, $weight, $file in $faces {
+  @font-face {
+    font-family: $family;
+    font-style: normal;
+    font-weight: $weight;
+    font-display: optional;
+    src: url('/fonts/#{$file}') format('woff2');
+    unicode-range: $latin-range;
+  }
+}
+
+/**
+ * The fallback of each family is Arial with metrics adjusted to the web font,
+ * so the text keeps nearly the same size when the web font is not used.
+ */
+$fallbacks: (
+  ('Poppins', 93.62%, 31.21%, 8.92%, 112.16%),
+  ('Inter', 90.44%, 22.52%, 0%, 107.12%),
+  ('Archivo Black', 70.78%, 16.93%, 0%, 124.05%),
+  ('Archivo', 88.96%, 21.28%, 0%, 98.7%),
+  ('Cousine', 61.85%, 22.31%, 0%, 134.61%)
+);
+
+@each $family, $ascent, $descent, $line-gap, $size in $fallbacks {
+  @font-face {
+    font-family: '#{$family} Fallback';
+    src: local('Arial');
+    ascent-override: $ascent;
+    descent-override: $descent;
+    line-gap-override: $line-gap;
+    size-adjust: $size;
+  }
+}
+
+:root {
+  --font-poppins: 'Poppins', 'Poppins Fallback';
+  --font-inter: 'Inter', 'Inter Fallback';
+  --font-archivo-black: 'Archivo Black', 'Archivo Black Fallback';
+  --font-archivo: 'Archivo', 'Archivo Fallback';
+  --font-cousine: 'Cousine', 'Cousine Fallback';
+}
