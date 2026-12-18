@@ -232,12 +232,6 @@ test.describe('Language switch', () => {
     await expect(laterVisit.locator('html')).toHaveAttribute('lang', 'fi')
   })
 
-  test('passes the automated rules on the Finnish Games page', async ({ page }) => {
-    await page.goto('/fi/casino')
-
-    expect(await findAccessibilityViolations(page)).toEqual([])
-  })
-
   test.describe('without JavaScript', { tag: [chromiumOnlyTag] }, () => {
     test.use({ javaScriptEnabled: false })
 

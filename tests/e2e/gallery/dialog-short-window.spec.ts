@@ -8,16 +8,52 @@ import {
   openGalleryDialog,
 } from '../../helpers/gallery'
 import { setWindowSize } from '../../helpers/layout'
-import { ownViewportTag } from '../../helpers/tags'
+import { fullRunTag, ownViewportTag } from '../../helpers/tags'
 import { setRootFontSize } from '../../helpers/text-size'
 import type { WindowShape } from '../../helpers/window-shapes'
 
+/**
+ * Short windows with the root text at 200%, as a larger default font size
+ * in the browser settings gives: a phone on its side, a phone with its
+ * keyboard open and a narrow window.
+ */
+const largeTextWindows = [
+  { name: 'short landscape', width: 568, height: 280, rootFontSize: '200%' },
+  { name: 'phone with its keyboard open', width: 402, height: 300, rootFontSize: '200%' },
+  { name: 'phone on its side', width: 874, height: 402, rootFontSize: '200%' },
+  { name: 'narrow portrait', width: 280, height: 568, rootFontSize: '200%' },
+] as const satisfies readonly WindowShape[]
+
+/**
+ * Browser zoom is a separate case: at zoom z a window shows width / z by
+ * height / z CSS px with the default text size, and each CSS px covers z
+ * device px. A 1280 x 720 window at 200%, 300% and 400%, and a phone on its
+ * side at 200%.
+ */
+const zoomedWindows = [
+  { name: '1280 x 720 at 200% zoom', width: 640, height: 360 },
+  { name: '1280 x 720 at 300% zoom', width: 427, height: 240 },
+  { name: '1280 x 720 at 400% zoom', width: 320, height: 180 },
+  { name: '874 x 402 at 200% zoom', width: 437, height: 201 },
+] as const satisfies readonly WindowShape[]
+
+const shortWindows = [...largeTextWindows, ...zoomedWindows] as const
+
+type WindowName = (typeof shortWindows)[number]['name']
+
+/**
+ * `criticalWindows` names the windows that the critical set runs for this
+ * placement: one with large text and one with zoom. Together the placements
+ * cover each window at least one time. The full set runs each placement in
+ * each window.
+ */
 type SignInCase = Readonly<{
   opener: string
   title: string
   close: string
   fields: readonly string[]
   action: string
+  criticalWindows: readonly [WindowName, WindowName]
 }>
 
 const englishCase = {
@@ -28,45 +64,35 @@ const englishCase = {
 } as const
 
 const signInCases: readonly SignInCase[] = [
-  { opener: 'Sign in: centre', ...englishCase },
-  { opener: 'Sign in: drawer', ...englishCase },
-  { opener: 'Sign in: sheet-then-drawer', ...englishCase },
-  { opener: 'Sign in: screen-then-drawer', ...englishCase },
+  {
+    opener: 'Sign in: centre',
+    ...englishCase,
+    criticalWindows: ['short landscape', '1280 x 720 at 200% zoom'],
+  },
+  {
+    opener: 'Sign in: drawer',
+    ...englishCase,
+    criticalWindows: ['phone with its keyboard open', '1280 x 720 at 300% zoom'],
+  },
+  {
+    opener: 'Sign in: sheet-then-drawer',
+    ...englishCase,
+    criticalWindows: ['phone on its side', '874 x 402 at 200% zoom'],
+  },
+  {
+    opener: 'Sign in: screen-then-drawer',
+    ...englishCase,
+    criticalWindows: ['narrow portrait', '1280 x 720 at 400% zoom'],
+  },
   {
     opener: 'Kirjaudu: keskellä',
     title: 'Kirjaudu sisään tallentaaksesi pelin Rainbow Jackpots Power Lines',
     close: 'Sulje ikkuna',
     fields: ['Käyttäjätunnus', 'Salasana'],
     action: 'Kirjaudu sisään',
+    criticalWindows: ['phone with its keyboard open', '1280 x 720 at 400% zoom'],
   },
 ]
-
-/**
- * Short windows with the root text at 200%, as a larger default font size
- * in the browser settings gives: a phone on its side, a phone with its
- * keyboard open and a narrow window.
- */
-const largeTextWindows: readonly WindowShape[] = [
-  { name: 'short landscape', width: 568, height: 280, rootFontSize: '200%' },
-  { name: 'phone with its keyboard open', width: 402, height: 300, rootFontSize: '200%' },
-  { name: 'phone on its side', width: 874, height: 402, rootFontSize: '200%' },
-  { name: 'narrow portrait', width: 280, height: 568, rootFontSize: '200%' },
-]
-
-/**
- * Browser zoom is a separate case: at zoom z a window shows width / z by
- * height / z CSS px with the default text size, and each CSS px covers z
- * device px. A 1280 x 720 window at 200%, 300% and 400%, and a phone on its
- * side at 200%.
- */
-const zoomedWindows: readonly WindowShape[] = [
-  { name: '1280 x 720 at 200% zoom', width: 640, height: 360 },
-  { name: '1280 x 720 at 300% zoom', width: 427, height: 240 },
-  { name: '1280 x 720 at 400% zoom', width: 320, height: 180 },
-  { name: '874 x 402 at 200% zoom', width: 437, height: 201 },
-]
-
-const shortWindows: readonly WindowShape[] = [...largeTextWindows, ...zoomedWindows]
 
 function describeWindow({ name, width, height, rootFontSize }: WindowShape): string {
   return `${name} (${width} x ${height}${rootFontSize ? `, text at ${rootFontSize}` : ''})`
@@ -277,28 +303,49 @@ async function expectReachableByKeyboard(page: Page, dialog: Locator, signIn: Si
   }
 }
 
+/**
+ * Declares the test of one placement in one window: the dialog fits in the
+ * window, each control is reachable by wheel and by keyboard, and Escape
+ * gives focus back to the opener.
+ */
+function testEachControlIsReachable(signIn: SignInCase, windowCase: WindowShape) {
+  test(`${signIn.opener}, ${describeWindow(windowCase)}: each control is reachable by scrolling and by keyboard`, async ({
+    page,
+  }) => {
+    await openGalleryInWindow(page, windowCase)
+    const dialog = await openSignIn(page, signIn)
+    const box = await dialog.boundingBox()
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(windowCase.height + 0.5)
+
+    await expectReachableByWheel(page, dialog, signIn)
+    await expectReachableByKeyboard(page, dialog, signIn)
+
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(
+      gallerySection(page, 'Dialog').getByRole('button', { name: signIn.opener }),
+    ).toBeFocused()
+  })
+}
+
+function isCriticalWindow(signIn: SignInCase, { name }: WindowShape): boolean {
+  return signIn.criticalWindows.some((criticalName) => criticalName === name)
+}
+
 test.describe('Dialog in a short window with large text or zoom', { tag: [ownViewportTag] }, () => {
   for (const signIn of signInCases) {
-    for (const windowCase of shortWindows) {
-      test(`${signIn.opener}, ${describeWindow(windowCase)}: each control is reachable by scrolling and by keyboard`, async ({
-        page,
-      }) => {
-        await openGalleryInWindow(page, windowCase)
-        const dialog = await openSignIn(page, signIn)
-        const box = await dialog.boundingBox()
-        expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(windowCase.height + 0.5)
-
-        await expectReachableByWheel(page, dialog, signIn)
-        await expectReachableByKeyboard(page, dialog, signIn)
-
-        await page.keyboard.press('Escape')
-        await expect(dialog).toBeHidden()
-        await expect(
-          gallerySection(page, 'Dialog').getByRole('button', { name: signIn.opener }),
-        ).toBeFocused()
-      })
+    for (const windowCase of shortWindows.filter((window) => isCriticalWindow(signIn, window))) {
+      testEachControlIsReachable(signIn, windowCase)
     }
   }
+
+  test.describe('in each other window', { tag: [fullRunTag] }, () => {
+    for (const signIn of signInCases) {
+      for (const windowCase of shortWindows.filter((window) => !isCriticalWindow(signIn, window))) {
+        testEachControlIsReachable(signIn, windowCase)
+      }
+    }
+  })
 
   /**
    * A turn can change between the pinned view and the whole-dialog scroll.

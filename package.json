@@ -28,7 +28,8 @@
     "test": "jest",
     "test:e2e": "playwright test",
     "account:hash-password": "node --conditions=react-server --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/hash-password.mts",
-    "verify": "yarn type-check && yarn code:lint && yarn code:prettier-check && yarn docs:links && yarn test && yarn build"
+    "verify:quality": "yarn type-check && yarn code:lint && yarn code:prettier-check && yarn docs:links && yarn test",
+    "verify": "yarn verify:quality && yarn build"
   },
   "dependencies": {
     "jose": "6.3.1",

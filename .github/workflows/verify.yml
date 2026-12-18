@@ -1,10 +1,13 @@
 name: Verify pull request
 
-# Runs the verification jobs of deploy.yml on a pull request and never deploys.
-# The browser jobs run the critical set of the tests here. The release
-# workflow runs the full set before it deploys. A pull request that changes
-# only documents runs the documents job in place of the build, container and
-# browser jobs. A manual run of this workflow can ask for the full set.
+# The checks of a pull request. They never deploy and they hold no secret.
+# The first job plans the run. A pull request with code runs checks.yml: one
+# release package, tested by the container test and by each browser job, and
+# the critical set of the browser tests. A pull request that changes only
+# documents runs the documents job in place of that. The release workflow can
+# send the release package of a passed run to production unchanged, so this
+# file and the job names are part of the release contract (infra/README.md).
+# A manual run of this workflow can ask for the full set.
 on:
   pull_request:
     branches: [main]
@@ -18,6 +21,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: verify-${{ github.event.pull_request.number || github.ref }}
@@ -29,22 +33,23 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      documents-only: ${{ steps.select.outputs.documents-only }}
+      documents-only: ${{ steps.plan.outputs.documents-only }}
+      scope: ${{ steps.plan.outputs.scope }}
+      package: ${{ steps.plan.outputs.package }}
+      gallery: ${{ steps.plan.outputs.gallery }}
+      browser-jobs: ${{ steps.plan.outputs.browser-jobs }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '22.23.2'
-          package-manager-cache: false
-      - name: Read each changed path of the pull request
-        id: select
+      - name: Read each changed path and name the build results of this run
+        id: plan
         env:
+          SCOPE: ${{ inputs.scope || 'critical' }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-        run: node scripts/select-pull-request-checks.mts "$BASE" "$HEAD" >> "$GITHUB_OUTPUT"
+        run: python3 -B infra/plan_checks.py --scope "$SCOPE" --base "$BASE" --head "$HEAD"
 
   documents:
     name: Documents
@@ -57,15 +62,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '22.23.2'
-          package-manager-cache: false
-      - name: Install locked dependencies
-        run: |
-          corepack enable
-          yarn --version
-          yarn install --frozen-lockfile --non-interactive
+      - uses: ./.github/actions/setup
       - name: Check the diff, the format, the local links and the anchors
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -74,113 +71,35 @@ jobs:
           git diff --check "$BASE...$HEAD"
           yarn docs:check
 
-  verify:
+  checks:
+    name: Checks
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.documents-only != 'true' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    env:
-      NEXT_TELEMETRY_DISABLED: '1'
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '22.23.2'
-          package-manager-cache: false
-      - name: Install locked dependencies
-        run: |
-          corepack enable
-          yarn --version
-          yarn install --frozen-lockfile --non-interactive
-      - name: Type checks, lint, formatting, unit tests and build
-        run: yarn verify
-      - name: Build standalone package and validate restricted receiver
-        run: |
-          IGAMES_STANDALONE=1 yarn build
-          bash infra/package.sh "$RUNNER_TEMP/igames"
-          python3 -B infra/test_receiver.py "$RUNNER_TEMP/igames/release.tar.gz"
-      - name: Smoke test container and Compose definition
-        run: |
-          set -euo pipefail
-          IMAGE_TAG="$GITHUB_SHA" docker compose -f infra/compose.yaml config --quiet
-          docker build --network=none -f infra/Dockerfile -t "igames:$GITHUB_SHA" "$RUNNER_TEMP/igames"
-          docker run -d --name smoke --read-only --cap-drop=ALL --security-opt no-new-privileges \
-            --tmpfs /tmp:rw,noexec,nosuid,nodev,size=32m,mode=1777 \
-            --tmpfs /app/.next/cache:rw,nosuid,nodev,size=96m,uid=1000,gid=1000 \
-            -p 127.0.0.1:3214:3000 "igames:$GITHUB_SHA"
-          bash infra/verify-site.sh http://127.0.0.1:3214 || { docker logs smoke; exit 1; }
-
-  browser-tests:
-    name: Browser tests (${{ matrix.engine }}, ${{ matrix.shard }} of 3)
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.documents-only != 'true' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        engine: [chromium, firefox, webkit]
-        shard: [1, 2, 3]
-    env:
-      NEXT_TELEMETRY_DISABLED: '1'
-      E2E_ENGINES: ${{ matrix.engine }}
-      E2E_SCOPE: ${{ inputs.scope || 'critical' }}
-      E2E_SHARD: ${{ matrix.shard }}/3
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        id: node
-        with:
-          node-version: '22.23.2'
-          package-manager-cache: false
-      - name: Enable Yarn
-        run: |
-          corepack enable
-          yarn --version
-      - name: Restore the installed packages
-        id: packages
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: node_modules
-          key: packages-ubuntu-24.04-node-${{ steps.node.outputs.node-version }}-${{ hashFiles('yarn.lock') }}
-      - name: Install locked dependencies
-        if: steps.packages.outputs.cache-hit != 'true'
-        run: yarn install --frozen-lockfile --non-interactive
-      - name: Read the Playwright version
-        id: playwright
-        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-      - name: Restore the browser download
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-ubuntu-24.04-${{ matrix.engine }}-${{ steps.playwright.outputs.version }}
-      - name: Install the browser and its system packages
-        run: yarn playwright install --with-deps "$E2E_ENGINES"
-      - name: Run production browser tests
-        run: yarn test:e2e --shard="$E2E_SHARD"
+    if: needs.changes.outputs.documents-only == 'false'
+    uses: ./.github/workflows/checks.yml
+    with:
+      scope: ${{ needs.changes.outputs.scope }}
+      package: ${{ needs.changes.outputs.package }}
+      gallery: ${{ needs.changes.outputs.gallery }}
+      browser-jobs: ${{ needs.changes.outputs.browser-jobs }}
 
   result:
     name: Pull request check
-    needs: [changes, documents, verify, browser-tests]
+    needs: [changes, documents, checks]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Report one result for the pull request
         env:
+          PLAN: ${{ needs.changes.result }}
           DOCUMENTS_ONLY: ${{ needs.changes.outputs.documents-only }}
           DOCUMENTS: ${{ needs.documents.result }}
-          VERIFY: ${{ needs.verify.result }}
-          BROWSER_TESTS: ${{ needs.browser-tests.result }}
+          CHECKS: ${{ needs.checks.result }}
         run: |
-          if [ "$DOCUMENTS_ONLY" = true ]; then
-            echo "Documents only. Documents check: $DOCUMENTS. The build, container and browser jobs did not run." | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$PLAN" = success ] && [ "$DOCUMENTS_ONLY" = true ]; then
+            echo "Documents only. Documents check: $DOCUMENTS. No build, container or browser job ran, so this run gives no release package." | tee -a "$GITHUB_STEP_SUMMARY"
             test "$DOCUMENTS" = success
           else
-            echo "Code. Quality, build and container checks: $VERIFY. Browser tests: $BROWSER_TESTS." | tee -a "$GITHUB_STEP_SUMMARY"
-            test "$VERIFY" = success && test "$BROWSER_TESTS" = success
+            echo "Code. Plan: $PLAN. Release package, gallery build, quality checks and browser tests: $CHECKS." | tee -a "$GITHUB_STEP_SUMMARY"
+            test "$PLAN" = success && test "$CHECKS" = success
           fi
