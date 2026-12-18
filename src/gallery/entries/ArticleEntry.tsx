@@ -80,7 +80,7 @@ export const articleGalleryEntry: GalleryEntry = {
   id: 'article',
   title: 'Article panel and card',
   summary:
-    'The article below the catalogue: the painted separator across the window, an h2 that names the region for assistive technology, and a Rail of four cards. A card has a violet rule along part of its top edge and a hard violet shadow, which gives the asymmetric border of the reference. Its h3 title and intro show at once; Read More is a native disclosure that works with no script, and its text follows it. Position 1 is the reference text; positions 2 to 4 are original text about the catalogue.',
+    'The article below the catalogue: the painted separator across the window, an h2 that names the region for assistive technology, and a Rail of four cards. A card has a violet rule along part of its top edge and a hard violet shadow, which gives the asymmetric border of the reference. Its h3 title and intro show at once; Read More is a native disclosure that works with no script; open, its text continues the intro at the same left edge and Read less follows the last paragraph. The row is as tall as the current card. Position 1 is the reference text; positions 2 to 4 are original text about the catalogue.',
   placements: [
     { variant: 'card', uses: ['Games page: article slot, one for each position'] },
     { variant: 'panel', uses: ['Games page: article slot'] },

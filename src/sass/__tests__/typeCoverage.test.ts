@@ -204,16 +204,6 @@ const referenceTextStyles: readonly ReferenceTextStyle[] = [
     compactHeader: true,
   },
   {
-    meaning: 'article card title',
-    family: 'Poppins',
-    weight: 800,
-    size: 43.2,
-    lineHeight: 'normal',
-    tracking: -1.08,
-    upper: false,
-    style: 'article-card-title',
-  },
-  {
     meaning: 'providers title',
     family: 'Poppins',
     weight: 900,
@@ -346,10 +336,14 @@ const referenceTextStyles: readonly ReferenceTextStyle[] = [
 ]
 
 /**
- * The one reference text style that no named style draws, with the reason.
+ * The reference text styles that no named style draws, with the reason.
  */
 const referenceTextStylesDrawnOtherwise = [
   { meaning: 'language flags, bold 16 px', drawnBy: 'the flag icons of the language rows' },
+  {
+    meaning: 'article card title, extra-bold 43.2 px',
+    drawnBy: 'the smaller article-subheading style, below the article heading by decision',
+  },
 ] as const
 
 const fontVariableFamilies: Record<string, ReferenceTextStyle['family']> = {
@@ -386,9 +380,9 @@ describe('type coverage', () => {
     condition.includes('width <'),
   )?.[1]
 
-  it('has 33 reference styles: 32 named and one drawn otherwise', () => {
-    expect(referenceTextStyles).toHaveLength(32)
-    expect(referenceTextStylesDrawnOtherwise).toHaveLength(1)
+  it('has 33 reference styles: 31 named and two drawn otherwise', () => {
+    expect(referenceTextStyles).toHaveLength(31)
+    expect(referenceTextStylesDrawnOtherwise).toHaveLength(2)
   })
 
   it.each(referenceTextStyles)('draws the $meaning with $style', (reference) => {
