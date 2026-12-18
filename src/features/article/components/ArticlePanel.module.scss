@@ -120,6 +120,8 @@
   @include typography.type-style(article-heading);
 
   margin: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
   color: var(--color-text-primary);
 }
 
@@ -128,6 +130,7 @@
 
   max-inline-size: var(--size-article-intro);
   margin: 0;
+  overflow-wrap: anywhere;
   color: var(--color-text-primary);
 }
 
@@ -149,6 +152,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  max-inline-size: 100%;
   min-block-size: var(--size-action);
   padding: calc(var(--space-sm) - var(--stroke-standard)) var(--space-3xl);
   color: var(--color-action-label);
@@ -203,6 +207,8 @@
   @include typography.type-style(article);
 
   margin: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
   color: var(--color-text-primary);
 }
 
@@ -210,5 +216,7 @@
   @include typography.type-style(article-card-title);
 
   margin: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
   color: var(--color-text-primary);
 }

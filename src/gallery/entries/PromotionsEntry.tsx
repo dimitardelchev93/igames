@@ -10,9 +10,9 @@ async function PromotionsSpecimens() {
   const [english, finnish] = await Promise.all([getPromotionPanels('en'), getPromotionPanels('fi')])
   return (
     <>
-      <SpecimenGroup title="panels at the full width">
+      <SpecimenGroup title="panels at the full width (narrower in a narrow window)">
         {english.map(({ id, panel }) => (
-          <Specimen key={id} state={`${id} (${panel.kind})`}>
+          <Specimen key={id} state={`${id} (${panel.kind})`} wide>
             <div className={styles.fullPanel}>
               <PromotionPanel {...panel} />
             </div>
@@ -21,7 +21,7 @@ async function PromotionsSpecimens() {
       </SpecimenGroup>
       <SpecimenGroup title="narrow panels: the art in a band at the top">
         {finnish.map(({ id, panel }) => (
-          <Specimen key={id} state={`${id}, Finnish`}>
+          <Specimen key={id} state={`${id}, Finnish`} wide>
             <div className={styles.narrowPanel} lang="fi">
               <PromotionPanel {...panel} />
             </div>
@@ -30,10 +30,12 @@ async function PromotionsSpecimens() {
       </SpecimenGroup>
       <SpecimenGroup title="the rail">
         <Specimen state="English" wide>
-          <PromotionsRail language="en" />
+          <div className={styles.rail}>
+            <PromotionsRail language="en" />
+          </div>
         </Specimen>
         <Specimen state="Finnish" wide>
-          <div lang="fi">
+          <div className={styles.rail} lang="fi">
             <PromotionsRail language="fi" />
           </div>
         </Specimen>
@@ -48,7 +50,7 @@ function PromotionsExamples() {
 
 function PromotionsFrameExamples() {
   return (
-    <div lang="fi">
+    <div className={styles.rail} lang="fi">
       <PromotionsRail language="fi" />
     </div>
   )

@@ -55,7 +55,9 @@ async function ArticleSpecimens() {
       </SpecimenGroup>
       <SpecimenGroup title="panel">
         <Specimen state="separator, divider gap and the rail of four positions" wide>
-          <ArticlePanel language="en" headingId="article-heading-gallery" />
+          <div className={styles.panel}>
+            <ArticlePanel language="en" headingId="article-heading-gallery" />
+          </div>
         </Specimen>
       </SpecimenGroup>
     </>
@@ -68,7 +70,7 @@ function ArticleExamples() {
 
 function ArticleFrameExamples({ frameWidth }: Readonly<{ frameWidth: number }>) {
   return (
-    <div lang="fi">
+    <div className={styles.panel} lang="fi">
       <ArticlePanel language="fi" headingId={`article-heading-frame-${frameWidth}`} />
     </div>
   )

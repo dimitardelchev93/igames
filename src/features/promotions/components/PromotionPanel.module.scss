@@ -112,7 +112,8 @@
   padding-inline-end: var(--space-promotion-title-inline-end);
   margin: 0;
   color: var(--color-promotion-title);
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 
   &[data-size='hero'] {
     @include typography.type-style(promotion-hero-title);
