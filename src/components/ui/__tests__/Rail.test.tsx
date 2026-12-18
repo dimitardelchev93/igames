@@ -152,7 +152,8 @@ describe('Rail', () => {
     fireEvent.click(controlNamed('Next providers'))
 
     expect(matchMedia).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)')
-    expect(scrollBy.mock.calls).toEqual([[{ left: 400, behavior: 'instant' }]])
+    expect(scrollBy).not.toHaveBeenCalled()
+    expect(list.scrollLeft).toBe(400)
   })
 
   it('keeps the focus where it is when a control is pressed with the mouse', () => {
@@ -163,7 +164,7 @@ describe('Rail', () => {
     expect(pressed).toBe(false)
   })
 
-  it('measures how far a focused item is from clear of the fades', () => {
+  it('measures how far a focused item is from clear of the fades, in whole pixels', () => {
     const track = document.createElement('ul')
     track.style.scrollPaddingInlineEnd = '59px'
     track.style.scrollPaddingInlineStart = '0px'
@@ -179,6 +180,10 @@ describe('Rail', () => {
     expect(distanceToClear(track, item)).toBe(27)
     place(item, -40, 72)
     expect(distanceToClear(track, item)).toBe(-40)
+    place(item, 256.4, 368.4)
+    expect(distanceToClear(track, item)).toBe(28)
+    place(item, -40.4, 71.6)
+    expect(distanceToClear(track, item)).toBe(-41)
   })
 
   it('scrolls a focused item clear of the fade at once, with or without controls', () => {
@@ -197,7 +202,8 @@ describe('Rail', () => {
 
     within(list).getByRole('link', { name: 'Three' }).focus()
 
-    expect(scrollBy).toHaveBeenCalledWith({ left: 91, behavior: 'instant' })
+    expect(scrollBy).not.toHaveBeenCalled()
+    expect(list.scrollLeft).toBe(91)
   })
 
   it('corrects again when a late browser scroll settles with the focused item under the fade', () => {
@@ -218,7 +224,7 @@ describe('Rail', () => {
     act(() => {
       jest.advanceTimersByTime(300)
     })
-    expect(scrollBy).not.toHaveBeenCalled()
+    expect(list.scrollLeft).toBe(0)
 
     third.getBoundingClientRect = () => ({ left: 256, right: 368 }) as DOMRect
     fireEvent.scroll(list)
@@ -226,7 +232,8 @@ describe('Rail', () => {
       jest.advanceTimersByTime(100)
     })
 
-    expect(scrollBy).toHaveBeenCalledWith({ left: 91, behavior: 'instant' })
+    expect(scrollBy).not.toHaveBeenCalled()
+    expect(list.scrollLeft).toBe(91)
     jest.useRealTimers()
   })
 })
