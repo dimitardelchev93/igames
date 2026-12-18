@@ -76,7 +76,7 @@ async function startAccountRuntime(holder: RuntimeHolder): Promise<AccountRuntim
     return off(dataDirectoryFault)
   }
   try {
-    const { AccountStartError, startAccountsOn } = await import('./startAccountsOn')
+    const { AccountStartError, startAccountsOn } = await import('./accountStartup')
     try {
       const started = await startAccountsOn(settings.settings, options)
       holder.stop = started.stop

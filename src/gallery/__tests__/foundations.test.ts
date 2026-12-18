@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { readRootTokens } from '@/sass/__tests__/readTokens'
+import { readRootTokens } from '@/sass/__tests__/cssTokens'
 
 import {
   colourTokens,

@@ -7,9 +7,9 @@ import {
 } from '@/components/layout/addressCleanup'
 import { mainContentId } from '@/config/landmarks'
 import { fontVariableClassNames } from '@/fonts/googleFonts'
-import { getDictionary } from '@/i18n/getDictionary'
+import { getDictionary } from '@/i18n/dictionaryLoader'
 import { languages } from '@/i18n/languages'
-import { readRouteLanguage } from '@/i18n/readRouteLanguage'
+import { readRouteLanguage } from '@/i18n/routeLanguage'
 import '@/sass/global.scss'
 
 /**

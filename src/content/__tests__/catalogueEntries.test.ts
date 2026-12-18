@@ -1,6 +1,6 @@
 /** @jest-environment node */
-import { checkCatalogueRelations, findCatalogueProblems } from '../checkCatalogueRelations'
-import type { CatalogueEntries } from '../checkCatalogueRelations'
+import { checkCatalogueRelations, findCatalogueProblems } from '../catalogueValidation'
+import type { CatalogueEntries } from '../catalogueValidation'
 import { categoryEntries } from '../entries/catalogue/categories'
 import { gameEntries } from '../entries/catalogue/games'
 import { pictureEntries } from '../entries/catalogue/pictures'

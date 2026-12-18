@@ -1,6 +1,6 @@
 import { createElement, type ComponentPropsWithoutRef } from 'react'
 
-import type { FooterHeadingLevel } from '../headingLevel'
+import type { FooterHeadingLevel } from '../utils/headings'
 
 export type FooterHeadingProps = ComponentPropsWithoutRef<'h2'> &
   Readonly<{ level: FooterHeadingLevel }>

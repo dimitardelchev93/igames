@@ -1,6 +1,6 @@
 /** @jest-environment node */
-import { evaluateClamp } from './evaluateClamp'
-import { readRootTokens } from './readTokens'
+import { evaluateClamp } from './cssClamp'
+import { readRootTokens } from './cssTokens'
 
 const tokens: ReadonlyMap<string, string> = new Map(
   [...readRootTokens()]

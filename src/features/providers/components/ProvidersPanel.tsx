@@ -1,6 +1,6 @@
-import { getCatalogue } from '@/content/getCatalogue'
-import { getSectionContent } from '@/content/getSectionContent'
-import { getDictionary } from '@/i18n/getDictionary'
+import { getCatalogue } from '@/content/catalogueLoader'
+import { getSectionContent } from '@/content/sectionContent'
+import { getDictionary } from '@/i18n/dictionaryLoader'
 import type { Language } from '@/i18n/languages'
 
 import { providerLinkTarget } from '../utils/providerLinks'

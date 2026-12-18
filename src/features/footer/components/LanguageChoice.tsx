@@ -9,7 +9,7 @@ import globe from '@/assets/icons/globe.svg'
 import type { Language } from '@/i18n/languages'
 import { joinClassNames } from '@/utils/classNames'
 
-import { regionNameProps, type FooterHeadingLevel } from '../headingLevel'
+import { regionNameProps, type FooterHeadingLevel } from '../utils/headings'
 import { FooterHeading } from './FooterHeading'
 import styles from './LanguageChoice.module.scss'
 

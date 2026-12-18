@@ -9,7 +9,7 @@ import {
 import { mainContentId } from '@/config/landmarks'
 import { NotFoundPage } from '@/features/not-found/components/NotFoundPage'
 import { fontVariableClassNames } from '@/fonts/googleFonts'
-import { getDictionary } from '@/i18n/getDictionary'
+import { getDictionary } from '@/i18n/dictionaryLoader'
 import { languageRequestHeader, readRequestLanguage } from '@/i18n/languageRequestHeader'
 import '@/sass/global.scss'
 

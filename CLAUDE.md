@@ -17,6 +17,13 @@ Keep routes thin. Let features own behavior, components, fixtures and tests. Put
 
 Prefer Server Components for the frame and static content. Hydrate only the controls that need it. Start with semantic HTML, native buttons, links, labels and form elements. Each part uses the correct HTML element, and the page must work with a screen reader. Use colocated SCSS Modules, shared tokens and a small global reset. Preserve keyboard, focus, touch and reduced-motion behavior.
 
+### Module naming
+
+- Name an ordinary TypeScript module in lower camelCase for the subject or responsibility that it owns. Use a noun or noun phrase, also when the module exports one function today.
+- Give functions descriptive action or predicate names. For example, `gameFiltering.ts` exports `filterGames()`, and `catalogueLoader.ts` exports `getCatalogue()` and `getGameIds()`.
+- Keep related logic together and in its feature. Avoid generic `helpers.ts`, `utils.ts` or `index.ts` dumping grounds and pass-through wrappers.
+- Keep PascalCase component filenames, `useX` hook filenames, framework conventions, configuration files and executable scripts as they are. A test of one module takes the name of its module. A test of a broader behaviour keeps a descriptive name.
+
 ## Coordination and Git
 
 The main coordinator owns shared contracts, route composition, dependencies, lockfile, release configuration, integration and decisions. Each specialist owns a bounded task in its own worktree and asks the owner first. It can commit its work, push its task branch, open the pull request and merge it, each on the owner's word in that session, and it tells the coordinator each change of a shared contract. A session merges its pull request when its check is green and does not wait for the release of another merge. After its merge it waits for the release run of the newest `main` revision and verifies that the live site holds its commit. When a release run fails, no session merges until `main` is green again. Avoid simultaneous writers. Review the actual change and rerun checks on the integrated revision.

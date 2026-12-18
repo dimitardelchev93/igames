@@ -1,7 +1,7 @@
 import type { Catalogue, GameId } from '@/features/games/types/catalogue'
 import type { Language } from '@/i18n/languages'
 
-import { checkCatalogueRelations, type CatalogueEntries } from './checkCatalogueRelations'
+import { checkCatalogueRelations, type CatalogueEntries } from './catalogueValidation'
 import { resolveEntry } from './contentEntry'
 import { categoryEntries } from './entries/catalogue/categories'
 import { gameEntries } from './entries/catalogue/games'

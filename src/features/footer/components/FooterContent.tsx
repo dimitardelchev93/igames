@@ -3,11 +3,10 @@ import type { ReactNode } from 'react'
 
 import { Divider } from '@/components/ui/Divider'
 import type { FooterLinkKey } from '@/content/entries/footer'
-import type { SectionContent } from '@/content/getSectionContent'
+import type { SectionContent } from '@/content/sectionContent'
 import type { Dictionary } from '@/i18n/dictionary'
 
-import { footerGroupHeadings } from '../footerLinks'
-import type { FooterHeadingLevel } from '../headingLevel'
+import { footerGroupHeadings, type FooterHeadingLevel } from '../utils/headings'
 import styles from './FooterContent.module.scss'
 import { FooterLinkGroup } from './FooterLinkGroup'
 import { FooterMarks } from './FooterMarks'

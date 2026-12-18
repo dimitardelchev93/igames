@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 
 import { SimplePage } from '@/components/layout/SimplePage'
 import { gamesPagePath } from '@/config/routes'
-import { getDictionary } from '@/i18n/getDictionary'
+import { getDictionary } from '@/i18n/dictionaryLoader'
 import { localizedRoute } from '@/i18n/languageAddress'
 import type { Language } from '@/i18n/languages'
 

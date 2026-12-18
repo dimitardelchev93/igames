@@ -37,7 +37,7 @@ Extract meaningful logic into named, typed, independently testable units from th
 
 | Responsibility | Home | Example |
 | --- | --- | --- |
-| Pure rules, predicates, transformations, formatting and display data | `src/features/<feature>/utils/` in files named for the concern | `filterGames`, `sortGames`, `getVisibleGames`, `parseCatalogueFilters` |
+| Pure rules, predicates, transformations, formatting and display data | `src/features/<feature>/utils/` in modules named for the concern by the [module naming](../CLAUDE.md#module-naming) rule | `gameFiltering.ts` with `filterGames`, `gameSorting.ts` with `sortGames` |
 | React state, effects and browser lifecycle | `src/features/<feature>/hooks/`, one named `use…` hook per file | `useCatalogueFilters` connects URL history to the pure filter functions |
 | Distinct or repeated JSX | `src/features/<feature>/components/`, one named component per file with colocated styles | `SupplierOptions` inside the desktop sidebar and mobile sheet |
 | Private reads, authorization and writes | Focused server-only modules under `src/lib/server/` | Saved-game handlers call the same session check and game ID validator |
