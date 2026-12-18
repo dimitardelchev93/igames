@@ -1,0 +1,14 @@
+@use 'sass/breakpoints';
+
+/**
+ * The page surface behind a catalogue specimen. It is the content container
+ * of the page, so the filters-sidebar breakpoint chooses the presentation of
+ * the filter form as it does on the page.
+ */
+.stage {
+  @include breakpoints.query-container(breakpoints.$content-container);
+
+  inline-size: 100%;
+  padding: var(--space-lg);
+  background: var(--surface-page-bottom);
+}

@@ -20,7 +20,7 @@ import {
 } from '../foundations/foundationTokens'
 
 const iconFolder = path.resolve(__dirname, '../../assets/icons')
-const galleryIconFile = path.resolve(__dirname, '../GalleryIcon.tsx')
+const galleryIconFile = path.resolve(__dirname, '../../components/ui/ReferenceIcon.tsx')
 
 /**
  * The icon files of the reference, written by hand: each line drawing, its
@@ -30,6 +30,8 @@ const expectedIconFiles = [
   'bell-echo.svg',
   'bell.svg',
   'calendar-check-echo.svg',
+  'calendar-check-warm-echo.svg',
+  'calendar-check-warm.svg',
   'calendar-check.svg',
   'casino-chip.svg',
   'check.svg',

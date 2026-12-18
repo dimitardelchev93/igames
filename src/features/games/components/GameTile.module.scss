@@ -1,0 +1,42 @@
+@use 'sass/focus';
+
+/**
+ * The tile frame: a 1 px warm line and the art inset inside it. The art
+ * keeps the ratio of the picture, so the tile height follows its column.
+ */
+.tile {
+  position: relative;
+  display: block;
+  padding: calc(var(--space-tile-art-inset) - var(--stroke-standard));
+  background: var(--surface-tile);
+  border: var(--stroke-standard) solid var(--color-tile-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-tile);
+  transition: box-shadow var(--motion-duration-fast) var(--motion-easing-standard);
+
+  &:hover {
+    box-shadow: var(--shadow-tile), var(--shadow-tile-accent);
+  }
+
+  &:focus-visible {
+    @include focus.focus-ring;
+  }
+}
+
+.art {
+  display: block;
+  overflow: hidden;
+  border-radius: var(--radius-tile-art);
+}
+
+.picture {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.repeat {
+  position: absolute;
+  inset-block-start: var(--space-sm);
+  inset-inline-end: var(--space-sm);
+}

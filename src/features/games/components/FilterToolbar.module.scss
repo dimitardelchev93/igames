@@ -1,0 +1,35 @@
+@use 'sass/breakpoints';
+
+/**
+ * Where the sidebar is absent: the Filters button and the sort order in one
+ * row, and the active filter chips below them. From the filters-sidebar
+ * breakpoint the sidebar holds the form, and this part is not rendered. It is
+ * the containing block of the hidden texts of its buttons and chips, so they
+ * stay inside any scrolling ancestor.
+ */
+.toolbar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+
+  @include breakpoints.container-up(filters-sidebar) {
+    display: none;
+  }
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  align-items: end;
+  justify-content: space-between;
+}
+
+.filtersButton {
+  gap: var(--space-sm);
+}
+
+.sort {
+  min-inline-size: 0;
+}

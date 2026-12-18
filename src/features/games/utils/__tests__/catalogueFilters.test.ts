@@ -1,3 +1,4 @@
+import { catalogueAddressParameters } from '@/config/catalogueAddress'
 import { fixtureCatalogue } from '@/features/games/fixtures/catalogueFixtures'
 import { getCatalogue } from '@/content/getCatalogue'
 import type { CatalogueFilters } from '@/features/games/types/catalogue'
@@ -119,5 +120,33 @@ describe('the address state', () => {
     expect(read('shown=33')).toBe(33)
     expect(read('shown=999')).toBe(73)
     expect(read('category=roulette&shown=40')).toBe(20)
+  })
+})
+
+describe('the parameter names of the address', () => {
+  it('writes only names that the language proxy serves from the state route', async () => {
+    const catalogue = await getCatalogue('en')
+    const written = writeCatalogueFilters(
+      { category: 'jackpots', suppliers: ['red-tiger'], sort: 'a-z', shown: 40 },
+      catalogue,
+    )
+    const names = [...new URLSearchParams(written).keys()]
+
+    expect(names).toEqual(['category', 'suppliers', 'sort'])
+    for (const name of names) expect(catalogueAddressParameters).toContain(name)
+    expect(catalogueAddressParameters).toContain('shown')
+  })
+
+  it.each([
+    ['category', 'jackpots'],
+    ['suppliers', 'red-tiger'],
+    ['sort', 'z-a'],
+    ['shown', '40'],
+  ])('reads %s, a name of the proxy list', async (name, value) => {
+    const catalogue = await getCatalogue('en')
+    const filters = parseCatalogueFilters(new URLSearchParams({ [name]: value }), catalogue)
+
+    expect(catalogueAddressParameters).toContain(name)
+    expect(filters).not.toEqual(defaultCatalogueFilters)
   })
 })

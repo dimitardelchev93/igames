@@ -53,6 +53,36 @@ export const englishDictionary = {
   header: {},
   catalogue: {
     heading: 'Casino Games',
+    categoriesLabel: 'Game categories',
+    previousCategories: 'Previous categories',
+    nextCategories: 'Next categories',
+    filters: 'Filters',
+    /** The name of the Filters button: {count} is the number of checked suppliers. */
+    activeFilterCount: '{count} active',
+    closeFilters: 'Close filters',
+    suppliers: 'Suppliers',
+    sort: 'Sort',
+    sortOrders: {
+      recommended: 'Recommended',
+      'a-z': 'A to Z',
+      'z-a': 'Z to A',
+      newest: 'Newest',
+    },
+    activeFilters: 'Active filters',
+    /** The name of the remove button of a filter chip: {name} is the supplier. */
+    removeFilter: 'Remove {name}',
+    clearAll: 'Clear all',
+    /** The primary action of the filter form, by the plural rules of the language. */
+    showGames: { one: 'Show {count} game', other: 'Show {count} games' },
+    resultCount: { one: '{count} Result', other: '{count} Results' },
+    gamesLabel: 'Games',
+    loadMore: 'Load More',
+    /** Said after Load More: {shown} games of {total} now show. */
+    shownOfTotal: '{shown} of {total} games shown',
+    noResults: 'No games match these filters.',
+    detailsSupplier: 'Supplier',
+    detailsCategories: 'Categories',
+    closeDetails: 'Close',
   },
   promotions: {},
   account: {},
