@@ -13,7 +13,7 @@ from release_candidate import (CONTAINER_JOB, DOCUMENTS_JOB, GALLERY_JOB, PACKAG
                                RESULT_JOB, TESTED_NOTICE_TITLE, called, gallery_name, package_consumers,
                                package_name, required_jobs, tested_notice)
 import select_release
-from select_release import Push, decide
+from select_release import Push, decide, select
 
 REPOSITORY = 'owner/igames'
 REPOSITORY_ID = 7001
@@ -36,6 +36,8 @@ RUN_STARTED = '2026-12-18T03:00:00Z'
 JOBS_STARTED = '2026-12-18T03:00:10Z'
 PACKAGE_CREATED = '2026-12-18T03:00:40Z'
 JOBS_COMPLETED = '2026-12-18T03:01:50Z'
+EARLIER_RUN_STARTED = '2026-12-18T02:50:00Z'
+LATER_RUN_STARTED = '2026-12-18T03:05:00Z'
 RERUN_STARTED = '2026-12-18T03:10:00Z'
 RERUN_JOBS_STARTED = '2026-12-18T03:10:10Z'
 RERUN_PACKAGE_CREATED = '2026-12-18T03:10:40Z'
@@ -139,8 +141,15 @@ class Evidence:
         self.annotations = {} if annotations is None else annotations
         self.default_notice = [notice()]
         self.read_annotations = []
+        self.main_revisions = []
+        self.read_pulls = 0
+
+    def main_revision(self):
+        """The revision of main at each read: the listed ones in turn, then the pushed revision."""
+        return self.main_revisions.pop(0) if self.main_revisions else MERGE_COMMIT_ON_MAIN
 
     def pulls_of_commit(self, sha):
+        self.read_pulls += 1
         return copy.deepcopy(self.pulls) if sha == MERGE_COMMIT_ON_MAIN else []
 
     def check_runs_of_head(self, head_sha):
@@ -193,8 +202,14 @@ class Promotion(unittest.TestCase):
         self.assertEqual(decision.artifact_name, package_name(TREE, 2))
 
     def test_the_newest_run_counts_when_an_older_run_failed(self):
-        older = check_run(id=RUN_ID - 1, created_at='2026-12-18T02:50:00Z', conclusion='failure')
+        older = check_run(id=RUN_ID - 1, created_at=EARLIER_RUN_STARTED, run_started_at=EARLIER_RUN_STARTED,
+                          conclusion='failure')
         self.assertEqual(decide(push(), Evidence(runs=[older, check_run()])).run_id, RUN_ID)
+
+    def test_a_revision_that_is_still_the_newest_on_main_keeps_its_decision(self):
+        evidence = Evidence()
+        self.assertEqual(select(push(), evidence), decide(push(), Evidence()))
+        self.assertEqual(select(push(changed_paths=('infra/deploy.py',)), Evidence()).reason, 'pipeline_changed')
 
     def test_a_documents_job_that_ran_and_passed_is_no_gap(self):
         jobs = passed_jobs(**{DOCUMENTS_JOB: {'conclusion': 'success'}})
@@ -261,11 +276,28 @@ class FreshBuild(unittest.TestCase):
         """The older run passed and holds a good package. It is never read."""
         for change in ({'conclusion': 'failure'}, {'conclusion': 'cancelled'},
                        {'status': 'in_progress', 'conclusion': None}, {'run_started_at': None}):
-            newer = check_run(id=RUN_ID + 1, created_at='2026-12-18T03:05:00Z', **change)
+            newer = check_run(**{'id': RUN_ID + 1, 'created_at': LATER_RUN_STARTED,
+                                 'run_started_at': LATER_RUN_STARTED, **change})
             with self.subTest(change=change):
                 evidence = Evidence(runs=[check_run(), newer])
                 self.assertEqual(self.reason(evidence=evidence), 'latest_check_did_not_pass')
                 self.assertEqual(evidence.read_annotations, [])
+
+    def test_a_later_rerun_of_an_older_run_hides_the_run_that_passed_before_it(self):
+        """The older run was made first, but its second attempt started after the green run. It is the newest."""
+        for change in ({'conclusion': 'failure'}, {'status': 'in_progress', 'conclusion': None}):
+            rerun = check_run(id=RUN_ID - 1, created_at=EARLIER_RUN_STARTED, run_started_at=LATER_RUN_STARTED,
+                              run_attempt=2, **change)
+            with self.subTest(change=change):
+                evidence = Evidence(runs=[rerun, check_run()])
+                self.assertEqual(self.reason(evidence=evidence), 'latest_check_did_not_pass')
+                self.assertEqual(evidence.read_annotations, [])
+
+    def test_a_later_rerun_of_an_older_run_that_passed_is_the_run_that_is_read(self):
+        rerun = check_run(id=RUN_ID - 1, created_at=EARLIER_RUN_STARTED, run_started_at=LATER_RUN_STARTED,
+                          run_attempt=2)
+        run, reason = select_release.latest_check([rerun, check_run()], REPOSITORY_ID, HEAD)
+        self.assertEqual((run['id'], run['run_attempt'], reason), (RUN_ID - 1, 2, None))
 
     def test_a_run_of_another_repository_builds(self):
         for change in ({'head_repository': {'id': 7002}}, {'repository': {'id': 7002}}, {'head_repository': None}):
@@ -424,6 +456,42 @@ class FreshBuild(unittest.TestCase):
             decide(push(), Offline())
 
 
+class Superseded(unittest.TestCase):
+    """A revision that main has left behind gets no checks and no deployment: the newer revision has its own run."""
+
+    def test_a_revision_that_main_left_behind_reads_no_evidence(self):
+        evidence = Evidence()
+        evidence.main_revisions = [OLDER_MAIN]
+        decision = select(push(), evidence)
+        self.assertEqual((decision.mode, decision.reason, decision.artifact_id), ('superseded', 'main_moved', None))
+        self.assertEqual((evidence.read_pulls, evidence.read_annotations), (0, []))
+
+    def test_a_package_is_not_promoted_when_main_moved_while_the_evidence_was_read(self):
+        evidence = Evidence()
+        evidence.main_revisions = [MERGE_COMMIT_ON_MAIN, OLDER_MAIN]
+        decision = select(push(), evidence)
+        self.assertEqual((decision.mode, decision.reason), ('superseded', 'main_moved'))
+        self.assertEqual((decision.artifact_id, decision.digest, decision.run_id), (None, None, None))
+        self.assertEqual(evidence.read_pulls, 1)
+
+    def test_a_fresh_build_is_not_started_for_a_revision_that_main_left_behind(self):
+        evidence = Evidence()
+        evidence.main_revisions = [MERGE_COMMIT_ON_MAIN, OLDER_MAIN]
+        self.assertEqual(select(push(changed_paths=('yarn.lock',)), evidence).mode, 'superseded')
+
+    def test_a_manual_run_on_the_newest_revision_builds(self):
+        self.assertEqual(select(push(event_name='workflow_dispatch'), Evidence()),
+                         select_release.build('not_a_push_to_main'))
+
+    def test_an_error_of_the_read_of_main_is_not_hidden(self):
+        class Offline(Evidence):
+            def main_revision(self):
+                raise urllib.error.URLError('offline')
+
+        with self.assertRaises(urllib.error.URLError):
+            select(push(), Offline())
+
+
 class GitHubLists(unittest.TestCase):
     """A list that does not fit in one page is a doubt, not a part of the evidence."""
 
@@ -435,6 +503,10 @@ class GitHubLists(unittest.TestCase):
     def test_a_whole_list_is_returned(self):
         self.assertEqual(self.api({'total_count': 2, 'jobs': [1, 2]}).jobs_of_attempt(RUN_ID, 1), [1, 2])
         self.assertEqual(self.api([{'title': 'x'}]).annotations_of_job(7), [{'title': 'x'}])
+
+    def test_the_revision_of_main_is_read_from_the_branch_reference(self):
+        api = self.api({'ref': 'refs/heads/main', 'object': {'type': 'commit', 'sha': MERGE_COMMIT_ON_MAIN}})
+        self.assertEqual(api.main_revision(), MERGE_COMMIT_ON_MAIN)
 
     def test_a_list_with_more_entries_than_the_page_is_refused(self):
         with self.assertRaises(ValueError):
@@ -466,7 +538,7 @@ class WorkflowOutputs(unittest.TestCase):
         self.git('add', path)
         self.git('commit', '--quiet', '-m', 'change ' + path)
 
-    def run_script(self, evidence_for, event_name='push'):
+    def run_script(self, evidence_for, event_name='push', main_revision=None):
         sha = self.git('rev-parse', 'HEAD').strip()
         tree = self.git('rev-parse', 'HEAD^{tree}').strip()
         event = self.root / 'event.json'
@@ -477,6 +549,7 @@ class WorkflowOutputs(unittest.TestCase):
             'GITHUB_SHA': sha, 'GITHUB_EVENT_PATH': str(event), 'GITHUB_OUTPUT': str(output), 'GH_TOKEN': 'unused',
         }
         api = evidence_for(sha, tree, self.before)
+        api.main_revision = main_revision or (lambda: sha)
         current = os.getcwd()
         os.chdir(self.root)
         try:
@@ -517,6 +590,22 @@ class WorkflowOutputs(unittest.TestCase):
     def test_a_manual_run_writes_a_fresh_build(self):
         self.commit('src/app/page.tsx', 'page')
         self.assertEqual(self.run_script(self.evidence, event_name='workflow_dispatch')['reason'], 'not_a_push_to_main')
+
+    def test_a_revision_that_main_left_behind_writes_no_package_and_no_build(self):
+        self.commit('src/app/page.tsx', 'page')
+        outputs = self.run_script(self.evidence, main_revision=lambda: OLDER_MAIN)
+        self.assertEqual((outputs['mode'], outputs['reason']), ('superseded', 'main_moved'))
+        self.assertEqual({outputs[name] for name in ('pull-request', 'run-id', 'artifact-id', 'digest')}, {''})
+
+    def test_a_read_of_main_that_fails_writes_a_fresh_build(self):
+        self.commit('src/app/page.tsx', 'page')
+
+        def offline():
+            raise urllib.error.URLError('offline')
+
+        outputs = self.run_script(self.evidence, main_revision=offline)
+        self.assertEqual((outputs['mode'], outputs['reason'], outputs['artifact-id']),
+                         ('build', 'evidence_not_readable', ''))
 
     def test_a_run_on_the_main_before_the_earlier_merge_writes_a_fresh_build(self):
         self.commit('src/app/page.tsx', 'page')

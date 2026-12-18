@@ -10,9 +10,15 @@ name: Verify and deploy igames
 #   no test runs again. infra/select_release.py lists each link of the chain.
 # - build: each other case. checks.yml builds main fresh and runs the full
 #   set of the browser tests, and the package of this run goes to production.
+# - superseded: main already holds a newer revision. This run checks and
+#   deploys nothing; the run of the newer revision releases it.
 # A manual run always takes the build path. The deployment job fetches the
 # package by its artifact ID, checks its SHA-256 and sends the bytes; it runs
 # no file of the package.
+# The first job is in no concurrency group, so the run of an older revision
+# cannot cancel the first job of a newer one. A newer revision cancels the
+# checks of an older one when its own checks start, or with the small job
+# below when it needs no checks.
 on:
   push:
     branches: [main]
@@ -32,9 +38,6 @@ jobs:
       actions: read
       checks: read
       pull-requests: read
-    concurrency:
-      group: igames-release-verify
-      cancel-in-progress: true
     outputs:
       mode: ${{ steps.decide.outputs.mode }}
       reason: ${{ steps.decide.outputs.reason }}
@@ -61,6 +64,12 @@ jobs:
       - name: Name the build results of a fresh build
         id: plan
         run: python3 -B infra/plan_checks.py --scope full
+      - name: Report the decision
+        env:
+          MODE: ${{ steps.decide.outputs.mode }}
+          REASON: ${{ steps.decide.outputs.reason }}
+        run: |
+          echo "Release path of \`$GITHUB_SHA\`: \`$MODE\` ($REASON)." >> "$GITHUB_STEP_SUMMARY"
 
   checks:
     name: Checks
@@ -78,6 +87,18 @@ jobs:
       package: ${{ needs.select.outputs.package }}
       gallery: ${{ needs.select.outputs.gallery }}
       browser-jobs: ${{ needs.select.outputs.browser-jobs }}
+
+  supersede:
+    name: Cancel the checks of an older revision
+    needs: select
+    if: needs.select.outputs.mode == 'promote'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    concurrency:
+      group: igames-release-verify
+      cancel-in-progress: true
+    steps:
+      - run: echo "This revision needs no checks of its own. The checks of an older revision stop here."
 
   deploy:
     needs: [select, checks]
@@ -103,11 +124,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Fetch the verified package by its artifact ID
+      - name: Fetch the package of this run by its artifact ID
+        if: needs.select.outputs.mode == 'build'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          artifact-ids: ${{ needs.select.outputs.mode == 'promote' && needs.select.outputs.artifact-id || needs.checks.outputs.package-artifact-id }}
-          run-id: ${{ needs.select.outputs.mode == 'promote' && needs.select.outputs.run-id || github.run_id }}
+          artifact-ids: ${{ needs.checks.outputs.package-artifact-id }}
+          path: ${{ runner.temp }}/release
+          merge-multiple: true
+      - name: Fetch the package of the pull request check by its artifact ID
+        if: needs.select.outputs.mode == 'promote'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.select.outputs.artifact-id }}
+          run-id: ${{ needs.select.outputs.run-id }}
           repository: ${{ github.repository }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/release
@@ -117,9 +146,9 @@ jobs:
           set -euo pipefail
           case "$DIGEST" in *[!0-9a-f]*) exit 1 ;; esac
           test "${#DIGEST}" = 64
+          # The SHA-256 says which file this is. Its name after the download says nothing.
           mapfile -t files < <(find "$RUNNER_TEMP/release" -type f)
           test "${#files[@]}" = 1
-          test "$(basename "${files[0]}")" = "$PACKAGE"
           printf '%s  %s\n' "$DIGEST" "${files[0]}" | sha256sum --check --strict
           mv "${files[0]}" "$RUNNER_TEMP/release.tar.gz"
       - name: Confirm this is still the current main revision

@@ -9,6 +9,8 @@ name: Checks
 # the run with infra/plan_checks.py and gives the names of the two build
 # results and the browser jobs. infra/release_candidate.py holds the job
 # names and the browser parts, and a test compares it with this file.
+# No job restores a cache: each job installs the locked packages from the
+# registry, so nothing from an earlier run reaches the package or its tests.
 on:
   workflow_call:
     inputs:
@@ -122,7 +124,7 @@ jobs:
       - name: Fetch the release package by its artifact ID
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          artifact-ids: ${{ steps.candidate.outputs.ids }}
+          artifact-ids: ${{ steps.candidate.outputs.package-id }}
           path: ${{ runner.temp }}/candidate
           merge-multiple: true
       - name: Check the package against its recorded digest and unpack it as the receiver does
@@ -131,11 +133,14 @@ jobs:
           PACKAGE_DIGEST: ${{ steps.candidate.outputs.package-digest }}
         run: |
           set -euo pipefail
-          package="$(find "$RUNNER_TEMP/candidate" -type f -name "$PACKAGE")"
+          # The SHA-256 says which file this is. Its name after the download says nothing.
+          mapfile -t files < <(find "$RUNNER_TEMP/candidate" -type f)
+          test "${#files[@]}" = 1
+          package="${files[0]}"
           printf '%s  %s\n' "$PACKAGE_DIGEST" "$package" | sha256sum --check --strict
           echo "::notice title=Tested release package::artifact $PACKAGE_ID sha256 $PACKAGE_DIGEST"
           mkdir "$RUNNER_TEMP/igames"
-          python3 -B -c 'import sys; from pathlib import Path; sys.path.insert(0, "infra"); from deploy import unpack; unpack(sys.argv[1], Path(sys.argv[2]))' "$package" "$RUNNER_TEMP/igames"
+          python3 -I -B -c 'import sys; from pathlib import Path; sys.path.insert(0, "infra"); from deploy import unpack; unpack(sys.argv[1], Path(sys.argv[2]))' "$package" "$RUNNER_TEMP/igames"
       - name: Smoke test the container and the Compose definition
         run: |
           set -euo pipefail
@@ -211,14 +216,6 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - name: Read the Playwright version
-        id: playwright
-        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-      - name: Restore the browser download
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-ubuntu-24.04-${{ matrix.engine }}-${{ steps.playwright.outputs.version }}
       - name: Install the browser and its system packages
         run: yarn playwright install --with-deps "$E2E_ENGINES"
       - name: Take the tests of this part
@@ -234,11 +231,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -B infra/wait_for_artifacts.py "package=$PACKAGE" "gallery=$GALLERY"
-      - name: Fetch the two build results
+      - name: Fetch the release package by its artifact ID
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          artifact-ids: ${{ steps.candidate.outputs.ids }}
-          path: ${{ runner.temp }}/candidate
+          artifact-ids: ${{ steps.candidate.outputs.package-id }}
+          path: ${{ runner.temp }}/candidate/package
+          merge-multiple: true
+      - name: Fetch the gallery build by its artifact ID
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ steps.candidate.outputs.gallery-id }}
+          path: ${{ runner.temp }}/candidate/gallery
           merge-multiple: true
       - name: Check the two files against their recorded digests and unpack them
         env:
@@ -247,8 +250,14 @@ jobs:
           GALLERY_DIGEST: ${{ steps.candidate.outputs.gallery-digest }}
         run: |
           set -euo pipefail
-          package="$(find "$RUNNER_TEMP/candidate" -type f -name "$PACKAGE")"
-          gallery="$(find "$RUNNER_TEMP/candidate" -type f -name "$GALLERY")"
+          # The SHA-256 says which file this is. Its name after the download says nothing.
+          only_file() {
+            mapfile -t files < <(find "$1" -type f)
+            test "${#files[@]}" = 1
+            printf '%s' "${files[0]}"
+          }
+          package="$(only_file "$RUNNER_TEMP/candidate/package")"
+          gallery="$(only_file "$RUNNER_TEMP/candidate/gallery")"
           printf '%s  %s\n' "$PACKAGE_DIGEST" "$package" "$GALLERY_DIGEST" "$gallery" | sha256sum --check --strict
           echo "::notice title=Tested release package::artifact $PACKAGE_ID sha256 $PACKAGE_DIGEST"
           mkdir "$RUNNER_TEMP/site"

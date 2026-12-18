@@ -12,7 +12,7 @@ if [[ -n "$revision" ]]; then
   tr -d '\r' < "$work/headers" | grep -Fix "x-igames-revision: $revision"
 fi
 curl "${curl_args[@]}" -o "$work/health" "$url/api/health"
-python3 - "$work/health" <<'PY'
+python3 -I - "$work/health" <<'PY'
 import json, sys
 with open(sys.argv[1]) as source:
     if json.load(source).get("status") != "ok":

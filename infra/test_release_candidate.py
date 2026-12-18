@@ -10,6 +10,7 @@ from release_candidate import (BROWSER_JOB, BROWSER_PARTS, CHECKS_CALLER, CHECKS
                                gallery_name, package_consumers, package_name, required_jobs, tested_notice)
 
 ROOT = Path(__file__).resolve().parent.parent
+DEPLOY_WORKFLOW = '.github/workflows/deploy.yml'
 BROWSER_JOB_IN_WORKFLOW = 'Browser tests (${{ matrix.engine }}, ${{ matrix.part }} of ${{ matrix.of }})'
 
 
@@ -17,6 +18,13 @@ def job_names(workflow):
     """The `name:` of each job: a name line with four spaces, right below a job key with two spaces."""
     text = (ROOT / workflow).read_text()
     return re.findall(r'^  [a-z-]+:\n    name: (.+)$', text, flags=re.MULTILINE)
+
+
+def jobs_of(workflow):
+    """The text of each job of a workflow file, by its key."""
+    body = (ROOT / workflow).read_text().split('\njobs:\n', 1)[1]
+    parts = re.split(r'^  ([a-z-]+):\n', body, flags=re.MULTILINE)
+    return dict(zip(parts[1::2], parts[2::2]))
 
 
 class Workflows(unittest.TestCase):
@@ -36,7 +44,7 @@ class Workflows(unittest.TestCase):
         self.assertIn('    uses: ./%s\n' % CHECKS_WORKFLOW, (ROOT / VERIFY_WORKFLOW).read_text())
 
     def test_the_release_workflow_calls_the_same_checks(self):
-        text = (ROOT / '.github/workflows/deploy.yml').read_text()
+        text = (ROOT / DEPLOY_WORKFLOW).read_text()
         self.assertIn('    uses: ./%s\n' % CHECKS_WORKFLOW, text)
         self.assertIn('    name: %s\n' % CHECKS_CALLER, text)
 
@@ -62,6 +70,67 @@ class Workflows(unittest.TestCase):
         text = (ROOT / CHECKS_WORKFLOW).read_text()
         self.assertIn('include: ${{ fromJSON(inputs.browser-jobs) }}', text)
         self.assertNotIn('engine: [', text)
+
+
+class Caches(unittest.TestCase):
+    """A run of a pull request can save a cache that a later run restores, so no job restores one."""
+
+    FILES = ('.github/actions/setup/action.yml', CHECKS_WORKFLOW, VERIFY_WORKFLOW, DEPLOY_WORKFLOW)
+
+    def test_no_step_uses_a_cache_action(self):
+        for name in self.FILES:
+            self.assertNotIn('actions/cache', (ROOT / name).read_text(), name)
+
+    def test_the_setup_installs_the_locked_packages_each_time_and_node_restores_no_package_cache(self):
+        setup = (ROOT / '.github/actions/setup/action.yml').read_text()
+        self.assertIn('        package-manager-cache: false\n', setup)
+        self.assertIn('    - name: Install locked dependencies\n      shell: bash\n'
+                      '      run: yarn install --frozen-lockfile --non-interactive\n', setup)
+        self.assertNotRegex(setup, r'\n\s+(if|cache): ')
+        self.assertNotIn('inputs', setup)
+
+
+class ReleaseWorkflow(unittest.TestCase):
+    """The points of the release workflow that keep an older revision and a planted file away from a release."""
+
+    def setUp(self):
+        self.jobs = jobs_of(DEPLOY_WORKFLOW)
+
+    def test_the_decision_is_in_no_concurrency_group_so_an_older_run_cannot_cancel_it(self):
+        self.assertNotIn('concurrency:', self.jobs['select'])
+
+    def test_the_checks_and_the_job_of_a_promotion_cancel_the_checks_of_an_older_revision(self):
+        group = '    concurrency:\n      group: igames-release-verify\n      cancel-in-progress: true\n'
+        self.assertIn(group, self.jobs['checks'])
+        self.assertIn(group, self.jobs['supersede'])
+        self.assertIn("    if: needs.select.outputs.mode == 'build'\n", self.jobs['checks'])
+        self.assertIn("    if: needs.select.outputs.mode == 'promote'\n", self.jobs['supersede'])
+
+    def test_deployments_run_one_at_a_time_and_only_for_a_promotion_or_a_fresh_build_that_passed(self):
+        deploy = self.jobs['deploy']
+        self.assertIn('    concurrency:\n      group: igames-production\n      cancel-in-progress: false\n', deploy)
+        self.assertIn("(needs.select.outputs.mode == 'promote' && needs.checks.result == 'skipped')", deploy)
+        self.assertIn("(needs.select.outputs.mode == 'build' && needs.checks.result == 'success')", deploy)
+        self.assertNotIn('superseded', deploy)
+
+    def test_only_the_deployment_step_reads_a_secret(self):
+        text = (ROOT / DEPLOY_WORKFLOW).read_text()
+        self.assertEqual(text.count('secrets.'), 2)
+        step = self.jobs['deploy'].split('      - name: Deploy verified standalone package\n')[1].split('      - name: ')[0]
+        self.assertEqual(step.count('secrets.'), 2)
+
+    def test_a_downloaded_file_is_known_by_its_digest_and_never_by_its_name(self):
+        for name in (CHECKS_WORKFLOW, DEPLOY_WORKFLOW):
+            text = (ROOT / name).read_text()
+            self.assertNotIn('-name "$', text, name)
+            self.assertNotIn('basename', text, name)
+            for block in text.split('sha256sum --check --strict')[:-1]:
+                self.assertIn('test "${#files[@]}" = 1', block.split('\n        run: |\n')[-1], name)
+
+    def test_python_of_a_step_that_follows_a_checkout_does_not_import_from_the_working_folder(self):
+        self.assertIn("python3 -I - ", (ROOT / 'infra/verify-site.sh').read_text())
+        self.assertIn("python3 -I -B -c 'import sys; from pathlib import Path; sys.path.insert(0, \"infra\")",
+                      (ROOT / CHECKS_WORKFLOW).read_text())
 
 
 class Definition(unittest.TestCase):

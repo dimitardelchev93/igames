@@ -21,6 +21,8 @@ name or a file that the pull request wrote is never the evidence.
    SHA-256 of that same artifact and then tested it.
 
 Every other case is "build": a fresh build and the full checks on main.
+When main already holds a newer revision, the answer is "superseded": this
+run checks and deploys nothing, and the run of the newer revision releases it.
 """
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -84,7 +86,7 @@ def check_push(push):
     if any(path.startswith(PIPELINE_PREFIXES) for path in push.changed_paths):
         return 'pipeline_changed'
     if LOCKFILE in push.changed_paths:
-        # The full path also fills the package and browser caches of main, which each pull request reads.
+        # A change of the locked packages gets the full set of the browser tests, not only the critical set.
         return 'dependencies_changed'
     return None
 
@@ -109,13 +111,20 @@ def select_pull_request(pulls, push):
 
 
 def latest_check(runs, repository_id, head_sha):
-    """The newest run of the pull request check for this head, when it passed. No older run is read."""
+    """The run of the pull request check for this head whose newest attempt started last, when it passed.
+
+    No other run is read. A rerun of an older run is newer than a later run
+    that passed before it, so its result counts.
+    """
     applicable = [run for run in runs
                   if run.get('event') == 'pull_request' and run.get('path') == VERIFY_WORKFLOW
                   and run.get('head_sha') == head_sha and isinstance(run.get('id'), int)]
     if not applicable:
         return None, 'no_check_for_this_head'
-    run = max(applicable, key=lambda candidate: (candidate.get('created_at') or '', candidate['id']))
+    if not all(run.get('run_started_at') for run in applicable):
+        return None, 'latest_check_did_not_pass'
+    run = max(applicable, key=lambda candidate: (candidate['run_started_at'], candidate.get('created_at') or '',
+                                                 candidate['id']))
     if ((run.get('repository') or {}).get('id') != repository_id
             or (run.get('head_repository') or {}).get('id') != repository_id):
         return None, 'check_of_another_repository'
@@ -245,6 +254,16 @@ def decide(push, api):
                     artifact['id'], artifact['name'], digest)
 
 
+def select(push, api):
+    """The decision for a revision that is still the newest on main, before and after the evidence is read."""
+    if api.main_revision() != push.sha:
+        return Decision('superseded', 'main_moved')
+    decision = decide(push, api)
+    if api.main_revision() != push.sha:
+        return Decision('superseded', 'main_moved')
+    return decision
+
+
 class GitHub:
     """Read-only calls to the GitHub API with the token of the job."""
 
@@ -270,6 +289,9 @@ class GitHub:
         if len(entries) >= 100 or (key is not None and answer.get('total_count', len(entries)) != len(entries)):
             raise ValueError('The list %s is longer than one page' % path)
         return entries
+
+    def main_revision(self):
+        return self.get('/git/ref/heads/main')['object']['sha']
 
     def pulls_of_commit(self, sha):
         # The pull request can lag behind the push by a moment, so an empty answer gets two more reads.
@@ -321,7 +343,7 @@ def main():
     environment = os.environ
     try:
         push = read_push(environment)
-        decision = decide(push, GitHub(environment['GITHUB_REPOSITORY'], environment['GH_TOKEN'],
+        decision = select(push, GitHub(environment['GITHUB_REPOSITORY'], environment['GH_TOKEN'],
                                        environment.get('GITHUB_API_URL', 'https://api.github.com')))
     except Exception as error:  # pylint: disable=broad-except
         # A fact that cannot be read is a doubt, and so is a fault of this script. A doubt means a fresh build.

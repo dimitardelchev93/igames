@@ -27,13 +27,16 @@
     "docs:check": "prettier --check README.md docs && yarn docs:links",
     "test": "jest",
     "test:e2e": "playwright test",
+    "account:hash-password": "node --conditions=react-server --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/hash-password.mts",
     "verify:quality": "yarn type-check && yarn code:lint && yarn code:prettier-check && yarn docs:links && yarn test",
     "verify": "yarn verify:quality && yarn build"
   },
   "dependencies": {
+    "jose": "6.3.1",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
