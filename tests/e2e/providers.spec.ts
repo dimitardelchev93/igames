@@ -29,98 +29,6 @@ async function boxOf(locator: Locator): Promise<Box> {
   return box
 }
 
-/**
- * The state of the rail around a focused tile, printed when a tile stays
- * under the fade: the computed scroll padding, the scroll positions, the
- * boxes, the distance that the rail code calculates, and whether the list
- * moves for a whole and for a fractional change of its position.
- */
-async function measureRail(tile: Locator) {
-  return tile.evaluate((link) => {
-    const item = link.closest('li')
-    const list = item?.parentElement
-    const wrapper = list?.parentElement
-    if (!item || !list || !wrapper) return { error: 'no item, list or wrapper' }
-    const style = getComputedStyle(list)
-    const box = (element: Element | null | undefined) => {
-      if (!element) return null
-      const { left, right, width } = element.getBoundingClientRect()
-      return { left, right, width }
-    }
-    const scroll = (element: Element | null | undefined) =>
-      element
-        ? {
-            scrollLeft: element.scrollLeft,
-            scrollWidth: element.scrollWidth,
-            clientWidth: element.clientWidth,
-          }
-        : null
-    const listBox = list.getBoundingClientRect()
-    const itemBox = item.getBoundingClientRect()
-    const paddingEnd = Number.parseFloat(style.scrollPaddingInlineEnd) || 0
-    const paddingStart = Number.parseFloat(style.scrollPaddingInlineStart) || 0
-    const start = listBox.left + paddingStart
-    const end = listBox.right - paddingEnd
-    const codeDistance =
-      itemBox.left < start ? itemBox.left - start : itemBox.right > end ? itemBox.right - end : 0
-    const before = list.scrollLeft
-    list.scrollLeft = before + 10
-    const afterWhole = list.scrollLeft
-    list.scrollLeft = before + 10.4
-    const afterFraction = list.scrollLeft
-    list.scrollLeft = before
-    return {
-      style: {
-        scrollPaddingInlineEnd: style.scrollPaddingInlineEnd,
-        scrollPaddingRight: style.scrollPaddingRight,
-        scrollPaddingInlineStart: style.scrollPaddingInlineStart,
-        paddingInlineEnd: style.paddingInlineEnd,
-        overflowX: style.overflowX,
-        fadeSize: style.getPropertyValue('--rail-fade-size'),
-      },
-      list: scroll(list),
-      wrapper: scroll(wrapper),
-      wrapperParent: scroll(wrapper.parentElement),
-      boxes: {
-        item: box(item),
-        list: box(list),
-        endFade: box(wrapper.querySelector(':scope > span:last-of-type')),
-      },
-      codeDistance,
-      move: { before, afterWhole, afterFraction, restored: list.scrollLeft },
-      focusInItem: item.contains(document.activeElement),
-      activeElement: document.activeElement?.tagName ?? null,
-    }
-  })
-}
-
-async function stateOf(tile: Locator, rail: Locator) {
-  const [tileBox, railBox] = await Promise.all([boxOf(tile), boxOf(rail)])
-  const clearStart = railBox.x
-  const clearEnd = railBox.x + railBox.width - fadeWidth
-  const clear =
-    tileBox.x >= clearStart - tolerance && tileBox.x + tileBox.width <= clearEnd + tolerance
-  return { clear, tileStart: tileBox.x, tileEnd: tileBox.x + tileBox.width, clearStart, clearEnd }
-}
-
-/**
- * Waits until the focused tile is clear of the fade. When it stays under the
- * fade, the error holds the measured state of the rail as JSON, so a CI log
- * shows it without the trace.
- */
-async function expectClearOfTheFade(tile: Locator, rail: Locator, index: number) {
-  try {
-    await expect
-      .poll(async () => (await stateOf(tile, rail)).clear, `tile ${index + 1} is clear of the fade`)
-      .toBe(true)
-  } catch (error) {
-    const state = { ...(await stateOf(tile, rail)), rail: await measureRail(tile) }
-    throw new Error(`tile ${index + 1} is not clear of the fade: ${JSON.stringify(state)}`, {
-      cause: error,
-    })
-  }
-}
-
 function railOf(page: Page, heading: string): Locator {
   return page.getByRole('region', { name: heading }).getByRole('list', { name: heading })
 }
@@ -216,7 +124,18 @@ for (const { language, path, text, heading } of pages) {
       async function expectFocusedAndClear(index: number) {
         const focused = links.nth(index)
         await expect(focused).toBeFocused()
-        await expectClearOfTheFade(focused, rail, index)
+        await expect
+          .poll(
+            async () => {
+              const [tile, track] = await Promise.all([boxOf(focused), boxOf(rail)])
+              return (
+                tile.x >= track.x - tolerance &&
+                tile.x + tile.width <= track.x + track.width - fadeWidth + tolerance
+              )
+            },
+            `tile ${index + 1} is clear of the fade`,
+          )
+          .toBe(true)
       }
 
       await links.first().focus()

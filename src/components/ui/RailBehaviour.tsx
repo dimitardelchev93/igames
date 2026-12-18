@@ -76,6 +76,9 @@ function jumpBy(track: HTMLElement, distance: number) {
  * toward the end, positive toward the start, 0 when it is already clear. A
  * browser scrolls a focused item into view only when it is hidden enough, and
  * not every browser counts the scroll padding, so the rail checks it itself.
+ * The distance is rounded away from 0 to whole pixels: WebKit keeps a scroll
+ * position in whole pixels, so a fraction would leave the item part under the
+ * fade, and each check would ask again for the same fraction.
  */
 export function distanceToClear(track: HTMLElement, item: HTMLElement): number {
   const trackBox = track.getBoundingClientRect()
@@ -83,8 +86,8 @@ export function distanceToClear(track: HTMLElement, item: HTMLElement): number {
   const padding = scrollPaddingOf(track)
   const start = trackBox.left + padding.start
   const end = trackBox.right - padding.end
-  if (itemBox.left < start) return itemBox.left - start
-  if (itemBox.right > end) return itemBox.right - end
+  if (itemBox.left < start) return Math.floor(itemBox.left - start)
+  if (itemBox.right > end) return Math.ceil(itemBox.right - end)
   return 0
 }
 

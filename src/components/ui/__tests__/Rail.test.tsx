@@ -164,7 +164,7 @@ describe('Rail', () => {
     expect(pressed).toBe(false)
   })
 
-  it('measures how far a focused item is from clear of the fades', () => {
+  it('measures how far a focused item is from clear of the fades, in whole pixels', () => {
     const track = document.createElement('ul')
     track.style.scrollPaddingInlineEnd = '59px'
     track.style.scrollPaddingInlineStart = '0px'
@@ -180,6 +180,10 @@ describe('Rail', () => {
     expect(distanceToClear(track, item)).toBe(27)
     place(item, -40, 72)
     expect(distanceToClear(track, item)).toBe(-40)
+    place(item, 256.4, 368.4)
+    expect(distanceToClear(track, item)).toBe(28)
+    place(item, -40.4, 71.6)
+    expect(distanceToClear(track, item)).toBe(-41)
   })
 
   it('scrolls a focused item clear of the fade at once, with or without controls', () => {
