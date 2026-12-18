@@ -49,18 +49,22 @@ The second command downloads the browsers for the browser tests into the user ca
 | `yarn docs:links` | Checks the local links and anchors of `README.md` and of the Markdown files under `docs/` |
 | `yarn docs:check` | Format check of those documents, then `yarn docs:links` |
 | `yarn verify` | Type check, lint, format check, document links, unit tests and build in sequence |
+| `yarn -s account:hash-password` | Asks two times for the password of the seeded demo account, with no echo, and prints only its hash. It also reads a password sent on standard input. See [authentication](docs/auth.md#run-with-accounts-on) |
 
 ### Structure
 
 | Path | Content |
 | --- | --- |
-| `src/app/` | Routes only. `[lang]/` holds the root layout and each page in each language: `[lang]/layout.tsx`, `[lang]/page.tsx` (the home page), `[lang]/casino/page.tsx` (the Games page), `[lang]/[page]/page.tsx` (the simple pages). `global-not-found.tsx` (the 404 page), `gallery/layout.tsx` (the root layout of the gallery), `api/health/route.ts` |
+| `src/app/` | Routes only. `[lang]/` holds the root layout and each page in each language: `[lang]/layout.tsx`, `[lang]/page.tsx` (the home page), `[lang]/casino/page.tsx` (the Games page), `[lang]/[page]/page.tsx` (the simple pages). `global-not-found.tsx` (the 404 page), `gallery/layout.tsx` (the root layout of the gallery), `api/health/route.ts`, and the account routes in `api/account/` |
 | `src/components/layout/` | The page frame, the page heading and the simple page |
 | `src/config/` | Shared constants, such as the id of the main landmark |
 | `src/components/ui/` | The shared UI primitives, each with its SCSS Module and tests |
 | `src/gallery/` | The component gallery: one entry file per component in `entries/` |
 | `src/assets/icons/` | Icon files that the components and the gallery import |
 | `src/features/<feature>/` | Feature components, hooks, helpers and their tests |
+| `src/lib/server/` | Server-only code of the accounts: settings, password hash, sessions, database, limits and the endpoints that the routes call. Each module starts with `import 'server-only'` |
+| `src/instrumentation.ts` | Starts the accounts one time when the server starts; with accounts off it does nothing |
+| `scripts/` | Command-line scripts, such as the document check and the password hash |
 | `src/i18n/` | Languages, the language of an address, the language cookie, and the dictionary of interface text for each language |
 | `src/content/` | The data access layer of the mock CMS, read on the server: an entry for each section, the catalogue entries (games, suppliers, categories, tile pictures) and the picture files |
 | `src/sass/` | Design tokens, the colour palette, named text styles, reset, fluid functions, breakpoint, layout and focus mixins, global styles |
