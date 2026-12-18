@@ -131,7 +131,7 @@ The reference gives no interaction. These are the behaviours of the demo, the sm
 | --- | --- |
 | The phone progress bar shows 82%. In the phone frame the fill keeps its desktop width, so the 173 px track looks full while the label says 82% | A full bar contradicts its own label |
 | The language flags are two drawn SVG images, not emoji | Some systems show a flag emoji as letters |
-| Article positions 2 to 4 hold original demo text | Each dot must show something; the reference has content for the first position only |
+| Article positions 2 to 4 have their own titles and repeat the text of position 1 | Each dot must show something; the reference has content for the first position only. One text keeps each card at the same height, so the page does not move when the cards change |
 | Repeated tiles show a number over the art, and their names carry it | Each record stays unique for filters, sort and accessible names |
 | The open list of the sort select is styled where the browser supports `appearance: base-select` | The native list in a light system style does not belong to the page |
 | The category chips Roulette and Weekly jackpots use the dark chip style | The light style of the reference never shows at 1600 px |
