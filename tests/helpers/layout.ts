@@ -3,8 +3,7 @@ import path from 'node:path'
 
 import type { Page, TestInfo } from '@playwright/test'
 
-import { decorationAttribute } from '../../src/config/decorations'
-import { scrollerAttribute } from '../../src/config/scrollers'
+import { decorationAttribute, scrollerAttribute } from '../../src/config/layoutAttributes'
 import { sweepWindowHeight } from './widths'
 
 export type WidthFault = Readonly<{ width: number; fault: string }>

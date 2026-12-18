@@ -1,5 +1,7 @@
 import type { CSSProperties } from 'react'
 
+import { joinClassNames } from '@/utils/classNames'
+
 import { FoundationGroup, type FoundationHeading, FoundationSection } from './FoundationSection'
 import styles from './Foundations.module.scss'
 import { namedSpaceTokens, sizeTokens, spaceScaleTokens } from './foundationTokens'
@@ -17,7 +19,7 @@ export function MeasureRow({ token, capped = false }: { token: string; capped?: 
       </span>
       <span
         aria-hidden="true"
-        className={capped ? `${styles.bar} ${styles.cappedBar}` : styles.bar}
+        className={joinClassNames(styles.bar, capped && styles.cappedBar)}
         style={{ '--sample': `var(${token})` } as CSSProperties}
       />
     </li>

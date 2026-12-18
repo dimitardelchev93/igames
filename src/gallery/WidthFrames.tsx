@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { scrollerAttribute } from '@/config/scrollers'
+import { scrollerAttribute } from '@/config/layoutAttributes'
 
 import { galleryFrameWidths } from './galleryContent'
 import styles from './WidthFrames.module.scss'

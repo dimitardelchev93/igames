@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { decorationAttribute } from '../../../src/config/decorations'
+import { decorationAttribute } from '../../../src/config/layoutAttributes'
 import { layoutSlotAttribute } from '../../../src/config/layoutSlots'
 import { findAccessibilityViolations } from '../../helpers/accessibility'
 import { openGallery } from '../../helpers/gallery'

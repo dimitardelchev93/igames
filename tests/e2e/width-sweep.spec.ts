@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { scrollerAttribute } from '../../src/config/scrollers'
+import { scrollerAttribute } from '../../src/config/layoutAttributes'
 import { readBreakpoints } from '../helpers/breakpoints'
 import { measureContentColumn } from '../helpers/expected-layouts'
 import { waitForHydration } from '../helpers/hydration'

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { decorationAttribute } from '@/config/decorations'
+import { decorationAttribute } from '@/config/layoutAttributes'
 import { mainContentId } from '@/config/landmarks'
 import { joinClassNames } from '@/utils/classNames'
 

@@ -1,3 +1,5 @@
+import { joinClassNames } from '@/utils/classNames'
+
 import { describeGalleryIcon, GalleryIcon, galleryIconNames } from '../GalleryIcon'
 import { type FoundationHeading, FoundationSection } from './FoundationSection'
 import styles from './Foundations.module.scss'
@@ -25,9 +27,10 @@ export function IconFoundation({ id, title }: FoundationHeading) {
             <li key={name} className={styles.iconItem} data-icon={name}>
               <span
                 aria-hidden="true"
-                className={
-                  iconsOnLight.has(name) ? `${styles.iconTile} ${styles.onLight}` : styles.iconTile
-                }
+                className={joinClassNames(
+                  styles.iconTile,
+                  iconsOnLight.has(name) && styles.onLight,
+                )}
               >
                 <GalleryIcon name={name} />
               </span>
