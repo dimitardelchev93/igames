@@ -2,8 +2,8 @@
 
 /**
  * The real breakpoints of the page, in one list. A breakpoint is where content
- * stops fitting, not a device width. `src/config/breakpoints.ts` holds the
- * same list for the browser tests, and a unit test fails when the two differ.
+ * stops fitting, not a device width. This is the only copy: the tests read
+ * the compiled list through `tests/helpers/breakpoints.ts`.
  *
  * - `query: media` changes the structure of the page with the window width.
  * - `query: container` changes a component with the width of its container,
@@ -29,20 +29,26 @@ $breakpoints: (
     query: media,
     provisional: true,
   ),
+  grid-3-columns: (
+    width: 448px,
+    query: container,
+    container: game-grid,
+    provisional: true,
+  ),
   grid-4-columns: (
-    width: 560px,
+    width: 540px,
     query: container,
     container: game-grid,
     provisional: true,
   ),
   grid-5-columns: (
-    width: 900px,
+    width: 780px,
     query: container,
     container: game-grid,
     provisional: true,
   ),
   filters-sidebar: (
-    width: 980px,
+    width: 1044px,
     query: container,
     container: $content-container,
     provisional: true,
