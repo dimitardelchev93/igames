@@ -43,13 +43,13 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[la
 
   return (
     <html lang={language}>
+      <head>
+        <script id={sessionHintScriptId} dangerouslySetInnerHTML={{ __html: sessionHintScript }} />
+      </head>
       <body>
         <SiteFontPreloads />
         <Script id={addressCleanupScriptId} strategy="beforeInteractive">
           {mergeRepeatedSlashesScript}
-        </Script>
-        <Script id={sessionHintScriptId} strategy="beforeInteractive">
-          {sessionHintScript}
         </Script>
         <a className="skip-link" href={`#${mainContentId}`}>
           {common.skipToContent}

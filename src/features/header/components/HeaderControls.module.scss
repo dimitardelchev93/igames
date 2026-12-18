@@ -72,6 +72,13 @@
   display: none;
 }
 
+/** Create account is in the menu and the Log in dialog below its breakpoint. */
+.signIn [data-sign-in-action='create-account'] {
+  @include breakpoints.media-down(header-create-account) {
+    display: none;
+  }
+}
+
 /**
  * The 40 px avatar is round; the hover and focus surface follow it. With
  * large text the avatar becomes a wider pill, and the button grows with it

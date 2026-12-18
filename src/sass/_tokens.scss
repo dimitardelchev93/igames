@@ -351,10 +351,14 @@
     4 * var(--size-action) + 4 * var(--space-header-action-gap) + 2 * var(--space-3xl) + 2 *
       var(--stroke-standard) + var(--size-header-deposit-text)
   );
+  --size-header-create-account-action: calc(
+    var(--space-header-action-gap) + var(--space-3xl) + var(--space-xl) + 2 *
+      var(--stroke-standard) + var(--size-header-create-account-text)
+  );
   --size-header-guest-controls: calc(
-    3 * var(--size-action) + 5 * var(--space-header-action-gap) + 4 * var(--space-3xl) + 4 *
-      var(--stroke-standard) + 2 * var(--space-xl) + var(--size-header-deposit-text) +
-      var(--size-header-log-in-text) + var(--size-header-create-account-text)
+    3 * var(--size-action) + 4 * var(--space-header-action-gap) + 3 * var(--space-3xl) + 2 *
+      var(--stroke-standard) + var(--space-xl) + var(--size-header-deposit-text) +
+      var(--size-header-log-in-text) + var(--size-header-create-account-action)
   );
   --size-header-navigation-offset: calc(
     (
@@ -490,5 +494,12 @@
 
   :root:lang(fi) {
     --size-reward-label-text: 2.9951rem;
+  }
+}
+
+/** Below this width the header row has no Create account button. */
+@include breakpoints.media-down(header-create-account) {
+  :root {
+    --size-header-create-account-action: 0px;
   }
 }

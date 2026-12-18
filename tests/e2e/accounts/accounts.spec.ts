@@ -680,7 +680,8 @@ test.describe('A guest save in Finnish', () => {
     const pageAddress = page.url()
     const tile = tiles.nth(30)
     await tile.scrollIntoViewIfNeeded()
-    const scrollBefore = await page.evaluate(() => window.scrollY)
+    const readTileTop = () => tile.evaluate((element) => element.getBoundingClientRect().top)
+    const tileTopBefore = await readTileTop()
     const gameId = String(await tile.getAttribute('data-game-id'))
     const gameName = String(await tile.getByRole('img').getAttribute('alt'))
 
@@ -703,9 +704,11 @@ test.describe('A guest save in Finnish', () => {
     await expect(details).toBeHidden()
     expect(page.url()).toBe(pageAddress)
     await expect(tiles).toHaveCount(40)
-    expect(
-      Math.abs((await page.evaluate(() => window.scrollY)) - scrollBefore),
-    ).toBeLessThanOrEqual(1)
+    /*
+     * The level strip of the new account appears above the catalogue, so the
+     * scroll offset grows by its height; the tile stays where it was.
+     */
+    expect(Math.abs((await readTileTop()) - tileTopBefore)).toBeLessThanOrEqual(1)
 
     await page.reload()
     await waitForHydration(page)
