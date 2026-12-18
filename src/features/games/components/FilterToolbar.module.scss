@@ -26,8 +26,15 @@
   justify-content: space-between;
 }
 
-.filtersButton {
+/**
+ * The Filters button takes the field height of the sort control beside it,
+ * so the two controls of the row line up. It is a minimum, so the button
+ * still grows with larger text. Nested, so it wins over the Button rule of
+ * the same weight.
+ */
+.row .filtersButton {
   gap: var(--space-sm);
+  min-block-size: var(--size-field);
 }
 
 .sort {

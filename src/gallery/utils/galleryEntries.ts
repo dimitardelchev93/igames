@@ -15,6 +15,7 @@ import { iconButtonGalleryEntry } from '../entries/IconButtonEntry'
 import { navLinkGalleryEntry } from '../entries/NavLinkEntry'
 import { noticeGalleryEntry } from '../entries/NoticeEntry'
 import { popoverGalleryEntry } from '../entries/PopoverEntry'
+import { pageTextureGalleryEntry } from '../entries/PageTextureEntry'
 import { progressBarGalleryEntry } from '../entries/ProgressBarEntry'
 import { promotionsGalleryEntry } from '../entries/PromotionsEntry'
 import { providersGalleryEntry } from '../entries/ProvidersEntry'
@@ -46,6 +47,7 @@ export const galleryEntries: readonly GalleryEntry[] = [
   dividerGalleryEntry,
   promotionsGalleryEntry,
   articleGalleryEntry,
+  pageTextureGalleryEntry,
   headerGalleryEntry,
   footerFoundationsGalleryEntry,
   footerGalleryEntry,

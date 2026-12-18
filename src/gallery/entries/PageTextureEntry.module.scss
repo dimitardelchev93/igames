@@ -1,0 +1,14 @@
+/* The page from its top to the end of the texture, at the proportions of the 1600 px reference. */
+.page {
+  position: relative;
+  inline-size: 100%;
+  aspect-ratio: 1600 / 1915.42;
+  background: linear-gradient(to bottom, var(--surface-page-top), var(--surface-page-bottom));
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
