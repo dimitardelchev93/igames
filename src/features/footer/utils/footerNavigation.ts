@@ -1,7 +1,7 @@
 import type { Route } from 'next'
 
 import { gamesPagePath, simplePages } from '@/config/routes'
-import type { FooterLinkKey } from '@/content/entries/footer'
+import type { FooterLinkKey, FooterMarkDestination } from '@/content/entries/footer'
 import { localizedRoute } from '@/i18n/languageAddress'
 import { languageNames, languages, type Language } from '@/i18n/languages'
 
@@ -31,6 +31,23 @@ export function footerAddresses(language: Language): Readonly<Record<FooterLinkK
     localizedRoute(path, language),
   ])
   return Object.fromEntries(entries) as Record<FooterLinkKey, Route>
+}
+
+export type FooterMarkTarget =
+  Readonly<{ href: string; external: true }> | Readonly<{ href: Route; external: false }>
+
+/**
+ * The address of a mark and whether it is another site, which opens in a new
+ * tab. A footer page takes its address from `addresses`, so it is in the
+ * language of the page.
+ */
+export function footerMarkTarget(
+  destination: FooterMarkDestination,
+  addresses: Readonly<Record<FooterLinkKey, Route>>,
+): FooterMarkTarget {
+  return destination.kind === 'external'
+    ? { href: destination.href, external: true }
+    : { href: addresses[destination.page], external: false }
 }
 
 /**

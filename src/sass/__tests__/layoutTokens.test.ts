@@ -27,9 +27,10 @@ describe('layout tokens of the page regions', () => {
     ['--layout-catalogue-heading-gap', 24, 40],
     ['--layout-catalogue-toolbar-gap', 16, 16],
     ['--layout-footer-area-gap', 40, 80],
-    ['--layout-footer-providers-gap', 32, 48.4],
+    ['--layout-footer-providers-gap', 24, 48.4],
     ['--layout-footer-padding-block-start', 40, 56],
     ['--layout-footer-padding-block-end', 32, 56],
+    ['--layout-footer-providers-padding-block-start', 24, 56],
     ['--layout-article-divider-gap', 64, 120],
   ])('gives %s %d px at 402 px and %d px at 1600 px', (name, atPhone, atDesktop) => {
     expect(valueAt(name, 402)).toBeCloseTo(atPhone, 2)

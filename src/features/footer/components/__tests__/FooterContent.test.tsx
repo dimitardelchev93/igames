@@ -66,38 +66,44 @@ describe('FooterContent', () => {
     renderFooter(englishDictionary.footer, {
       ...englishContent,
       intro: 'Edited intro',
-      marks: [{ kind: 'text', name: 'One mark' }],
+      marks: [{ id: 'peluuri', kind: 'text', label: 'One mark' }],
       linkGroups: [{ group: 'support', links: ['terms'] }],
     })
 
     expect(screen.getByText('Edited intro')).toBeInTheDocument()
     expect(
       within(screen.getByRole('list', { name: 'Demo marks' }))
-        .getAllByRole('listitem')
+        .getAllByRole('link')
         .map((mark) => mark.textContent),
-    ).toEqual(['One mark'])
+    ).toEqual([`One mark – ${englishContent.markLinks.peluuri.description}`])
     expect(screen.queryByRole('navigation', { name: 'Casino' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '#terms')
   })
 
-  it('shows the intro, the marks in reference order and the language slot', () => {
+  it('shows the intro, the marks in reference order as links and the language slot', () => {
     renderFooter()
 
     expect(screen.getByText(englishContent.intro)).toBeInTheDocument()
-    const marks = screen.getByRole('list', { name: 'Demo marks' })
-    expect(
-      within(marks)
-        .getAllByRole('listitem')
-        .map((mark) => mark.textContent),
-    ).toEqual(['', '', 'Peluuri.fi'])
-    expect(
-      within(marks)
-        .getAllByRole('img')
-        .map((image) => image.getAttribute('alt')),
-    ).toEqual(['GCB', '18+'])
-    expect(within(marks).queryByRole('link')).toBeNull()
-    expect(within(marks).queryByRole('button')).toBeNull()
+    const marks = within(screen.getByRole('list', { name: 'Demo marks' }))
+    expect(marks.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      'https://www.cga.cw/',
+      fixtureFooterAddresses.responsibleGaming,
+      'https://www.peluuri.fi/en',
+    ])
+    expect(marks.getAllByRole('img').map((image) => image.getAttribute('alt'))).toEqual([
+      "GCB – the regulator's homepage, Curaçao (opens in a new tab)",
+      '18+ – Responsible gaming',
+    ])
+    expect(marks.queryByRole('button')).toBeNull()
     expect(screen.getByText('language column')).toBeInTheDocument()
+  })
+
+  it('keeps the demo licence line in each language', () => {
+    renderFooter(finnishDictionary.footer, finnishContent)
+
+    expect(screen.getByText(finnishContent.legal)).toBeInTheDocument()
+    expect(finnishContent.legal).toContain('ei ole rahapelilupaa')
+    expect(englishContent.legal).toContain('This demo has no gambling licence')
   })
 
   it('separates the licence line and the copyright line with two dividers', () => {
