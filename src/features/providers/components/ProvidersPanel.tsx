@@ -33,7 +33,6 @@ export async function ProvidersPanel({
         provider,
         target: providerLinkTarget(provider, catalogue, language, text),
       }))}
-      controls={{ previous: text.previous, next: text.next }}
       headingId={headingId}
     />
   )

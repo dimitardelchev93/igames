@@ -43,8 +43,6 @@ export const finnishDictionary: Dictionary = {
   },
   providers: {
     opensInNewTab: '{name} (avautuu uuteen välilehteen)',
-    previous: 'Edelliset pelintarjoajat',
-    next: 'Seuraavat pelintarjoajat',
   },
   header: {
     homeLink: '{brand}, etusivu',
