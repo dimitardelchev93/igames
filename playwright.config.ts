@@ -1,4 +1,6 @@
-import { defineConfig, devices, type Project } from '@playwright/test'
+import path from 'node:path'
+
+import { defineConfig, devices, type PlaywrightTestConfig, type Project } from '@playwright/test'
 
 import { scope } from './tests/helpers/scope'
 import {
@@ -128,6 +130,46 @@ function projectsFor(engine: Engine): Project[] {
   ]
 }
 
+type WebServer = Extract<NonNullable<PlaywrightTestConfig['webServer']>, readonly unknown[]>[number]
+
+/**
+ * A check workflow builds the release package and the gallery one time and
+ * gives each browser job those bytes, so no job builds again.
+ * E2E_SITE_BUNDLE is the unpacked release bundle, the folder that holds
+ * `server.js`: the page tests then run on the packaged server.
+ * E2E_GALLERY_PREBUILT=1 says that `.next-gallery` holds a finished gallery
+ * build. Without them a run builds both itself, as a local `yarn test:e2e`
+ * does.
+ */
+const siteBundle = process.env.E2E_SITE_BUNDLE
+const galleryIsPrebuilt = process.env.E2E_GALLERY_PREBUILT === '1'
+
+const siteServer: WebServer =
+  siteBundle === undefined || siteBundle === ''
+    ? {
+        command: `yarn build && yarn start --port ${testPort}`,
+        url: `${baseURL}/api/health`,
+        reuseExistingServer: false,
+        timeout: 240_000,
+      }
+    : {
+        command: 'node server.js',
+        cwd: path.resolve(siteBundle),
+        env: { PORT: String(testPort), HOSTNAME: '127.0.0.1' },
+        url: `${baseURL}/api/health`,
+        reuseExistingServer: false,
+        timeout: 60_000,
+      }
+
+const galleryServer: WebServer = {
+  command: galleryIsPrebuilt
+    ? `IGAMES_GALLERY=1 yarn start --port ${galleryPort}`
+    : `IGAMES_GALLERY=1 yarn build && IGAMES_GALLERY=1 yarn start --port ${galleryPort}`,
+  url: `${galleryBaseURL}/api/health`,
+  reuseExistingServer: false,
+  timeout: galleryIsPrebuilt ? 60_000 : 240_000,
+}
+
 export default defineConfig({
   testDir: './tests/e2e',
   outputDir: './test-results',
@@ -144,18 +186,5 @@ export default defineConfig({
    * Playwright starts the servers one after the other, so the two builds
    * never run at the same time.
    */
-  webServer: [
-    {
-      command: `yarn build && yarn start --port ${testPort}`,
-      url: `${baseURL}/api/health`,
-      reuseExistingServer: false,
-      timeout: 240_000,
-    },
-    {
-      command: `IGAMES_GALLERY=1 yarn build && IGAMES_GALLERY=1 yarn start --port ${galleryPort}`,
-      url: `${galleryBaseURL}/api/health`,
-      reuseExistingServer: false,
-      timeout: 240_000,
-    },
-  ],
+  webServer: [siteServer, galleryServer],
 })

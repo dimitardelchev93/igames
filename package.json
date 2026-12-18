@@ -27,7 +27,8 @@
     "docs:check": "prettier --check README.md docs && yarn docs:links",
     "test": "jest",
     "test:e2e": "playwright test",
-    "verify": "yarn type-check && yarn code:lint && yarn code:prettier-check && yarn docs:links && yarn test && yarn build"
+    "verify:quality": "yarn type-check && yarn code:lint && yarn code:prettier-check && yarn docs:links && yarn test",
+    "verify": "yarn verify:quality && yarn build"
   },
   "dependencies": {
     "next": "16.5.3",

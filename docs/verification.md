@@ -2,7 +2,7 @@
 
 ## Required quality checks
 
-The release workflow runs each check below from a clean checkout on the exact revision before it deploys. During development and on a pull request, run the checks that [When to run which tests](../README.md#when-to-run-which-tests) gives for the change. Record results for the reviewed revision. A failing check blocks sign-off.
+Each package that goes to production passed each check below on its exact Git tree. The pull request check runs them with the critical set of the browser tests, and the release workflow deploys that package unchanged when the [release contract](../infra/README.md#release-path) holds. In each other case the release workflow runs them from a clean checkout of the exact revision with the full set before it deploys. During development and on a pull request, run the checks that [When to run which tests](../README.md#when-to-run-which-tests) gives for the change. Record results for the reviewed revision. A failing check blocks sign-off.
 
 1. **Lint.** Use [Next.js and TypeScript ESLint rules](https://nextjs.org/docs/app/api-reference/config/eslint) and [`eslint . --max-warnings 0`](https://eslint.org/docs/latest/use/command-line-interface#--max-warnings). Require zero errors and zero warnings across application, tests, scripts and configuration. Exclude generated output and dependencies.
 2. **Types.** Require strict TypeScript and zero diagnostics. For supported Next.js versions run [`next typegen && tsc --noEmit`](https://nextjs.org/docs/app/api-reference/cli/next#next-typegen-options) with tests and route types included. Keep build type checks enabled. Fix causes without broad suppressions, blanket exclusions or relaxed rules.
