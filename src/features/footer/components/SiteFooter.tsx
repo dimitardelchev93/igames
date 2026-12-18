@@ -9,7 +9,7 @@ import { languageNames, languages, type Language } from '@/i18n/languages'
 
 import { FooterContent } from './FooterContent'
 import type { LanguageOption } from './LanguageChoice'
-import { LanguageSwitch } from './LanguageSwitch'
+import { LanguageSwitch, type LanguageSwitchProps } from './LanguageSwitch'
 
 const footerLinkPaths: Readonly<Record<FooterLinkKey, string>> = {
   rewards: simplePages.rewards.path,
@@ -47,6 +47,8 @@ export type SiteFooterProps = Readonly<{
   language: Language
   /** The English address of the page, such as `/casino`. */
   pagePath: string
+  /** How the language switch loads the other language; see `LanguageSwitch`. */
+  switchNavigation?: LanguageSwitchProps['navigation']
 }>
 
 /**
@@ -54,7 +56,7 @@ export type SiteFooterProps = Readonly<{
  * footer content on the server and passes the client switch only its own
  * strings.
  */
-export async function SiteFooter({ language, pagePath }: SiteFooterProps) {
+export async function SiteFooter({ language, pagePath, switchNavigation }: SiteFooterProps) {
   const text = getDictionary(language).footer
   const content = await getSectionContent('footer', language)
 
@@ -67,6 +69,7 @@ export async function SiteFooter({ language, pagePath }: SiteFooterProps) {
         <LanguageSwitch
           heading={text.languageHeading}
           options={languageOptions(pagePath, language)}
+          navigation={switchNavigation}
         />
       }
     />

@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, type MouseEvent } from 'react'
 
-import { routeInLanguage } from '@/i18n/languageAddress'
+import { routeInLanguage, staysOnOrigin } from '@/i18n/languageAddress'
 import { serializeLanguageCookie } from '@/i18n/languageCookie'
 import type { Language } from '@/i18n/languages'
 
@@ -13,6 +13,12 @@ export type LanguageSwitchProps = Readonly<{
   heading: string
   /** The two options, each with the address of this page in its language. */
   options: readonly LanguageOption[]
+  /**
+   * How a click loads the page in the other language: `router` keeps the
+   * document, `document` loads a new one. The 404 page uses `document`: no
+   * route matches its address, so the router has no page data to load.
+   */
+  navigation?: 'router' | 'document'
 }>
 
 /**
@@ -31,9 +37,11 @@ function isPlainLeftClick(event: MouseEvent<HTMLAnchorElement>): boolean {
  * its language, so it works without JavaScript. With JavaScript a click
  * remembers the choice in the language cookie and goes to the same page in
  * the other language with the whole query string and hash of the current
- * address, without a scroll, and the focus stays on the switch.
+ * address, without a scroll, and the focus stays on the switch. An address
+ * that would leave the site is never passed on: the click then follows the
+ * link itself.
  */
-export function LanguageSwitch({ heading, options }: LanguageSwitchProps) {
+export function LanguageSwitch({ heading, options, navigation = 'router' }: LanguageSwitchProps) {
   const router = useRouter()
   const regionRef = useRef<HTMLElement>(null)
 
@@ -46,11 +54,17 @@ export function LanguageSwitch({ heading, options }: LanguageSwitchProps) {
   function chooseLanguage(language: Language, event: MouseEvent<HTMLAnchorElement>) {
     document.cookie = serializeLanguageCookie(language, window.location.protocol === 'https:')
     if (!isPlainLeftClick(event)) return
+    const target = routeInLanguage(window.location, language)
+    if (!staysOnOrigin(target, window.location.origin)) return
     event.preventDefault()
     const current = options.find((option) => option.current)
     if (current?.language === language) return
+    if (navigation === 'document') {
+      window.location.assign(target)
+      return
+    }
     languageToFocus = language
-    router.push(routeInLanguage(window.location, language), { scroll: false })
+    router.push(target, { scroll: false })
   }
 
   return (
