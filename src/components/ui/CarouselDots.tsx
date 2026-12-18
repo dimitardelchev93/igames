@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react'
+
 import { joinClassNames } from '@/utils/classNames'
 
 import styles from './CarouselDots.module.scss'
@@ -40,6 +42,7 @@ export function CarouselDots({
       role="group"
       aria-label={label}
       className={joinClassNames(styles.group, styles[tone], className)}
+      style={{ '--carousel-dot-count': count } as CSSProperties}
     >
       {Array.from({ length: count }, (_, index) => (
         <button

@@ -42,10 +42,19 @@
   justify-content: space-between;
 }
 
+/**
+ * The links start half the free space of the column after the wordmark, as
+ * an equal space on each side put them, but the space comes from the
+ * navigation offset token and not from the controls. So the browser can
+ * paint the links before the controls are parsed, and the controls do not
+ * move them when they arrive. The free space after the links goes to the
+ * end margin, which keeps the controls at the end of the row.
+ */
 .primary {
   flex: 0 1 auto;
   min-inline-size: 0;
   padding-inline-start: var(--space-5xl);
+  margin-inline: max(0%, 50% - var(--space-lg) - var(--size-header-navigation-offset)) auto;
 
   @include breakpoints.media-down(header-full) {
     display: none;

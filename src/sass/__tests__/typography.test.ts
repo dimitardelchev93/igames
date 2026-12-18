@@ -40,7 +40,7 @@ describe('type styles', () => {
       'font-family': 'var(--font-family-interface)',
       'font-size': '0.75rem',
       'font-weight': 'var(--font-weight-bold)',
-      'line-height': 'normal',
+      'line-height': '1.25',
       'letter-spacing': '0.12em',
       'text-transform': 'uppercase',
     })

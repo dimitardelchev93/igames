@@ -2,7 +2,13 @@ import { expect, test } from '@playwright/test'
 
 import { siteFontFiles } from '../../src/fonts/siteFonts'
 import { setWindowWidth } from '../helpers/layout'
-import { emulateSlowConnection, measureLayoutShift } from '../helpers/layout-shift'
+import {
+  emulateSlowConnection,
+  measureLayoutShift,
+  readBoxAtCutAndAtEnd,
+  type Box,
+  type HtmlCut,
+} from '../helpers/layout-shift'
 import { allSiteRoutes, gamesPagePath } from '../helpers/routes'
 import { chromiumOnlyTag, ownViewportTag } from '../helpers/tags'
 
@@ -52,6 +58,160 @@ test.describe('Layout stability', { tag: [chromiumOnlyTag, ownViewportTag] }, ()
         expect(layoutShift.total).toBe(0)
       })
     }
+  }
+
+  /**
+   * The browser can paint before the rest of the HTML is parsed. An element
+   * on screen at that moment keeps its box when the later elements arrive:
+   * the first dot of a rail before the other dots, the Filters button before
+   * the sort field, the label of the sort field before its select, the
+   * primary navigation and the first controls before the
+   * account button, the level link before the reward box and before its
+   * text, and the reward label before the reward value.
+   */
+  const finnishGamesPagePath = `/fi${gamesPagePath}`
+  const htmlCuts: readonly {
+    name: string
+    path: string
+    width: number
+    cut: HtmlCut
+    sides?: readonly (keyof Box)[]
+  }[] = [
+    {
+      name: 'the first dot of the promotion rail',
+      path: gamesPagePath,
+      width: 402,
+      cut: {
+        after: 'aria-label="Promotion slides"',
+        endTag: '</button>',
+        painted: '[role="group"][aria-label="Promotion slides"] button',
+      },
+    },
+    {
+      name: 'the Filters button',
+      path: gamesPagePath,
+      width: 402,
+      cut: {
+        after: 'data-filter-control="filters-button"',
+        endTag: '</button>',
+        painted: '[data-filter-control="filters-button"]',
+      },
+    },
+    {
+      name: 'the label of the sort field',
+      path: gamesPagePath,
+      width: 402,
+      cut: {
+        after: 'data-filter-control="filters-button"',
+        endTag: '</label>',
+        painted: '[data-filter-control="filters-button"] + div > label',
+      },
+      sides: ['x', 'y'] as const,
+    },
+    ...[
+      { path: gamesPagePath, deposit: '/deposit', level: 'Rewards, level', reward: 'Next' },
+      {
+        path: finnishGamesPagePath,
+        deposit: '/fi/deposit',
+        level: 'Palkinnot, taso',
+        reward: 'Seuraava',
+      },
+    ].flatMap(({ path, deposit, level, reward }) => [
+      {
+        name: `the primary navigation on ${path}`,
+        path,
+        width: 1600,
+        cut: { after: '<nav', endTag: '</nav>', painted: 'header nav' },
+      },
+      {
+        name: `the first header control on ${path}`,
+        path,
+        width: 1600,
+        cut: { after: `href="${deposit}"`, endTag: '</a>', painted: 'header nav + div button' },
+      },
+      ...[402, 1600].flatMap((width) => [
+        {
+          name: `the level link at ${width} px on ${path}`,
+          path,
+          width,
+          cut: {
+            after: `aria-label="${level}`,
+            endTag: '</a>',
+            painted: `a[aria-label^="${level}"]`,
+          },
+        },
+        {
+          name: `the level link beside a reward box without text at ${width} px on ${path}`,
+          path,
+          width,
+          cut: {
+            after: [`aria-label="${level}`, '</a>'],
+            endTag: '</span></span>',
+            painted: `a[aria-label^="${level}"]`,
+          },
+        },
+        {
+          name: `the reward label at ${width} px on ${path}`,
+          path,
+          width,
+          cut: {
+            after: `>${reward}<`,
+            endTag: '</span>',
+            painted: `a[aria-label^="${level}"] + p > :last-child > :first-child`,
+          },
+          sides: ['x', 'y'] as const,
+        },
+      ]),
+    ]),
+  ]
+
+  /**
+   * Each side of a box is compared within half a pixel. The reward label
+   * and the sort label take the size of their grid area until the next line
+   * arrives, so only their place counts.
+   */
+  const boxSides = ['x', 'y', 'width', 'height'] as const
+
+  for (const { name, path, width, cut, sides = boxSides } of htmlCuts) {
+    test(`keeps ${name} in place when the rest of the HTML arrives`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+
+      const { atCut, atEnd } = await readBoxAtCutAndAtEnd(page, path, cut)
+
+      for (const side of sides) {
+        expect(atCut[side], side).toBeCloseTo(atEnd[side], 0)
+      }
+    })
+  }
+
+  /**
+   * Each text width of the first-paint reservations in `src/sass/_tokens.scss`
+   * is measured. When a text changes, its reservation no longer equals the
+   * box that it reserves, and a part moves again after the first paint. The
+   * check takes away the later part, as before it is parsed, and compares
+   * the reserved box with the final one.
+   */
+  const reservedParts: readonly ReservedParts[] = [
+    { width: 402, filterToolbar: true, fullHeader: false },
+    { width: 1600, filterToolbar: false, fullHeader: true },
+  ]
+
+  for (const path of [gamesPagePath, finnishGamesPagePath]) {
+    test(`keeps each first-paint reservation equal to the box it reserves on ${path}`, async ({
+      page,
+    }) => {
+      const differences: string[] = []
+      for (const parts of reservedParts) {
+        const { width } = parts
+        await page.setViewportSize({ width, height: 900 })
+        await page.goto(path)
+        await page.evaluate(() => document.fonts.ready)
+        const found = await page.evaluate(readReservationDifferences, parts)
+        differences.push(...found.map((difference) => `${width} px: ${difference}`))
+      }
+
+      expect(differences).toEqual([])
+    })
   }
 
   /**
@@ -163,3 +323,79 @@ test.describe('Layout stability', { tag: [chromiumOnlyTag, ownViewportTag] }, ()
     })
   }
 })
+
+/** The parts that show at a window width: the filter toolbar and the full header row. */
+type ReservedParts = Readonly<{ width: number; filterToolbar: boolean; fullHeader: boolean }>
+
+/**
+ * Runs in the page. Each entry names a reserved box that differs by more
+ * than half a pixel from the box that it reserves. The later part is taken
+ * away and put back, so the page is the same afterwards.
+ */
+function readReservationDifferences({ filterToolbar, fullHeader }: ReservedParts): string[] {
+  const differences: string[] = []
+  const compare = (name: string, reserved: number, final: number) => {
+    if (Math.abs(reserved - final) > 0.5) {
+      differences.push(`${name}: reserved ${reserved.toFixed(2)}, final ${final.toFixed(2)}`)
+    }
+  }
+  const box = (element: Element) => element.getBoundingClientRect()
+  const withoutChildren = (parent: Element, children: readonly Element[], read: () => void) => {
+    const kept = [...parent.childNodes]
+    for (const child of children) {
+      child.remove()
+    }
+    read()
+    parent.replaceChildren(...kept)
+  }
+
+  const select = document.querySelector('select[data-filter-control="sort"]:not(aside *)')
+  const sortField = select?.parentElement?.parentElement
+  if (!select || !sortField) {
+    differences.push('no sort field')
+  } else if (filterToolbar) {
+    sortField.style.minInlineSize = '0'
+    const contentWidth = box(sortField).width
+    sortField.style.minInlineSize = ''
+    withoutChildren(select, [...select.children], () =>
+      compare('sort field width', box(sortField).width, contentWidth),
+    )
+  }
+
+  const levelLink = document.querySelector('header a:has(progress)')
+  const levelRow = levelLink?.parentElement
+  const reward = levelRow?.lastElementChild
+  const rewardText = reward?.lastElementChild
+  const rewardLabel = rewardText?.firstElementChild
+  const rewardValue = rewardText?.lastElementChild
+  if (!levelLink || !levelRow || !reward || !rewardText || !rewardLabel || !rewardValue) {
+    differences.push('no level row')
+  } else {
+    const linkWidth = box(levelLink).width
+    const rowHeight = box(levelRow).height
+    withoutChildren(levelRow, [reward], () => {
+      compare('level link width', box(levelLink).width, linkWidth)
+      compare('level row height', box(levelRow).height, rowHeight)
+    })
+    const labelTop = box(rewardLabel).top
+    withoutChildren(rewardText, [rewardValue], () =>
+      compare('reward label top', box(rewardLabel).top, labelTop),
+    )
+  }
+
+  const navigation = document.querySelector('header nav')
+  const wordmark = navigation?.previousElementSibling
+  const controls = navigation?.nextElementSibling
+  const accountButton = controls?.querySelector('[data-account-trigger]')
+  if (!navigation || !wordmark || !controls || !accountButton?.parentElement) {
+    differences.push('no navigation row')
+  } else if (fullHeader) {
+    const wordmarkSpace = box(navigation).left - box(wordmark).right
+    compare('space after the navigation', box(controls).left - box(navigation).right, wordmarkSpace)
+    const controlsStart = box(controls).left
+    withoutChildren(accountButton.parentElement, [accountButton], () =>
+      compare('controls start', box(controls).left, controlsStart),
+    )
+  }
+  return differences
+}

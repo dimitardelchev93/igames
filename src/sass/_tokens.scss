@@ -301,6 +301,39 @@
   --size-footer-marks-row: 64px;
 
   /**
+   * First-paint reservations. The browser can paint a part of the page
+   * before the rest of its HTML is parsed, so a box that a later sibling
+   * would move takes its final size from these values. Each `-text` value is
+   * a measured text width at the default text size, in rem, so it grows with
+   * the text: the four primary navigation labels together (Inter 500), the
+   * Deposit label (Inter 700), the widest sort option (Poppins 400) and the
+   * label of the reward box (Cousine 700 here, Inter 700 in the compact
+   * header). The Finnish values follow the `:root` rule. The header controls
+   * are the three panel buttons, Deposit and the account button of the full
+   * header; the navigation offset is half of the wordmark, the navigation and
+   * the controls, so the navigation starts where an equal space on each side
+   * puts it, and no later control moves it. The browser test "keeps each
+   * first-paint reservation equal to the box it reserves" in
+   * `tests/e2e/layout-stability.spec.ts` fails when a text changes its width.
+   */
+  --size-header-navigation-text: 15.75rem;
+  --size-header-deposit-text: 3.875rem;
+  --size-sort-option-text: 7.625rem;
+  --size-reward-label-text: 1.4043rem;
+  --size-header-controls: calc(
+    4 * var(--size-action) + 4 * var(--space-header-action-gap) + 2 * var(--space-3xl) + 2 *
+      var(--stroke-standard) + var(--size-header-deposit-text)
+  );
+  --size-header-navigation-offset: calc(
+    (
+        var(--size-wordmark-inline) + 4 * var(--space-5xl) + 4 *
+          (var(--size-navigation-dot) + var(--space-navigation-dot-gap)) +
+          var(--size-header-navigation-text) + var(--size-header-controls)
+      ) /
+      2
+  );
+
+  /**
    * Layout values in Sass. The sidebar range of the catalogue starts at the filters-sidebar
    * breakpoint of the list and ends where the column reaches its width.
    */
@@ -374,6 +407,18 @@
   --motion-easing-exit: cubic-bezier(0.3, 0, 1, 1);
 }
 
+/**
+ * The Finnish text widths of the first-paint reservations. The rule matches
+ * the root element, so the offset and the controls width of `:root` take
+ * these values. The compact header sets the reward label again below.
+ */
+:root:lang(fi) {
+  --size-header-navigation-text: 16.3125rem;
+  --size-header-deposit-text: 4.0625rem;
+  --size-sort-option-text: 5rem;
+  --size-reward-label-text: 2.8076rem;
+}
+
 @media (width >= fluid.$reference-phone-width) {
   :root {
     --layout-gutter: #{fluid.fluid-length(16px, 32px, fluid.$reference-phone-width, 1344px)};
@@ -396,5 +441,10 @@
 @include breakpoints.media-down(header-full) {
   :root {
     --font-family-reward: var(--font-family-interface);
+    --size-reward-label-text: 1.5293rem;
+  }
+
+  :root:lang(fi) {
+    --size-reward-label-text: 2.9951rem;
   }
 }
