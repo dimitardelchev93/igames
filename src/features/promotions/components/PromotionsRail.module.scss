@@ -1,0 +1,51 @@
+@use 'sass/breakpoints';
+
+/**
+ * The promotion band: the violet glow at its top end corner. The band
+ * starts at the top of the promotions region, above that region's top
+ * padding, as in the reference.
+ */
+.band {
+  padding-block-start: var(--layout-promotions-padding-block-start);
+  margin-block-start: calc(-1 * var(--layout-promotions-padding-block-start));
+  background: var(--gradient-promotion-band);
+}
+
+/**
+ * The rail starts at the content column and runs to the right edge of the
+ * window. The space below the panels holds their hard shadow.
+ */
+.rail {
+  --rail-gap: var(--space-3xl);
+  --rail-padding-block-start: 0;
+  --rail-padding-block-end: var(--space-md);
+  --rail-padding-inline-start: max(
+    var(--layout-gutter),
+    calc((100% - var(--layout-content-max-width)) / 2)
+  );
+  --rail-padding-inline-end: var(--layout-gutter);
+}
+
+/**
+ * Each panel is 480 px wide, or narrower so that at least 24 px of the next
+ * panel shows. It is the query container of its panel.
+ */
+.item {
+  @include breakpoints.query-container(promotion-panel);
+
+  display: flex;
+  inline-size: min(var(--size-promotion-panel), calc(100% - var(--size-promotion-peek)));
+}
+
+/**
+ * The visible dots sit 32 px below the panels, after the shadow room of the
+ * rail, and the region ends 32 px below them. Each dot is drawn in the middle
+ * of a larger press target, so the margins leave out the half difference.
+ */
+.dots {
+  margin-block: calc(
+      var(--space-3xl) - var(--rail-padding-block-end) -
+        (var(--size-indicator-pitch) - var(--size-indicator)) / 2
+    )
+    calc(-1 * (var(--size-indicator-pitch) - var(--size-indicator)) / 2);
+}

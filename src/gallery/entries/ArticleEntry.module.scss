@@ -1,0 +1,13 @@
+/* The card on the page surface, with room for its hard shadow. */
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  inline-size: 100%;
+  padding-block-end: var(--space-article-shadow);
+  padding-inline-end: var(--space-article-shadow);
+}
+
+/* The panel spans its specimen, as it spans the window on the page. */
+.panel {
+  inline-size: 100%;
+}

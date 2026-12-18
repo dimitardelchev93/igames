@@ -21,11 +21,23 @@ export function reachOf(track: HTMLElement): Reach {
   }
 }
 
+/**
+ * A scroll padding in px. A browser reports a scroll padding with a
+ * percentage unresolved, for example `max(32px, 50% - 640px)`; the rail sets
+ * such a scroll padding only equal to the padding of the same side, which the
+ * browser reports in px, so the padding gives its value.
+ */
+function lengthOf(scrollPadding: string, padding: string): number {
+  if (/^-?[\d.]+px$/.test(scrollPadding)) return Number.parseFloat(scrollPadding)
+  if (scrollPadding === 'auto' || scrollPadding === '') return 0
+  return Number.parseFloat(padding) || 0
+}
+
 export function scrollPaddingOf(track: HTMLElement): Readonly<{ start: number; end: number }> {
   const style = getComputedStyle(track)
   return {
-    start: Number.parseFloat(style.scrollPaddingInlineStart) || 0,
-    end: Number.parseFloat(style.scrollPaddingInlineEnd) || 0,
+    start: lengthOf(style.scrollPaddingInlineStart, style.paddingInlineStart),
+    end: lengthOf(style.scrollPaddingInlineEnd, style.paddingInlineEnd),
   }
 }
 
@@ -44,7 +56,9 @@ export function stepOf(track: HTMLElement): number {
  * not every browser counts the scroll padding, so the rail checks it itself.
  * The distance is rounded away from 0 to whole pixels: WebKit keeps a scroll
  * position in whole pixels, so a fraction would leave the item part under the
- * fade, and each check would ask again for the same fraction.
+ * fade, and each check would ask again for the same fraction. An item wider
+ * than the clear space is aligned at the start, so the check never moves it
+ * back and forth.
  */
 export function distanceToClear(track: HTMLElement, item: HTMLElement): number {
   const trackBox = track.getBoundingClientRect()
@@ -52,6 +66,7 @@ export function distanceToClear(track: HTMLElement, item: HTMLElement): number {
   const padding = scrollPaddingOf(track)
   const start = trackBox.left + padding.start
   const end = trackBox.right - padding.end
+  if (itemBox.width > end - start) return Math.floor(itemBox.left - start)
   if (itemBox.left < start) return Math.floor(itemBox.left - start)
   if (itemBox.right > end) return Math.ceil(itemBox.right - end)
   return 0

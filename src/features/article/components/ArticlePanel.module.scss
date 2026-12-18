@@ -1,0 +1,239 @@
+@use 'sass/accessibility';
+@use 'sass/focus';
+@use 'sass/layout';
+@use 'sass/typography';
+
+/**
+ * The article region spans the window: the separator across it, the divider
+ * gap, then the rail of cards in the content column.
+ */
+.article {
+  display: flex;
+  flex-direction: column;
+  padding-block: var(--space-5xl) var(--space-article-padding-block-end);
+}
+
+.column {
+  @include layout.column-inset;
+
+  margin-block-start: var(--layout-article-divider-gap);
+}
+
+/**
+ * The painted separator: 1829 by 45 px over a 1600 px window, centred, so it
+ * passes both window edges. Below 1600 px it scales with the window; from
+ * 1600 px it keeps its reference size. It is a decoration: the page clips
+ * what passes the window edge.
+ */
+.separator {
+  position: relative;
+  inline-size: 100%;
+  max-block-size: var(--size-article-separator-block);
+  aspect-ratio: 1600 / 45;
+}
+
+/* The painted stroke is wider than the window; this layer crops its ends. */
+.separatorCrop {
+  position: absolute;
+  inset: 0;
+  overflow-x: clip;
+}
+
+.separatorArt {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 50%;
+  display: block;
+  inline-size: min(var(--size-article-separator), calc(100% * 1829 / 1600));
+  max-inline-size: none;
+  block-size: auto;
+  transform: translateX(-50%);
+}
+
+.heading {
+  @include accessibility.visually-hidden;
+}
+
+/**
+ * The rail passes the column end by the shadow offset, so the hard shadow
+ * of a card shows; each card is as wide as the column.
+ */
+.rail {
+  --rail-gap: var(--space-3xl);
+  --rail-padding-block-end: var(--space-article-shadow);
+  --rail-padding-inline-end: var(--space-article-shadow);
+
+  margin-inline-end: calc(-1 * var(--space-article-shadow));
+}
+
+.item {
+  display: flex;
+  inline-size: 100%;
+}
+
+/**
+ * A card: a faint outline, the violet rule along part of the top edge and a
+ * hard violet shadow to the right and below, with round bottom corners.
+ */
+.card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-article-stack);
+  min-inline-size: 0;
+  padding-block-end: var(--space-3xl);
+  overflow: clip;
+  background: var(--surface-article);
+  border: var(--stroke-standard) solid var(--color-article-border);
+  border-radius: 0 0 var(--radius-band) var(--radius-band);
+  box-shadow: var(--shadow-article);
+}
+
+.rule {
+  flex: none;
+  inline-size: var(--size-article-rule-share);
+  block-size: var(--size-article-rule);
+  background: var(--gradient-article-rule);
+}
+
+/**
+ * The text box of the reference ends 64 px before the card at 1600 px, so the
+ * end padding is three times the start padding and Read More sits left of
+ * the card centre, as drawn.
+ */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4xl);
+  align-items: center;
+  padding-inline: var(--layout-gutter) calc(3 * var(--layout-gutter));
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  align-self: stretch;
+}
+
+.title {
+  @include typography.type-style(article-heading);
+
+  margin: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  color: var(--color-text-primary);
+}
+
+.intro {
+  @include typography.type-style(article-intro);
+
+  max-inline-size: var(--size-article-intro);
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--color-text-primary);
+}
+
+/**
+ * Read More: a native disclosure. The summary is the filled violet action;
+ * its label says what a press does. The text it shows follows it.
+ */
+/* No gap here: a closed disclosure still has an empty content box. */
+.more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: stretch;
+}
+
+.readMore {
+  @include typography.type-style(action);
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-inline-size: 100%;
+  min-block-size: var(--size-action);
+  padding: calc(var(--space-sm) - var(--stroke-standard)) var(--space-3xl);
+  color: var(--color-action-label);
+  text-align: center;
+  list-style: none;
+  cursor: pointer;
+  background-color: var(--color-action-primary);
+  border: var(--stroke-standard) solid var(--color-action-primary);
+  border-radius: var(--radius-sm);
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      background-color var(--motion-duration-fast) var(--motion-easing-standard),
+      border-color var(--motion-duration-fast) var(--motion-easing-standard);
+  }
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--color-action-primary-hover);
+      border-color: var(--color-action-primary-hover);
+    }
+  }
+
+  &:active {
+    background-color: var(--color-action-primary-active);
+    border-color: var(--color-action-primary-active);
+  }
+
+  &:focus-visible {
+    @include focus.focus-ring;
+  }
+}
+
+.more[open] .whenClosed,
+.more:not([open]) .whenOpen {
+  display: none;
+}
+
+.moreText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  align-self: stretch;
+  margin-block-start: var(--space-3xl);
+}
+
+.paragraph {
+  @include typography.type-style(article);
+
+  margin: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  color: var(--color-text-primary);
+}
+
+.moreHeading {
+  @include typography.type-style(article-card-title);
+
+  margin: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  color: var(--color-text-primary);
+}
+
+/**
+ * The visible dots sit below the cards, after the shadow room of the rail.
+ * Each dot is drawn in the middle of a larger press target, so the margins
+ * leave out the half difference. As in the reference, the dots are centred
+ * in the row of the card beside a rail control at its end: the rail centres
+ * them in its box, which also holds the shadow room, so they move back by
+ * half of both.
+ */
+.dots {
+  position: relative;
+  inset-inline-start: calc(-1 * (var(--size-rail-control) + var(--space-article-shadow)) / 2);
+  margin-block: calc(
+      var(--space-article-dots-gap) - (var(--size-indicator-pitch) - var(--size-indicator)) / 2
+    )
+    calc(-1 * (var(--size-indicator-pitch) - var(--size-indicator)) / 2);
+}
