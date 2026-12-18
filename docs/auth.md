@@ -1,36 +1,42 @@
 # Authentication and browser storage
 
-## Intended demonstration
+## What the demo does
 
-Open the catalogue in a fresh browser without a login wall. AP and the progress strip are sample visuals until a verified session exists. The account menu identifies this as a preview. Allow a visitor to create a disposable pseudonymous account, sign in, save a game from its details, reload, find it under Favourites, and sign out. No email, payment data, personal profile or external account is needed. Use synthetic data for tests and offer demo deletion or a documented short retention period.
+A visitor opens the catalogue with no login wall. With accounts on, a visitor can create a disposable pseudonymous account, sign in, save a game from its details, reload, find it under Favourites and sign out. No email, payment data, personal profile or external account is used. The visible word is "favourites"; the code says saved games or favourites.
 
-The visible word is "favourites"; documents and code can say saved games. The page has three states. A guest sees the sample visuals of the reference. The seeded demo account is created one time with the reference values: the initials AP, Level 7, 82%, NEXT 10 FS, two unread rewards, two unread notifications and some favourites. A new registration uses the initials of its alias and starts at Level 0 with 0%, no rewards, no unread items and no favourites. An account stores its alias, its password hash, its favourites, its sessions, a small set of display values (level, progress, next reward and the two lists) and its read marks for rewards and notifications. The display values are fixed when the account is created. No logic changes them: there is no progression, no reward service and no profile editor. The form has two fields, alias and password, and tells the visitor not to use a real password. It has no "Forgot password" link. Profile is a read-only view of the alias and the level.
+The page has three account states:
 
-## Implementation proposal
+- **Guest.** The header shows the sample values of the reference, and the account panel has the label "Guest preview".
+- **Seeded demo account.** Created one time with the reference values: the initials AP, Level 7, 82%, NEXT 10 FS, two unread rewards, two unread notifications and three favourites.
+- **New registration.** The initials of its alias, Level 0, 0%, no rewards, no unread items and no favourites.
 
-Use the [Next.js authentication guide](https://nextjs.org/docs/app/guides/authentication) and a supported library. The preferred fit is [Auth.js with explicit JWT sessions](https://authjs.dev/concepts/session-strategies) and [Credentials](https://authjs.dev/getting-started/authentication/credentials) because the project specifically wants the JWT as the session credential. Auth.js [recommends Better Auth for most new projects](https://github.com/nextauthjs/next-auth). Check stable compatibility and security support against the selected Next.js version before installation. If choosing another library, verify that it actually provides JWT sessions. A separate API-token plugin or signed session cache alone does not establish that.
+An account stores its alias, its password hash, its favourites, its sessions, its display values (level, progress, next reward and the two item lists) and its read marks. The display values are fixed when the account is created: there is no progression, no reward service and no profile editor. The form has two fields, alias and password, and tells the visitor not to use a real password. It has no "Forgot password" link.
 
-One Next.js Node runtime handles the whole flow. A local SQLite file on a private persistent volume is sufficient for a single-instance demo. The file stores account IDs, normalized unique aliases, password hashes, saved game pairs, the display values and read marks of each account, and revocable session IDs with expiry. Neither a database server nor another package is needed. Keep data outside public and outside the image. Document migrations, schema constraints, backup, expiry and reset. Use a composite unique key for saved game pairs. Only the server derives the account ID.
+## Live availability
 
-1. **Register and sign in.** Use an accessible dialog. Ask for an alias and a password, and tell the visitor to use a throwaway value. Validate lengths and accepted fields on the server. Apply rate limits to registration and login, use generic failure messages and limit duplicate creation. Use a maintained password hasher with unique salts and [OWASP Argon2id guidance](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html). Never log or store plaintext. Credentials providers need an explicit lookup and verification step.
-2. **Issue a session.** Use library-managed JWT protection with a server-only secret, minimal opaque subject and random session identifier. Give every login a fresh identifier. Define a short lifetime and server-enforced absolute expiry. Use the library's verified decoding path. Confirm integrity, expiration, expected token type and configured constraints. Avoid exposing token or private claims through session callbacks, HTML, URL, JS or logs. For Auth.js, explain its encrypted JWT format accurately.
-3. **Transport.** In production require an HTTPS-only, host-only, HttpOnly cookie. Prefer the `__Host-` prefix with Path=/, Secure and no Domain attribute. Explicit SameSite=Lax is a starting point for this same-origin app. Match cookie expiry to server policy. Test actual production headers. Keep the cookie off sibling subdomains. Use HTTPS locally when testing production cookie behavior.
-4. **Authorize.** Centralize a server-only session check including active session membership, user and expiry. Check again at every private read and mutation, even when UI hides the action. Validate the selected game ID against the catalogue. Use idempotent save/remove operations, safe errors and rollback on failure. Reject anonymous requests with 401 and forbidden actions with 403 as applicable. Avoid cache reuse for private responses.
-5. **Protect writes.** Apply library CSRF protections for auth routes and explicit same-origin checks plus appropriate anti-CSRF tokens on custom cookie-authenticated mutations. Reject unexpected origins, including sibling subdomains, and never mutate on GET. Configure the reverse proxy's trusted host and scheme carefully. Limit request size and avoid unsafe markup or redirects.
-6. **Sign out.** Revoke this login's server-side session identifier and expire the matching cookie. Invalidate private client state, recheck status on tab focus and notify other tabs without sharing credentials. A captured JWT should fail after logout, even before its expiry. Verify this against controlled test fixtures. Explain that this revocation check adds server state.
-7. **Continue an interrupted save.** A guest who selects "Save to favourites" signs in or registers in a view of the same dialog, with no navigation and no reload, so the filters, sort order, loaded results, language, scroll position and open details stay. Only one dialog is open at a time. The waiting save is one game ID in page memory, never in Web Storage or the URL. It stays while the visitor changes between the two forms or corrects an error. Cancel, Escape, logout and expiry discard it. It runs one time, only after the server confirms the new session, and only for the sign-in that started from Save. Save means "put this game in the list" and remove is a separate request, so a double click or a retry cannot make a duplicate or remove the game. Show success only after the server confirms the save. If the save fails, keep the session and offer Retry for that game. Ignore a response that arrives after logout or that belongs to an earlier session. A sign-in of another account in another tab does not use the waiting save.
-8. **Switch accounts on.** One server-side setting tells if accounts are on. When it is off, the page shows no save control and no sign-in action, and the account UI stays a guest preview. Production keeps it off until the owner approves the secret, the storage, the backups and the restoration. With accounts off, the account requests refuse registration, sign-in and each write.
-9. **Limit open registration.** The site is public, so each visitor can register. The production plan sets a limit on the number of accounts, rate limits that use the client address from the proxy, a hash cost that fits one CPU and 512 MB, an alias rule that refuses an email address, and a retention period or account deletion.
-10. **Seed the demo account.** The server creates the seeded demo account one time, at start, only when it is absent, from a runtime secret that holds the alias and a password hash. The password is never in the repository, in a log or in plain form on the server. A deployment does not overwrite the account, so its favourites and read marks stay. Tests use their own seeded account with synthetic credentials.
-11. **Show the right account from the first paint.** The public page stays prerendered with the guest sample. A marker with no secret tells the page that a session can exist. The page then shows a placeholder of the same size until the session check ends: not the guest sample as the account, and never another account. An expired session shows the guest preview.
+This section gives one dated reading of the live site, https://igames.livingthreadstudios.com/, made with read-only GET requests. The state can change with an administrator step; read `GET /api/account/session` again to know it.
 
-## Account server
+On 18 December 2026 at 16:26 (EET), on revision `f6cccf2`, accounts were on:
 
-The server half of the accounts is built. The page has no account interface yet: the dialog, the account menu, the save control and the favourites view are the work of the page. The [decisions](decisions.md) of 18 December 2026 record where the server differs from the proposal above: own route handlers with a signed JWT, scrypt instead of Argon2id, and the built-in `node:sqlite`.
+- `GET /api/account/session` with no cookie answered 200 `{"accounts":"on","account":null}` with `Cache-Control: private, no-store` and set no cookie.
+- So a visitor sees the guest preview with Log in and Create account, and the game details offer "Save to favourites".
 
-Code: the routes in `src/app/api/account/`, the server modules in `src/lib/server/` (each starts with `import 'server-only'`), the start hook in `src/instrumentation.ts`, and the shared contract and the typed client for the page in `src/features/account/api/`. A search of the built browser files finds no text of the server modules.
+Earlier the same day the live site answered `{"accounts":"off","account":null}`, and each other account request answered 503 `accounts_off`.
 
-### Settings
+[Run with accounts on](#run-with-accounts-on) gives the local setup. Turning accounts on in production is an administrator step with its own checks ([Accounts](../infra/README.md#accounts)).
+
+## Design
+
+The account API is a set of JSON route handlers in `src/app/api/account/` over server-only modules in `src/lib/server/` (each starts with `import 'server-only'`). The start hook is `src/instrumentation.ts`. The shared contract and the typed client for the page are in `src/features/account/api/`. A search of the built browser files finds no text of the server modules. The API has no sign-in page, no provider and no redirect, so an authentication framework would add code that the demo does not use; with own handlers each check is in code that the tests reach.
+
+- **Token.** A JWT signed with HS256 and `AUTH_SECRET` through `jose`. Type `igames-session+jwt`, issuer and audience `igames`, an opaque account ID as the subject and a random session ID. It holds no private claim, so it is signed and not encrypted.
+- **Revocation.** The server keeps the SHA-256 of each session ID in a session row. A token is valid only while its row exists, so a sign-out stops a captured token before its end time. This check adds server state to each private request.
+- **Cookies.** An `https` origin gives `__Host-igames-session` with `Secure`. A loopback `http` origin (`localhost`, `127.0.0.1`, `[::1]`) gives `igames-session` with no `Secure`, for a local run. Each other `http` origin turns accounts off with the reason `origin_insecure_http`. Each session cookie is `HttpOnly`, `Path=/`, `SameSite=Lax`, host-only and seven days long. The hint cookie `igames-session-hint=1` has no secret and no `HttpOnly`, so the page can hold its guest values before the session read.
+- **Writes.** Each write needs the header `X-IGames-Request: 1`, a `Sec-Fetch-Site` of `same-origin` when the browser sends one, and an `Origin` equal to `IGAMES_PUBLIC_ORIGIN`. The custom header and Fetch Metadata are the primary defence for a JSON API; the Origin check is the fallback for an older browser. No GET changes data.
+- **Password hash.** scrypt from `node:crypto` at N = 2^16, r = 8, p = 2, with a 16-byte random salt and a 32-byte key in PHC form (`$scrypt$ln=16,r=8,p=2$<salt>$<key>`). This is the OWASP alternative of equal cost, and it needs no native package; Argon2id would need one. An unknown alias is checked against a hash of the same cost, so the time of an answer does not tell whether the alias exists. At most two hashes run and eight wait; the next request gets `server_busy` with `Retry-After: 2`. Measured on one CPU core with the built server: one hash takes 0.5 to 0.7 s, ten queued sign-ins end within 4.8 s, and the peak memory is 221 MiB of the 512 MiB limit.
+- **Database.** One SQLite file, `igames.sqlite`, opened with the built-in `node:sqlite` of Node.js 22 in WAL mode, behind one module. STRICT tables, foreign keys that delete the rows of a deleted account, and add-only migrations in one transaction with a version table; a file of a newer release is left as it is. A backup with the SQLite backup function is made before each migration and each day, and the newest seven stay in `backups/`. The files have mode 0600. One writer in one container needs no database server.
+
+## Settings
 
 | Setting | Value |
 | --- | --- |
@@ -43,9 +49,9 @@ Code: the routes in `src/app/api/account/`, the server modules in `src/lib/serve
 
 The seeded demo account is made at the first start with accounts on, so the two demo settings must be there at that start: before it, a visitor can register the alias. When a registered account already has the alias, the server makes no demo account, leaves that account unchanged and logs the warning `demo account: alias_taken`. No setting changes the password of the seeded demo account or resets it: once the account exists, a changed demo setting is ignored and the log says `demo account: present`.
 
-Off means off. With accounts off, the session read answers `{"accounts":"off","account":null}`, each other account request gets `accounts_off` (503), and the server loads no database module, makes no file and reads no file in the data folder. A bad setting never stops the server: accounts stay off and one log line gives the reason, such as `[accounts] accounts off: secret_too_short`, with no value. Production keeps accounts off until the owner approves the secret, the storage and the backups.
+Off means off. With accounts off, the session read answers `{"accounts":"off","account":null}`, each other account request gets `accounts_off` (503), and the server loads no database module, makes no file and reads no file in the data folder. A bad setting never stops the server: accounts stay off and one log line gives the reason, such as `[accounts] accounts off: secret_too_short`, with no value.
 
-### Run with accounts on
+## Run with accounts on
 
 1. Make a data folder, for example `mkdir -p /tmp/igames-data`.
 2. Start the server with the settings, for example `IGAMES_ACCOUNTS=on AUTH_SECRET="$(openssl rand -base64 32)" IGAMES_DATA_DIR=/tmp/igames-data IGAMES_PUBLIC_ORIGIN=http://localhost:3210 yarn dev`.
@@ -53,7 +59,7 @@ Off means off. With accounts off, the session read answers `{"accounts":"off","a
 4. To seed a demo account, run `yarn -s account:hash-password`, type a throwaway password two times at the hidden prompt, and set the printed hash and an alias in the two demo settings. The script takes no argument and prints only the hash; it also reads a password sent on standard input.
 5. Remove the data folder to start again with no account.
 
-### API
+## API
 
 Each address starts with `/api/account`. A write sends JSON, at most 4 KiB, with exactly the fields in the table, and the header `X-IGames-Request: 1`. A private request needs the session cookie.
 
@@ -74,7 +80,7 @@ The summary is `{"alias","initials","level","progressPercent","nextRewardFreeSpi
 
 A refusal is `{"error":{"code","message"}}`. The codes: `invalid_request` 400, `unknown_game` 400, `invalid_credentials` 401, `unauthenticated` 401, `forbidden_origin` 403, `demo_account_protected` 403, `not_found` 404, `alias_taken` 409, `payload_too_large` 413, `unsupported_media_type` 415, `rate_limited` 429 with `Retry-After`, `internal_error` 500, `accounts_off` 503, `registration_closed` 503 and `server_busy` 503 with `Retry-After`. The typed client adds `network_error` and `unexpected_response`, with the status 0 for no answer.
 
-### Rules
+## Rules
 
 - **Alias.** 3 to 20 characters of `a-z`, `0-9`, `-` and `_`, stored in lower case. An alias with `@` is refused, so an email address cannot be one. `alias_taken` tells that an alias exists; the registration limit below is the control for this.
 - **Password.** 8 to 128 code points after NFKC. A sign-in failure has one message for a wrong alias and a wrong password, and both do the same hash work.
@@ -84,7 +90,7 @@ A refusal is `{"error":{"code","message"}}`. The codes: `invalid_request` 400, `
 - **Retention.** An account with no sign-in for 30 days is deleted, except the demo account. The demo account cannot be deleted through the API. A check runs at start and each hour.
 - **Logs.** Only fixed lines with a reason code. No alias, password, hash, token, session ID or secret is in a log line, an answer or an error.
 
-### The page
+## The page
 
 - **One state for each page.** The language layout holds `SiteAccountProvider` (`src/app/[lang]/SiteAccountProvider.tsx`): the account provider of `src/features/account/` and a bridge that gives the header its display. The state is `unknown`, `checking`, `off`, `guest` or `account`. Private data lives only in this state, never in Web Storage. Each session change starts a new generation and cancels the open requests, so an answer of an older generation changes nothing: an old answer after a sign-out cannot show private data again.
 - **First paint.** The pages stay prerendered with the guest sample, and no account value is in their HTML. A small script in the document head reads only whether `igames-session-hint` exists and then sets `data-account-checking` on the root before the first paint. The header then hides the guest values in their reserved space until the first session check ends; the provider removes the attribute. A visitor with no hint sees the guest preview until the check answers.
@@ -102,12 +108,22 @@ A refusal is `{"error":{"code","message"}}`. The codes: `invalid_request` 400, `
 
 | Mechanism | Appropriate use on this page | Proof |
 | --- | --- | --- |
-| Session cookie | Browser stores the session from Set-Cookie and automatically adds Cookie to eligible requests. | Observe attributes and header presence with values redacted. A private action works with the session and fails without it. |
+| Session cookie | The browser stores the session from `Set-Cookie` and adds it to each request of the site. The hint cookie tells the page only that a session can exist. | Observe the attributes and the header with the values redacted. A private action works with the session and fails without it. |
 | Language cookie | The address is the source of the language: an address without `/fi` is English and an address under `/fi` is Finnish, such as `/casino` and `/fi/casino`. A non-sensitive cookie remembers the last choice only for a later first visit to `/`. | Open `/fi` with no cookie and get Finnish. Choose English in the switch and stay in English. Reload and open another same-origin tab. Test blocked cookies and an invalid cookie value. |
 | localStorage | No use on this page, because the language is in the address. Never put the session, account data or the language there. | Use the page as a guest and as a signed-in visitor, then confirm that localStorage is empty. |
-| sessionStorage | Per-tab convenience such as an unsubmitted mobile supplier-filter draft, cleared on apply or reset. | Reload the same tab, then open a fresh independent tab. Confirm draft isolation. |
-| URL and React state | Shareable applied filters and sort in URL where useful. Dialog, focus and transient hover state in memory. | Back, forward, reload and reset preserve predictable state. |
+| sessionStorage | No use. A filter change applies at once, so the page keeps no draft. | Use the page as a guest and as a signed-in visitor, then confirm that sessionStorage is empty. |
+| URL and React state | The category, the suppliers, the sort order, the loaded count and the open game details are in the address. Dialogs, focus, the waiting save and private data are in memory. | Back, Forward, reload and a language change keep the catalogue state. |
 
 No JWT, login identifier for authentication, password or privileged decision belongs in Web Storage. Same-origin scripts can read it. Sending its contents would require explicit code, often with Authorization: Bearer, and the local read itself makes no network request. Cookies do not inherently encrypt data. TLS protects transport. HttpOnly limits JavaScript reads while malicious code may still issue requests. SameSite is one part of CSRF protection. A signed JWT can be readable. JWE adds confidentiality. An opaque session ID normally refers to server state.
+
+## Limitations
+
+- Accounts are a demo and hold no real value: no balance, no reward, no progression.
+- No email, no password reset and no profile editor. A forgotten password means a new account; an account with no sign-in for 30 days is deleted.
+- One server instance. The rate limits and the hash queue live in the memory of that process, and the client address rule assumes one proxy in front of the server.
+- The backups are on the same disk as the database. They protect against a bad migration or a damaged file, not against the loss of the server.
+- No engine restored a page from the back-forward cache in the local browser runs, so unit tests prove the rule for that cache.
+
+## References
 
 References for implementation and review include [MDN cookies](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies), [Web Storage](https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API), [JWT terminology](https://www.rfc-editor.org/rfc/rfc7519) and [OWASP CSRF guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).
