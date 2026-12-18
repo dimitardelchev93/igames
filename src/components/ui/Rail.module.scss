@@ -72,15 +72,19 @@
   }
 
   .fade {
+    visibility: hidden;
     opacity: 0;
 
     @media (prefers-reduced-motion: no-preference) {
-      transition: opacity var(--motion-duration-fast) var(--motion-easing-standard);
+      transition:
+        opacity var(--motion-duration-fast) var(--motion-easing-standard),
+        visibility var(--motion-duration-fast) var(--motion-easing-standard);
     }
   }
 
   &[data-overflow~='start'] .fadeStart,
   &[data-overflow~='end'] .fadeEnd {
+    visibility: visible;
     opacity: 1;
   }
 }
