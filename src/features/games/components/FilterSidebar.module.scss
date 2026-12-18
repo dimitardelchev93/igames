@@ -18,3 +18,12 @@
     display: none;
   }
 }
+
+/**
+ * The sort order of the sidebar is at most 240 px wide and starts at the
+ * left edge, as in the reference, so it ends a little before the right edge
+ * of the sidebar content. A narrower sidebar narrows it too.
+ */
+.sort {
+  max-inline-size: var(--size-sidebar-sort);
+}

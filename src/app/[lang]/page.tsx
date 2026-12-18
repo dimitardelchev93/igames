@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 
 import { homePagePath } from '@/config/routes'
+import { AccountActions } from '@/features/account/components/AccountActions'
 import { SiteFooter } from '@/features/footer/components/SiteFooter'
 import { SiteNavigation } from '@/features/header/components/SiteNavigation'
 import { HomePage } from '@/features/home/components/HomePage'
@@ -17,7 +18,13 @@ export default async function HomeRoute({ params }: PageProps<'/[lang]'>) {
   return (
     <HomePage
       language={language}
-      header={<SiteNavigation language={language} pagePath={homePagePath} />}
+      header={
+        <SiteNavigation
+          language={language}
+          pagePath={homePagePath}
+          accountActions={<AccountActions />}
+        />
+      }
       footer={<SiteFooter language={language} pagePath={homePagePath} />}
     />
   )

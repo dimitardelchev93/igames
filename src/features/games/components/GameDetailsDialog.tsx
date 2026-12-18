@@ -17,10 +17,12 @@ export type GameDetailsView = Readonly<{
   title: string
   body: ReactNode
   actions?: ReactNode
+  /** Escape calls it in place of a close, for example to go back to the details. */
+  onBack?: () => void
 }>
 
 export type GameDetailsDialogProps = Readonly<{
-  /** The named slot of the save action. This task leaves it empty. */
+  /** The named slot of the save action, below the details. */
   saveAction?: ReactNode
   /** A view that replaces the details while it is set. */
   view?: GameDetailsView | null
@@ -41,6 +43,7 @@ export function GameDetailsDialog({ saveAction, view }: GameDetailsDialogProps) 
     <Dialog
       open={openGame !== null}
       onClose={closeGameDetails}
+      onEscape={view?.onBack}
       title={view?.title ?? openGame?.name ?? ''}
       closeLabel={text.closeDetails}
       placement="center"

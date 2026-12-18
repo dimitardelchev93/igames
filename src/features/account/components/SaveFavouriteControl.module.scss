@@ -1,0 +1,31 @@
+@use 'sass/accessibility';
+@use 'sass/typography';
+
+.control {
+  display: grid;
+  flex: 1;
+  gap: var(--space-md);
+  justify-items: start;
+}
+
+.message:empty {
+  display: none;
+}
+
+.saved {
+  @include typography.type-style(action);
+
+  display: inline-flex;
+  gap: var(--space-sm);
+  align-items: center;
+  min-block-size: var(--size-target-min);
+  color: var(--color-text-primary);
+}
+
+.icon {
+  display: inline-flex;
+}
+
+.hidden {
+  @include accessibility.visually-hidden;
+}

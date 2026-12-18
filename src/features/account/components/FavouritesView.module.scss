@@ -1,0 +1,82 @@
+@use 'sass/typography';
+
+.stack {
+  display: grid;
+  gap: var(--space-lg);
+  justify-items: start;
+}
+
+.body {
+  @include typography.type-style(body);
+
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.list {
+  display: grid;
+  gap: var(--space-sm);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+/* The whole row opens the game: picture, name, supplier and the arrow. */
+.open {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-md);
+  align-items: center;
+  min-block-size: var(--size-target-min);
+  padding: var(--space-xs);
+  color: var(--color-text-primary);
+  text-align: start;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+
+  &:hover {
+    background-color: var(--color-option-hover);
+  }
+}
+
+.picture {
+  display: block;
+  inline-size: var(--size-avatar);
+  block-size: auto;
+  border-radius: var(--radius-sm);
+}
+
+.names {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.name {
+  @include typography.type-style(action);
+
+  overflow-wrap: anywhere;
+}
+
+.supplier {
+  @include typography.type-style(body);
+
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.chevron {
+  display: inline-flex;
+}
+
+.rowMessage {
+  grid-column: 1 / -1;
+}

@@ -157,8 +157,14 @@
   @include accessibility.visually-hidden;
 }
 
-/* While the session check runs, each part keeps its box and shows nothing. */
-.checking {
+/*
+ * While the session check runs, each part keeps its box and shows nothing.
+ * Before the first check of a visitor with the session hint ends, the root
+ * attribute of `src/config/accountAttributes.ts` does the same to the guest
+ * values of the server HTML.
+ */
+.checking,
+:global(html[data-account-checking]) .strip {
   .levelParts,
   .reward > * {
     visibility: hidden;

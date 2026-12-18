@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 
 import SimplePageRoute, {
   dynamicParams,
@@ -6,6 +6,7 @@ import SimplePageRoute, {
   generateStaticParams,
 } from '../[lang]/[page]/page'
 
+import { renderInLayout } from './layoutRender'
 import { pageProps } from './pageProps'
 import type * as SiteFooterStandIn from './SiteFooterStandIn'
 
@@ -40,7 +41,7 @@ describe('Simple page route', () => {
   })
 
   it('shows the page name as the only level-one heading and the document title', async () => {
-    render(await SimplePageRoute(pageProps({ lang: 'en', page: 'live-casino' })))
+    renderInLayout(await SimplePageRoute(pageProps({ lang: 'en', page: 'live-casino' })), 'en')
 
     const headings = screen.getAllByRole('heading', { level: 1 })
     expect(headings).toHaveLength(1)
@@ -52,7 +53,7 @@ describe('Simple page route', () => {
   })
 
   it('gives the Finnish page its Finnish name', async () => {
-    render(await SimplePageRoute(pageProps({ lang: 'fi', page: 'live-casino' })))
+    renderInLayout(await SimplePageRoute(pageProps({ lang: 'fi', page: 'live-casino' })), 'fi')
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Live-kasino')
     expect(await generateMetadata(pageProps({ lang: 'fi', page: 'live-casino' }))).toEqual({
@@ -61,7 +62,7 @@ describe('Simple page route', () => {
   })
 
   it('puts the site footer in the footer landmark', async () => {
-    render(await SimplePageRoute(pageProps({ lang: 'en', page: 'faq' })))
+    renderInLayout(await SimplePageRoute(pageProps({ lang: 'en', page: 'faq' })), 'en')
 
     expect(screen.getByRole('contentinfo')).toHaveTextContent('Site footer')
   })

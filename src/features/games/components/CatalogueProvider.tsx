@@ -17,7 +17,7 @@ import {
   writeCatalogueAddressSearch,
 } from '@/features/games/utils/catalogueAddressState'
 import { getCatalogueResults } from '@/features/games/utils/catalogueResults'
-import { countedText, fillTemplate } from '@/features/games/utils/catalogueText'
+import { countedText, fillTemplate } from '@/utils/textTemplate'
 import { localizedRoute } from '@/i18n/languageAddress'
 import type { Language } from '@/i18n/languages'
 

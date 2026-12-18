@@ -50,6 +50,22 @@ describe('rate limits', () => {
     expect((await signIn('limited-user', 'limited-user-password', address)).status).toBe(200)
   })
 
+  it('refuses the sixth of ten parallel wrong sign-ins for one address and alias', async () => {
+    await registeredCookie('parallel-user', 'parallel-user-password')
+    const address = freshAddress()
+
+    const responses = await Promise.all(
+      Array.from({ length: 10 }, (_unused, index) =>
+        signIn('parallel-user', `wrong-password-${index}`, address),
+      ),
+    )
+
+    expect(responses.map((response) => response.status)).toEqual([
+      ...Array<number>(5).fill(401),
+      ...Array<number>(5).fill(429),
+    ])
+  })
+
   it('refuses the fourth registration from one address in one hour', async () => {
     const address = freshAddress()
     const statuses: number[] = []

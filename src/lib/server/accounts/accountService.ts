@@ -99,24 +99,33 @@ export function createAccountService(dependencies: AccountServiceDependencies) {
     return { byAddress: clientAddress, byAddressAndAlias: `${clientAddress}|${alias}` }
   }
 
-  /** The first refusal of the two sign-in limits, or null when both allow a try. */
-  function checkSignInLimits(clientAddress: string, alias: string): RateLimited | null {
+  /**
+   * Takes one try from each of the two sign-in limits before the password
+   * check, in one synchronous step, so parallel requests cannot all pass the
+   * check before a failure is recorded. Returns the first refusal, or a
+   * release for a try that turns out not to be a failure.
+   */
+  function takeSignInTry(
+    clientAddress: string,
+    alias: string,
+  ): RateLimited | Readonly<{ kind: 'taken'; release: () => void }> {
     const keys = signInKeys(clientAddress, alias)
-    for (const decision of [
-      rateLimiters.signInByAddressAndAlias.check(keys.byAddressAndAlias),
-      rateLimiters.signInByAddress.check(keys.byAddress),
-    ]) {
-      if (!decision.allowed) {
-        return { kind: 'rate_limited', retryAfterSeconds: decision.retryAfterSeconds }
-      }
+    const byAddressAndAlias = rateLimiters.signInByAddressAndAlias.take(keys.byAddressAndAlias)
+    if (!byAddressAndAlias.allowed) {
+      return { kind: 'rate_limited', retryAfterSeconds: byAddressAndAlias.retryAfterSeconds }
     }
-    return null
-  }
-
-  function recordSignInFailure(clientAddress: string, alias: string): void {
-    const keys = signInKeys(clientAddress, alias)
-    rateLimiters.signInByAddressAndAlias.record(keys.byAddressAndAlias)
-    rateLimiters.signInByAddress.record(keys.byAddress)
+    const byAddress = rateLimiters.signInByAddress.take(keys.byAddress)
+    if (!byAddress.allowed) {
+      byAddressAndAlias.release()
+      return { kind: 'rate_limited', retryAfterSeconds: byAddress.retryAfterSeconds }
+    }
+    return {
+      kind: 'taken',
+      release: () => {
+        byAddressAndAlias.release()
+        byAddress.release()
+      },
+    }
   }
 
   /**
@@ -199,19 +208,20 @@ export function createAccountService(dependencies: AccountServiceDependencies) {
   }
 
   async function signIn(input: CredentialsInput): Promise<SignInOutcome> {
-    const limited = checkSignInLimits(input.clientAddress, input.alias)
-    if (limited) {
-      return limited
+    const signInTry = takeSignInTry(input.clientAddress, input.alias)
+    if (signInTry.kind === 'rate_limited') {
+      return signInTry
     }
     const account = findAccountByAlias(database, input.alias)
     const check = await checkPassword(account, input.password)
     if (check === 'busy') {
+      signInTry.release()
       return { kind: 'server_busy' }
     }
     if (check === 'no_match' || !account) {
-      recordSignInFailure(input.clientAddress, input.alias)
       return { kind: 'invalid_credentials' }
     }
+    signInTry.release()
     rateLimiters.signInByAddressAndAlias.clear(
       signInKeys(input.clientAddress, input.alias).byAddressAndAlias,
     )
@@ -228,17 +238,17 @@ export function createAccountService(dependencies: AccountServiceDependencies) {
     input: Readonly<{ password: string; clientAddress: string }>,
   ): Promise<DeleteAccountOutcome> {
     const { account } = session
-    const limited = checkSignInLimits(input.clientAddress, account.alias)
-    if (limited) {
-      return limited
+    const deletionTry = takeSignInTry(input.clientAddress, account.alias)
+    if (deletionTry.kind === 'rate_limited') {
+      return deletionTry
     }
     const check = await checkPassword(account, input.password)
+    if (check === 'no_match') {
+      return { kind: 'invalid_credentials' }
+    }
+    deletionTry.release()
     if (check === 'busy') {
       return { kind: 'server_busy' }
-    }
-    if (check === 'no_match') {
-      recordSignInFailure(input.clientAddress, account.alias)
-      return { kind: 'invalid_credentials' }
     }
     if (account.isDemo) {
       return { kind: 'demo_account_protected' }

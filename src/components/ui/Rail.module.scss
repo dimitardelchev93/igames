@@ -60,6 +60,35 @@
   scroll-padding-inline-start: var(--rail-fade-size);
 }
 
+/**
+ * Overflow fades: each fade shows only while a part of an item is beyond its
+ * end. The track keeps the caller's padding, so the scroll range and the item
+ * positions do not change with the fades; the scroll padding keeps a focused
+ * item clear of each fade.
+ */
+.rail[data-fade='overflow'] {
+  .track {
+    scroll-padding-inline: var(--rail-fade-size);
+  }
+
+  .fade {
+    visibility: hidden;
+    opacity: 0;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        opacity var(--motion-duration-fast) var(--motion-easing-standard),
+        visibility var(--motion-duration-fast) var(--motion-easing-standard);
+    }
+  }
+
+  &[data-overflow~='start'] .fadeStart,
+  &[data-overflow~='end'] .fadeEnd {
+    visibility: visible;
+    opacity: 1;
+  }
+}
+
 .item {
   flex: none;
 }
