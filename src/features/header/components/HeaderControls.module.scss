@@ -61,3 +61,16 @@
     display: none;
   }
 }
+
+/*
+ * Before the first session check of a visitor with the session hint ends
+ * (the root attribute of `src/config/accountAttributes.ts`), the server HTML
+ * holds the guest values: the badge of each counted action and the initials
+ * keep their boxes and show nothing.
+ */
+:global(html[data-account-checking]) {
+  .panelActions button > :nth-child(3),
+  .accountButton > :first-child {
+    visibility: hidden;
+  }
+}

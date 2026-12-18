@@ -51,4 +51,36 @@ describe('PageFrame', () => {
     expect(screen.getByRole('main').className).not.toBe(plainClass)
     expect(screen.getByRole('main').className).toContain(plainClass)
   })
+
+  it('puts a centre slot after the centred content, with its own rows, even while the slot renders nothing', () => {
+    const { rerender } = render(
+      <PageFrame centerContent>
+        <h1>Deposit</h1>
+      </PageFrame>,
+    )
+    const centredClass = screen.getByRole('main').className
+
+    rerender(
+      <PageFrame centerContent centerSlot={<p>Log in to continue</p>}>
+        <h1>Deposit</h1>
+      </PageFrame>,
+    )
+    const main = screen.getByRole('main')
+    expect(main.className).toContain(centredClass)
+    expect(main.className).not.toBe(centredClass)
+    expect(main).toHaveTextContent(/^DepositLog in to continue$/)
+
+    rerender(
+      <PageFrame centerContent centerSlot={null}>
+        <h1>Deposit</h1>
+      </PageFrame>,
+    )
+    expect(screen.getByRole('main').className).not.toBe(centredClass)
+  })
+
+  it('ignores a centre slot on a page that is not centred', () => {
+    render(<PageFrame centerSlot={<p>Log in to continue</p>}>{null}</PageFrame>)
+
+    expect(screen.queryByText('Log in to continue')).not.toBeInTheDocument()
+  })
 })

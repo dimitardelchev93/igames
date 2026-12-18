@@ -7,7 +7,7 @@ import { FilterChip } from '@/components/ui/FilterChip'
 import { useCatalogue } from '@/features/games/hooks/useCatalogue'
 import type { SupplierId } from '@/features/games/types/catalogue'
 import { withoutSupplier, withoutSuppliers } from '@/features/games/utils/catalogueFilterChanges'
-import { fillTemplate } from '@/features/games/utils/catalogueText'
+import { fillTemplate } from '@/utils/textTemplate'
 
 import styles from './ActiveFilterChips.module.scss'
 

@@ -80,4 +80,49 @@ describe('createRateLimiter', () => {
     limiter.record('c')
     expect(limiter.check('a')).toEqual({ allowed: true })
   })
+
+  it('takes a try in one step, so takes in a row stop at the limit with no record between them', () => {
+    const clock = { now: 1_000_000 }
+    const limiter = limiterAt(clock)
+
+    const takes = Array.from({ length: 4 }, () => limiter.take('address'))
+
+    expect(takes.map((take) => take.allowed)).toEqual([true, true, true, false])
+    expect(takes[3]).toEqual({ allowed: false, retryAfterSeconds: 60 })
+  })
+
+  it('releases only the event of its own take, and only one time', () => {
+    const clock = { now: 1_000_000 }
+    const limiter = limiterAt(clock)
+    const first = limiter.take('address')
+    clock.now += 10_000
+    limiter.take('address')
+    limiter.take('address')
+
+    if (!first.allowed) {
+      throw new Error('The first take must be allowed.')
+    }
+    first.release()
+    first.release()
+
+    expect(limiter.check('address')).toEqual({ allowed: true })
+    limiter.record('address')
+    expect(limiter.check('address')).toEqual({ allowed: false, retryAfterSeconds: 60 })
+  })
+
+  it('ignores a release after the key was cleared', () => {
+    const clock = { now: 1_000_000 }
+    const limiter = limiterAt(clock)
+    const taken = limiter.take('address')
+    limiter.clear('address')
+    limiter.record('address')
+    limiter.record('address')
+    limiter.record('address')
+
+    if (taken.allowed) {
+      taken.release()
+    }
+
+    expect(limiter.check('address')).toEqual({ allowed: false, retryAfterSeconds: 60 })
+  })
 })

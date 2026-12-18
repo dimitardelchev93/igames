@@ -5,14 +5,18 @@ import { joinClassNames } from '@/utils/classNames'
 
 import styles from './Rail.module.scss'
 import { RailBehaviour, type RailControlLabels, type RailPagination } from './RailBehaviour'
+import { RailOverflow } from './RailOverflow'
 
 export type { RailPagination } from './RailBehaviour'
 
 /**
  * none: no fade. end: a fade over the end of the visible row. both: a fade
- * at each end. The fade is a decoration and takes no pointer event.
+ * at each end. overflow: a fade at each end that shows only while a part of
+ * an item is beyond that end; it adds no padding, so the scroll range and the
+ * item positions stay the same as the fades come and go. The fade is a
+ * decoration and takes no pointer event.
  */
-export type RailFade = 'none' | 'end' | 'both'
+export type RailFade = 'none' | 'end' | 'both' | 'overflow'
 
 /**
  * reach: a step control shows when the rail can move that way. hover: it
@@ -102,12 +106,13 @@ export function Rail({
   )
   const fades = (
     <>
-      {fade === 'both' ? (
+      {fade === 'both' || fade === 'overflow' ? (
         <span className={joinClassNames(styles.fade, styles.fadeStart)} aria-hidden="true" />
       ) : null}
       {fade === 'none' ? null : (
         <span className={joinClassNames(styles.fade, styles.fadeEnd)} aria-hidden="true" />
       )}
+      {fade === 'overflow' ? <RailOverflow /> : null}
     </>
   )
   const behaviour = {
@@ -121,6 +126,7 @@ export function Rail({
     <div
       className={joinClassNames(styles.rail, className)}
       data-fade={fade}
+      data-overflow={fade === 'overflow' ? 'end' : undefined}
       data-snap={snap}
       data-drag={mouseDrag ? 'mouse' : undefined}
       data-controls-reveal={controls && controlsReveal === 'hover' ? 'hover' : undefined}

@@ -116,6 +116,12 @@ describe.each(languages)('ProvidersPanel in %s', (language) => {
     expect(catalogue.suppliers.some(({ id }) => id === 'one-game')).toBe(true)
   })
 
+  it('has no step control, hidden or shown, so the links are the only controls', async () => {
+    await showPanel(language)
+
+    expect(screen.queryAllByRole('button', { hidden: true })).toEqual([])
+  })
+
   it('gives each logo an empty text alternative, so the link name is read once', async () => {
     const list = await showPanel(language)
 

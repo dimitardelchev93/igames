@@ -1,7 +1,9 @@
+import { randomBytes } from 'node:crypto'
 import path from 'node:path'
 
 import { defineConfig, devices, type PlaywrightTestConfig, type Project } from '@playwright/test'
 
+import { accountsTestDemo, withNewAccountsDataFolder } from './tests/helpers/accountsServer'
 import { scope } from './tests/helpers/scope'
 import {
   chromiumOnlyTag,
@@ -64,6 +66,14 @@ const baseURL = `http://127.0.0.1:${testPort}`
 const galleryPort = testPort + 1
 const galleryBaseURL = `http://127.0.0.1:${galleryPort}`
 
+/**
+ * The accounts test server runs the same build with accounts on, on the
+ * port after the gallery. Every other test keeps the default server, where
+ * accounts are off as in production.
+ */
+const accountsPort = testPort + 2
+const accountsBaseURL = `http://127.0.0.1:${accountsPort}`
+
 const desktopDevices: Record<Engine, Project['use']> = {
   chromium: devices['Desktop Chrome'],
   firefox: devices['Desktop Firefox'],
@@ -96,11 +106,14 @@ function excludedTags(engine: Engine, setsOwnViewport: boolean): RegExp | undefi
  */
 const galleryTestFiles = '**/gallery/**'
 
+/** The account tests run on the accounts test server; the page projects leave them out. */
+const accountsTestFiles = '**/accounts/**'
+
 function projectsFor(engine: Engine): Project[] {
   return [
     {
       name: `${engine}-desktop`,
-      testIgnore: galleryTestFiles,
+      testIgnore: [galleryTestFiles, accountsTestFiles],
       grepInvert: excludedTags(engine, true),
       use: {
         ...desktopDevices[engine],
@@ -109,7 +122,7 @@ function projectsFor(engine: Engine): Project[] {
     },
     {
       name: `${engine}-phone`,
-      testIgnore: galleryTestFiles,
+      testIgnore: [galleryTestFiles, accountsTestFiles],
       grepInvert: excludedTags(engine, false),
       use: {
         ...desktopDevices[engine],
@@ -125,6 +138,27 @@ function projectsFor(engine: Engine): Project[] {
         ...desktopDevices[engine],
         viewport: { width: 1600, height: 900 },
         baseURL: galleryBaseURL,
+      },
+    },
+    {
+      name: `${engine}-accounts-desktop`,
+      testMatch: accountsTestFiles,
+      grepInvert: excludedTags(engine, true),
+      use: {
+        ...desktopDevices[engine],
+        viewport: { width: 1600, height: 900 },
+        baseURL: accountsBaseURL,
+      },
+    },
+    {
+      name: `${engine}-accounts-phone`,
+      testMatch: accountsTestFiles,
+      grepInvert: excludedTags(engine, false),
+      use: {
+        ...desktopDevices[engine],
+        ...phoneEmulation[engine],
+        viewport: { width: 402, height: 874 },
+        baseURL: accountsBaseURL,
       },
     },
   ]
@@ -170,6 +204,42 @@ const galleryServer: WebServer = {
   timeout: galleryIsPrebuilt ? 60_000 : 240_000,
 }
 
+/**
+ * The settings of the accounts test server: a signing key that each run
+ * makes and never writes down, a new data folder (made by the start
+ * command), the origin of the server, and the seeded demo account of the
+ * tests. Nothing of them is a production value.
+ */
+const accountsServerEnv = {
+  IGAMES_ACCOUNTS: 'on',
+  AUTH_SECRET: randomBytes(32).toString('base64'),
+  IGAMES_PUBLIC_ORIGIN: accountsBaseURL,
+  IGAMES_DEMO_ACCOUNT_ALIAS: accountsTestDemo.alias,
+  IGAMES_DEMO_ACCOUNT_PASSWORD_HASH: accountsTestDemo.syntheticPasswordHash,
+}
+
+/**
+ * The accounts server starts after the site server, so it uses the build
+ * that the site server made, or the same release bundle.
+ */
+const accountsServer: WebServer =
+  siteBundle === undefined || siteBundle === ''
+    ? {
+        command: withNewAccountsDataFolder(`yarn start --port ${accountsPort}`),
+        env: accountsServerEnv,
+        url: `${accountsBaseURL}/api/health`,
+        reuseExistingServer: false,
+        timeout: 60_000,
+      }
+    : {
+        command: withNewAccountsDataFolder('node server.js'),
+        cwd: path.resolve(siteBundle),
+        env: { ...accountsServerEnv, PORT: String(accountsPort), HOSTNAME: '127.0.0.1' },
+        url: `${accountsBaseURL}/api/health`,
+        reuseExistingServer: false,
+        timeout: 60_000,
+      }
+
 export default defineConfig({
   testDir: './tests/e2e',
   outputDir: './test-results',
@@ -184,7 +254,7 @@ export default defineConfig({
   projects: readEngines(process.env.E2E_ENGINES).flatMap(projectsFor),
   /**
    * Playwright starts the servers one after the other, so the two builds
-   * never run at the same time.
+   * never run at the same time, and the accounts server finds the site build.
    */
-  webServer: [siteServer, galleryServer],
+  webServer: [siteServer, galleryServer, accountsServer],
 })

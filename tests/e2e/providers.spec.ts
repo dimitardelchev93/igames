@@ -54,6 +54,99 @@ async function scrollLeftOf(rail: Locator): Promise<number> {
   return rail.evaluate((element) => element.scrollLeft)
 }
 
+type Edges = Readonly<{ start: boolean; end: boolean }>
+
+/** The rail box around the list, and its two fades: the start fade first. */
+function fadesOf(rail: Locator) {
+  const box = rail.locator('xpath=..')
+  const fades = box.locator(':scope > span[aria-hidden="true"]')
+  return { box, start: fades.first(), end: fades.last() }
+}
+
+/** The rail names the edges with overflow, and only the fade of each such edge shows. */
+async function expectFades(rail: Locator, { start, end }: Edges) {
+  const fades = fadesOf(rail)
+  const names = [start ? 'start' : '', end ? 'end' : ''].filter(Boolean).join(' ')
+  await expect(fades.box).toHaveAttribute('data-overflow', names)
+  await expect(fades.start).toHaveCSS('opacity', start ? '1' : '0')
+  await expect(fades.end).toHaveCSS('opacity', end ? '1' : '0')
+}
+
+/** The edges where a part of the first or the last tile is beyond the visible row by more than 1 px. */
+async function edgesFromGeometryOf(rail: Locator): Promise<Edges> {
+  return rail.evaluate((track) => {
+    const rowStart = track.getBoundingClientRect().left + track.clientLeft
+    const first = track.firstElementChild?.getBoundingClientRect()
+    const last = track.lastElementChild?.getBoundingClientRect()
+    return {
+      start: first ? first.left < rowStart - 1 : false,
+      end: last ? last.right > rowStart + track.clientWidth + 1 : false,
+    }
+  })
+}
+
+/**
+ * Counts the scroll events of the track for the time in which the rail can
+ * still correct a focus (0.8 s), plus a margin.
+ */
+async function scrollEventsAfter(rail: Locator, action: () => Promise<void>): Promise<number> {
+  await rail.evaluate((track) => {
+    Object.assign(track, { scrollEvents: 0 })
+    track.addEventListener('scroll', () => {
+      Object.assign(track, {
+        scrollEvents: (track as unknown as { scrollEvents: number }).scrollEvents + 1,
+      })
+    })
+  })
+  await action()
+  return rail.evaluate(
+    (track) =>
+      new Promise<number>((resolve) => {
+        window.setTimeout(
+          () => resolve((track as unknown as { scrollEvents: number }).scrollEvents),
+          1000,
+        )
+      }),
+  )
+}
+
+/** The name of the link that a press at a point of the window reaches. */
+async function linkAtPoint(page: Page, x: number, y: number): Promise<string | null> {
+  return page.evaluate(
+    ([pointX, pointY]) =>
+      document.elementFromPoint(pointX, pointY)?.closest('a')?.getAttribute('aria-label') ?? null,
+    [x, y] as const,
+  )
+}
+
+/** Which fades show now, from their painted opacity. */
+async function visibleFadesOf(rail: Locator): Promise<Edges> {
+  const fades = fadesOf(rail)
+  const [start, end] = await Promise.all(
+    [fades.start, fades.end].map((fade) =>
+      fade.evaluate((element) => Number(getComputedStyle(element).opacity) > 0),
+    ),
+  )
+  return { start: start ?? false, end: end ?? false }
+}
+
+/**
+ * The scroll range and the place of each tile in the row, independent of
+ * the scroll position: these must not change while the fades come and go.
+ */
+async function rowGeometryOf(rail: Locator) {
+  return rail.evaluate((track) => {
+    const left = track.getBoundingClientRect().left
+    return {
+      scrollWidth: track.scrollWidth,
+      largest: track.scrollWidth - track.clientWidth,
+      tileStarts: Array.from(track.children, (item) =>
+        Math.round((item.getBoundingClientRect().left - left + track.scrollLeft) * 10),
+      ),
+    }
+  })
+}
+
 for (const { language, path, text, heading } of pages) {
   test.describe(`Providers panel in ${language}`, () => {
     test('opens each provider website in a new tab with no opener and says so', async ({
@@ -115,7 +208,9 @@ for (const { language, path, text, heading } of pages) {
       await expect(page).toHaveURL(`${path}?suppliers=one-game`)
     })
 
-    test('brings each focused tile fully into view, clear of the fade', async ({ page }) => {
+    test('moves each focused tile clear of each fade that shows, with Tab and Shift+Tab', async ({
+      page,
+    }) => {
       await page.goto(path)
       await waitForHydration(page)
       const rail = railOf(page, heading)
@@ -127,13 +222,16 @@ for (const { language, path, text, heading } of pages) {
         await expect
           .poll(
             async () => {
-              const [tile, track] = await Promise.all([boxOf(focused), boxOf(rail)])
-              return (
-                tile.x >= track.x - tolerance &&
-                tile.x + tile.width <= track.x + track.width - fadeWidth + tolerance
-              )
+              const [tile, track, fades] = await Promise.all([
+                boxOf(focused),
+                boxOf(rail),
+                visibleFadesOf(rail),
+              ])
+              const start = track.x + (fades.start ? fadeWidth : 0)
+              const end = track.x + track.width - (fades.end ? fadeWidth : 0)
+              return tile.x >= start - tolerance && tile.x + tile.width <= end + tolerance
             },
-            `tile ${index + 1} is clear of the fade`,
+            `tile ${index + 1} is clear of each fade that shows`,
           )
           .toBe(true)
       }
@@ -144,92 +242,53 @@ for (const { language, path, text, heading } of pages) {
         await page.keyboard.press('Tab')
         await expectFocusedAndClear(index)
       }
+      await expectFades(rail, { start: true, end: false })
+      for (let index = 16; index >= 0; index -= 1) {
+        await page.keyboard.press('Shift+Tab')
+        await expectFocusedAndClear(index)
+      }
+      await expectFades(rail, { start: false, end: true })
     })
   })
 }
 
-test.describe('Providers rail controls', () => {
+test.describe('Providers rail without step controls', () => {
   test(
-    'step the rail for a mouse, show only on hover where it can move and keep focus away',
+    'has no button in the panel, also while a mouse is over the rail',
     { tag: [ownViewportTag] },
     async ({ page }) => {
       await page.setViewportSize({ width: 1600, height: 900 })
       await page.goto(gamesPagePath)
       await waitForHydration(page)
-      const rail = railOf(page, 'Providers')
       const region = page.getByRole('region', { name: 'Providers' })
-      const next = region.locator('button', { hasText: englishDictionary.providers.next })
-      const previous = region.locator('button', { hasText: englishDictionary.providers.previous })
-      const farthest = await rail.evaluate((element) => element.scrollWidth - element.clientWidth)
+      const rail = railOf(page, 'Providers')
 
       await rail.scrollIntoViewIfNeeded()
       await page.mouse.move(0, 0)
-      await expect(next).toBeHidden()
-      await expect(previous).toBeHidden()
+      await expect(region.locator('button')).toHaveCount(0)
       const before = await boxOf(rail)
       await rail.hover()
-      await expect(next).toBeVisible()
-      await expect(previous).toBeHidden()
+      await expect(region.locator('button')).toHaveCount(0)
       expect(await boxOf(rail)).toEqual(before)
-      await expect(region.getByRole('button')).toHaveCount(0)
-
-      await next.click()
-      await expect.poll(() => scrollLeftOf(rail)).toBeGreaterThan(farthest / 2)
-      await expect(previous).toBeVisible()
-      expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('BUTTON')
-
-      await next.click()
-      await expect.poll(() => scrollLeftOf(rail)).toBeCloseTo(farthest, 0)
-      await expect(next).toBeHidden()
-
-      await previous.click()
-      await expect.poll(() => scrollLeftOf(rail)).toBeLessThan(farthest / 2)
-      await expect(next).toBeVisible()
-
-      await previous.click()
-      await expect.poll(() => scrollLeftOf(rail)).toBe(0)
-      await expect(previous).toBeHidden()
     },
   )
 
   test.describe('on a touch screen', { tag: [chromiumOnlyTag, ownViewportTag] }, () => {
     test.use({ viewport: { width: 402, height: 874 }, hasTouch: true, isMobile: true })
 
-    test('shows no controls and lets the rail scroll inside itself', async ({ page }) => {
+    test('shows no button and lets the rail scroll inside itself', async ({ page }) => {
       await page.goto(gamesPagePath)
       await waitForHydration(page)
       const rail = railOf(page, 'Providers')
       const region = page.getByRole('region', { name: 'Providers' })
 
-      await expect(
-        region.locator('button', { hasText: englishDictionary.providers.next }),
-      ).toBeHidden()
+      await expect(region.locator('button')).toHaveCount(0)
       expect(await rail.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true)
       await rail.evaluate((element) => element.scrollBy({ left: 400, behavior: 'instant' }))
       expect(await scrollLeftOf(rail)).toBeGreaterThan(0)
       expect(await page.evaluate(() => window.scrollX)).toBe(0)
     })
   })
-
-  test(
-    'steps at once when the motion preference asks for less motion',
-    { tag: [ownViewportTag] },
-    async ({ page }) => {
-      await page.setViewportSize({ width: 1600, height: 900 })
-      await page.emulateMedia({ reducedMotion: 'reduce' })
-      await page.goto(gamesPagePath)
-      await waitForHydration(page)
-      const rail = railOf(page, 'Providers')
-      const next = page
-        .getByRole('region', { name: 'Providers' })
-        .locator('button', { hasText: englishDictionary.providers.next })
-
-      await rail.hover()
-      await next.click()
-
-      expect(await scrollLeftOf(rail)).toBeGreaterThan(1000)
-    },
-  )
 
   test(
     'lets a mouse drag the rail and stops only the click of a real drag',
@@ -244,8 +303,8 @@ test.describe('Providers rail controls', () => {
       const start = await boxOf(oneGameLink)
       const pageAddress = page.url()
       /**
-       * The internal tile under the fade, past the next control that shows on
-       * hover: a click that the drag fails to stop would navigate.
+       * The press starts on the internal tile under the end fade: a click that
+       * the drag fails to stop would navigate.
        */
       const track = await boxOf(rail)
       const x = track.x + track.width - 6
@@ -273,6 +332,181 @@ test.describe('Providers rail controls', () => {
       await expect(page).toHaveURL(`${gamesPagePath}?suppliers=one-game`)
     },
   )
+})
+
+test.describe('Providers rail overflow fades', { tag: [ownViewportTag] }, () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 })
+    await page.goto(gamesPagePath)
+    await waitForHydration(page)
+    await railOf(page, 'Providers').scrollIntoViewIfNeeded()
+  })
+
+  test('shows each fade only while a tile is beyond its edge, with the same row in each state', async ({
+    page,
+  }) => {
+    const rail = railOf(page, 'Providers')
+    const fades = fadesOf(rail)
+    const geometry = await rowGeometryOf(rail)
+    expect(geometry.tileStarts).toHaveLength(18)
+
+    await expectFades(rail, { start: false, end: true })
+    for (const fade of [fades.start, fades.end]) {
+      const box = await boxOf(fade)
+      expect(box.width).toBeCloseTo(fadeWidth, 0)
+      await expect(fade).toHaveCSS('pointer-events', 'none')
+    }
+    const track = await boxOf(rail)
+    expect((await boxOf(fades.start)).x).toBeCloseTo(track.x, 0)
+    expect((await boxOf(fades.end)).x + fadeWidth).toBeCloseTo(track.x + track.width, 0)
+
+    await rail.evaluate((element) => {
+      element.scrollLeft = 3
+    })
+    await expectFades(rail, { start: false, end: true })
+    expect(await rowGeometryOf(rail)).toEqual(geometry)
+
+    const centre = await boxOf(rail)
+    await page.mouse.move(centre.x + centre.width / 2, centre.y + centre.height / 2)
+    await page.mouse.wheel(500, 0)
+    await expect.poll(() => scrollLeftOf(rail)).toBeGreaterThan(100)
+    await expectFades(rail, { start: true, end: true })
+    expect(await rowGeometryOf(rail)).toEqual(geometry)
+
+    await rail.evaluate((element) => {
+      element.scrollLeft = element.scrollWidth
+    })
+    await expectFades(rail, { start: true, end: false })
+    expect(await rowGeometryOf(rail)).toEqual(geometry)
+
+    await page.setViewportSize({ width: 768, height: 900 })
+    await expectFades(rail, { start: true, end: true })
+    await rail.evaluate((element) => {
+      element.scrollLeft = 0
+    })
+    await expectFades(rail, { start: false, end: true })
+
+    await page.setViewportSize({ width: 1600, height: 900 })
+    await rail.evaluate((element) => {
+      for (const item of Array.from(element.children).slice(3)) item.remove()
+    })
+    await expectFades(rail, { start: false, end: false })
+  })
+
+  test('opens a link under each fade with a click, and a drag moves the row and the fades', async ({
+    page,
+    baseURL,
+  }) => {
+    const stopped = await stopForeignRequests(page, baseURL)
+    const rail = railOf(page, 'Providers')
+    const track = await boxOf(rail)
+    const y = track.y + track.height / 2
+
+    expect(await linkAtPoint(page, track.x + track.width - 6, y)).toBe('One Game')
+    await page.mouse.click(track.x + track.width - 6, y)
+    await expect(page).toHaveURL(`${gamesPagePath}?suppliers=one-game`)
+    await page.goBack()
+    await waitForHydration(page)
+
+    const again = railOf(page, 'Providers')
+    await again.scrollIntoViewIfNeeded()
+    await again.evaluate((element) => {
+      element.scrollLeft = element.scrollWidth
+    })
+    await expectFades(again, { start: true, end: false })
+    const row = await boxOf(again)
+    expect(await linkAtPoint(page, row.x + 6, row.y + row.height / 2)).toBe(
+      englishDictionary.providers.opensInNewTab.replace('{name}', 'Habanero'),
+    )
+    const [popup] = await Promise.all([
+      page.waitForEvent('popup'),
+      page.mouse.click(row.x + 6, row.y + row.height / 2),
+    ])
+    await expect.poll(() => stopped.length).toBeGreaterThan(0)
+    await popup.close()
+
+    await again.evaluate((element) => {
+      element.scrollLeft = 0
+    })
+    await expectFades(again, { start: false, end: true })
+    const x = row.x + row.width / 2
+    const middle = row.y + row.height / 2
+    await page.mouse.move(x, middle)
+    await page.mouse.down()
+    await page.mouse.move(x - 200, middle, { steps: 5 })
+    await page.mouse.up()
+    expect(await scrollLeftOf(again)).toBe(200)
+    await expectFades(again, { start: true, end: true })
+  })
+
+  test('keeps the fades right after the page renders again in the other language', async ({
+    page,
+  }) => {
+    const language = (name: string) =>
+      page
+        .getByRole('navigation', { name })
+        .getByRole('link', { name: name === 'Language' ? 'Suomi' : 'English' })
+    const english = railOf(page, 'Providers')
+    await english.evaluate((element) => {
+      element.scrollLeft = 500
+    })
+    await expectFades(english, { start: true, end: true })
+
+    await language('Language').click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kasinopelit')
+    const finnish = railOf(page, 'Pelin\u00adtarjoajat')
+    await expectFades(finnish, await edgesFromGeometryOf(finnish))
+
+    await finnish.evaluate((element) => {
+      element.scrollLeft = element.scrollWidth
+    })
+    await expectFades(finnish, { start: true, end: false })
+    await language('Kieli').click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Casino Games')
+    const again = railOf(page, 'Providers')
+    await expectFades(again, await edgesFromGeometryOf(again))
+  })
+
+  test('leaves the first and the last tile still when focus reaches them at the limits', async ({
+    page,
+  }) => {
+    const rail = railOf(page, 'Providers')
+    const links = rail.getByRole('link')
+
+    expect(await scrollEventsAfter(rail, () => links.first().focus())).toBe(0)
+    expect(await scrollLeftOf(rail)).toBe(0)
+    await expectFades(rail, { start: false, end: true })
+
+    await rail.evaluate((element) => {
+      element.scrollLeft = element.scrollWidth
+    })
+    const largest = await scrollLeftOf(rail)
+    await expectFades(rail, { start: true, end: false })
+    expect(await scrollEventsAfter(rail, () => links.last().focus())).toBe(0)
+    expect(await scrollLeftOf(rail)).toBe(largest)
+    await expectFades(rail, { start: true, end: false })
+  })
+
+  test('scrolls the page over the rail and changes a fade at once for less motion', async ({
+    page,
+  }) => {
+    const rail = railOf(page, 'Providers')
+    const fades = fadesOf(rail)
+    const track = await boxOf(rail)
+    const pageScroll = await page.evaluate(() => window.scrollY)
+
+    await page.mouse.move(track.x + track.width / 2, track.y + track.height / 2)
+    await page.mouse.wheel(0, -200)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(pageScroll)
+    expect(await scrollLeftOf(rail)).toBe(0)
+
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    for (const fade of [fades.start, fades.end]) {
+      await expect(fade).toHaveCSS('transition-duration', '0s')
+    }
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await expect(fades.end).not.toHaveCSS('transition-duration', '0s')
+  })
 })
 
 test.describe('Providers panel geometry', { tag: [chromiumOnlyTag, ownViewportTag] }, () => {

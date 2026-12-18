@@ -92,17 +92,19 @@ The gallery shows each primitive of `src/components/ui/` with each variant and s
 | `ProgressBar` | The XP bar of the level strip, desktop and phone |
 | `NavLink` | Header navigation and the phone menu, with the current-page dot |
 | `CarouselDots` | Promotion rail and article panel |
-| `Rail` | The providers panel and the category strip: one row that scrolls inside itself, with an optional fade and, for a fine pointer, previous and next controls, which can show only on hover. Optional mouse drag, snapping at the item start, and dots that mark the current slide and go to a slide |
+| `Rail` | The providers panel and the category strip: one row that scrolls inside itself, with an optional fade and, for a fine pointer, previous and next controls, which can show only on hover. An overflow fade shows at an end only while an item is beyond it, with no padding of its own; the providers panel uses it and has no controls. Optional mouse drag, snapping at the item start, and dots that mark the current slide and go to a slide |
 | `Chip` | Category chips: a link with `aria-current` or a toggle with `aria-pressed` |
 | `FilterChip` | An active filter above the results, with a separate remove button |
 | `Checkbox` | Supplier filter rows |
 | `Select` | Sort; where the browser supports `appearance: base-select` (Chromium, current WebKit) the open list is styled, Firefox keeps its native list |
-| `TextField` | Sign-in and registration, with a password toggle and an error state |
+| `TextField` | Log in and Create account, with a password toggle, a hint and an error state |
 | `Notice` | A short status or alert message |
-| `Dialog` | Account UI, game details with sign-in, the filter form (`screen-then-drawer`) and the phone menu; optional `actions` and `returnFocus` |
+| `Dialog` | The account dialog, game details with "Sign in to save", the filter form (`screen-then-drawer`) and the phone menu; optional `actions`, `returnFocus` and `onEscape` (Escape goes back a view in place of a close); when a view removes the focused control, focus goes to the title |
 | `Divider` | The lines above the licence text and the copyright line of the footer; an `hr` with a `standard` or `subtle` tone |
 
 The first five sections draw the foundations: every text style with an English and a Finnish specimen, every spacing value and size, every colour, line width, radius and shadow, and every icon file. All colour values live in one palette, `src/sass/_colors.scss`; a part takes a named text style and a spacing, colour, radius, line or shadow name, and a unit test fails on a literal value in a part.
+
+The "Account" section shows the composites of `src/features/account/` with fixed answers in place of the account API: each state of Log in and Create account (validation, wrong alias or password, submitting, the limit, a taken alias, registration closed), Account created, the favourites list and its empty, loading and failed states, the save control in each state, "Sign in to save", the header account actions and the gate.
 
 The section "Footer and providers foundations" shows the footer and providers tokens, type styles and icons. The "Footer" section shows the footer composites of `src/features/footer/` in English and Finnish, which read their content through `src/content/` as a page does. The "Providers panel" section shows `src/features/providers/` in English and Finnish, and the "Footer" section also shows the footer backdrop and the image marks.
 

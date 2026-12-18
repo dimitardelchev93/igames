@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import type { FrameLocator, Locator, Page } from '@playwright/test'
+import type { ElementHandle, FrameLocator, Locator, Page } from '@playwright/test'
 
 export { knownNonTextContrastCases, type NonTextContrastCase } from './non-text-contrast'
 
@@ -79,9 +79,9 @@ function locateTarget(page: Page, target: readonly string[]): Locator {
 
 async function measureContrastOnPixels(
   page: Page,
-  target: readonly string[],
+  element: ElementHandle<HTMLElement | SVGElement>,
+  selector: string,
 ): Promise<ContrastMeasurement> {
-  const element = locateTarget(page, target).first()
   /**
    * One call hides the text, saves the scroll positions and scrolls the
    * element to the centre with no animation and no wait for stability, which
@@ -109,7 +109,7 @@ async function measureContrastOnPixels(
   try {
     const box = await element.boundingBox()
     if (!box) {
-      throw new Error(`No box for the contrast measurement of ${target.join(' ')}`)
+      throw new Error(`No box for the contrast measurement of ${selector}`)
     }
     const left = Math.ceil(box.x)
     const top = Math.ceil(box.y)
@@ -232,12 +232,26 @@ export async function findAccessibilityViolations(
         }
       }),
     )
-  for (const { target, expectedRatio } of contrastToMeasure) {
-    const selector = target.join(' ')
-    if ((await locateTarget(page, target).count()) === 0) {
+  /**
+   * Each element is taken once, before the first measurement scrolls the
+   * page: an axe selector can hold a state attribute, such as the overflow
+   * state of a rail, that a later scroll changes, so the selector may match
+   * nothing when its turn comes.
+   */
+  const elementsToMeasure: (ContrastNeedsReview & {
+    element: ElementHandle<HTMLElement | SVGElement>
+  })[] = []
+  for (const item of contrastToMeasure) {
+    const located = locateTarget(page, item.target)
+    if ((await located.count()) === 0) {
       continue
     }
-    const measured = await measureContrastOnPixels(page, target)
+    elementsToMeasure.push({ ...item, element: await located.first().elementHandle() })
+  }
+  for (const { target, expectedRatio, element } of elementsToMeasure) {
+    const selector = target.join(' ')
+    const measured = await measureContrastOnPixels(page, element, selector)
+    await element.dispose()
     const isKnown = isKnownContrastCase(
       { fgColor: measured.foreground, contrastRatio: measured.ratio },
       exceptions,

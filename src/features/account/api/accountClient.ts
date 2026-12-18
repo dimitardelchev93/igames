@@ -33,6 +33,8 @@ export type AccountApiError = Readonly<{
   message: string
   /** The HTTP status, or 0 when no answer arrived. */
   status: number
+  /** The seconds of a `Retry-After` header, on `rate_limited` and `server_busy`. */
+  retryAfterSeconds?: number
 }>
 
 export type AccountApiResult<Data> =
@@ -58,6 +60,13 @@ function clientError(code: AccountClientErrorCode, status: number): AccountApiRe
       ? 'The server could not be reached.'
       : 'The server sent an unexpected answer.'
   return { ok: false, error: { code, message, status } }
+}
+
+/** The whole seconds of a `Retry-After` header, or null with no usable header. */
+function readRetryAfterSeconds(response: Response): number | null {
+  const header = response.headers.get('Retry-After')
+  const seconds = header === null || !/^\d+$/.test(header.trim()) ? NaN : Number(header)
+  return Number.isSafeInteger(seconds) ? seconds : null
 }
 
 async function readBody(response: Response): Promise<unknown> {
@@ -100,8 +109,16 @@ async function requestAccountApi<Data>(
   const body = await readBody(response)
   if (!response.ok) {
     const refusal = readErrorBody(body)
+    const retryAfterSeconds = readRetryAfterSeconds(response)
     return refusal
-      ? { ok: false, error: { ...refusal, status: response.status } }
+      ? {
+          ok: false,
+          error: {
+            ...refusal,
+            status: response.status,
+            ...(retryAfterSeconds === null ? {} : { retryAfterSeconds }),
+          },
+        }
       : clientError('unexpected_response', response.status)
   }
   const data = plan.readData(body)

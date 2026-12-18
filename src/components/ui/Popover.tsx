@@ -15,6 +15,7 @@ import {
 import { joinClassNames } from '@/utils/classNames'
 
 import styles from './Popover.module.scss'
+import { useFocusFallback } from './useFocusFallback'
 
 /**
  * The props that the caller spreads on its trigger button. With the native
@@ -117,6 +118,8 @@ export type PopoverOptions = Readonly<{
  */
 export type PopoverPanelBinding = Readonly<{
   panelRef: Ref<HTMLDivElement>
+  /** The title takes focus when the panel content removes the focused control. */
+  titleRef: Ref<HTMLParagraphElement>
   id: string
   titleId: string
   isNative: boolean
@@ -127,6 +130,8 @@ export type PopoverControl = Readonly<{
   trigger: PopoverTriggerProps
   panel: PopoverPanelBinding
   open: boolean
+  /** Closes the panel, for example when an action in it opens a dialog. */
+  close: () => void
 }>
 
 /**
@@ -148,8 +153,10 @@ export function usePopover({ onOpenChange, returnFocus }: PopoverOptions = {}): 
   const panelId = useId()
   const titleId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
+  const titleRef = useRef<HTMLParagraphElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
+  useFocusFallback(panelRef, titleRef, open)
   const isNative = useSyncExternalStore(
     subscribeToNothing,
     supportsNativePopover,
@@ -311,6 +318,7 @@ export function usePopover({ onOpenChange, returnFocus }: PopoverOptions = {}): 
 
   return {
     open,
+    close: closePanel,
     trigger: {
       ref: triggerRef,
       ...(isNative ? { popoverTarget: panelId } : {}),
@@ -318,7 +326,7 @@ export function usePopover({ onOpenChange, returnFocus }: PopoverOptions = {}): 
       'aria-controls': panelId,
       onClick: toggleWithoutNativeSupport,
     },
-    panel: { panelRef, id: panelId, titleId, isNative, open },
+    panel: { panelRef, titleRef, id: panelId, titleId, isNative, open },
   }
 }
 
@@ -336,6 +344,7 @@ type PopoverPanelProps = PopoverPanelBinding &
  */
 export function PopoverPanel({
   panelRef,
+  titleRef,
   id,
   titleId,
   isNative,
@@ -354,7 +363,7 @@ export function PopoverPanel({
       className={joinClassNames(styles.panel, className)}
       {...(!isNative && open ? { [popoverFallbackOpenAttribute]: '' } : {})}
     >
-      <p id={titleId} className={styles.title}>
+      <p id={titleId} ref={titleRef} className={styles.title} tabIndex={-1}>
         {title}
       </p>
       {children}

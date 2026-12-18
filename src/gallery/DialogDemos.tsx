@@ -17,7 +17,7 @@ import { demoFilterOptions, longFinnishLabels } from './utils/galleryContent'
 import { Specimen, SpecimenGroup } from './Specimen'
 import { gamesPageRoute } from '@/gallery/utils/galleryRoutes'
 
-type OpenDialog = 'details' | 'menu' | 'filters' | 'finnish' | null
+type OpenDialog = 'details' | 'menu' | 'filters' | 'finnish' | 'retry' | null
 type DetailsView = 'details' | 'sign-in'
 
 const markForFocus = { [dialogFocusAttribute]: '' }
@@ -30,6 +30,7 @@ export function DialogDemos() {
   const [openDialog, setOpenDialog] = useState<OpenDialog>(null)
   const [detailsView, setDetailsView] = useState<DetailsView>('details')
   const [savedNote, setSavedNote] = useState('')
+  const [retried, setRetried] = useState(false)
   const close = () => setOpenDialog(null)
 
   const openDetails = () => {
@@ -46,7 +47,7 @@ export function DialogDemos() {
   return (
     <>
       <SpecimenGroup title="placements">
-        <Specimen state="center, with a view change">
+        <Specimen state="center, with a view change; Escape in the sign-in view goes back (onEscape)">
           <Button variant="primary" onClick={openDetails}>
             Open game details
           </Button>
@@ -71,6 +72,17 @@ export function DialogDemos() {
             Avaa asetukset
           </Button>
         </Specimen>
+        <Specimen state="center: the view removes the focused control (Retry); focus goes to the title">
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setRetried(false)
+              setOpenDialog('retry')
+            }}
+          >
+            Open a failed list
+          </Button>
+        </Specimen>
       </SpecimenGroup>
 
       <Dialog
@@ -80,6 +92,7 @@ export function DialogDemos() {
         closeLabel="Close"
         placement="center"
         closeOnBackdropClick={detailsView === 'details'}
+        onEscape={detailsView === 'sign-in' ? () => setDetailsView('details') : undefined}
       >
         {detailsView === 'details' ? (
           <div className={styles.view}>
@@ -93,7 +106,10 @@ export function DialogDemos() {
           </div>
         ) : (
           <form className={styles.view} onSubmit={signIn}>
-            <p>Sign in to save this game. A click outside does not close this view.</p>
+            <p>
+              Sign in to save this game. A click outside does not close this view, and Escape goes
+              back to the details.
+            </p>
             <TextField
               label="Alias"
               name="alias"
@@ -189,6 +205,27 @@ export function DialogDemos() {
           <Button variant="primary" onClick={close}>
             {longFinnishLabels.word}
           </Button>
+        </div>
+      </Dialog>
+
+      <Dialog
+        open={openDialog === 'retry'}
+        onClose={close}
+        title="Demo list"
+        closeLabel="Close"
+        placement="center"
+      >
+        <div className={styles.view}>
+          {retried ? (
+            <p role="status">The list is loaded again (demo: nothing is fetched).</p>
+          ) : (
+            <>
+              <Notice tone="error">The list could not load.</Notice>
+              <Button variant="secondary" onClick={() => setRetried(true)} {...markForFocus}>
+                Retry
+              </Button>
+            </>
+          )}
         </div>
       </Dialog>
     </>
