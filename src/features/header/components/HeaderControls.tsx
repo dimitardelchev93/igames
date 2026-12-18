@@ -6,11 +6,11 @@ import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
 import { IconButton } from '@/components/ui/IconButton'
 import { PopoverPanel, usePopover } from '@/components/ui/Popover'
+import { ReferenceIcon } from '@/components/ui/ReferenceIcon'
 
 import { readAccountValues, type AccountDisplay } from '../accountDisplay'
 import type { HeaderAddresses, NavigationLink } from '../headerNavigation'
 import { describeUnread, type AccountText, type HeaderText } from '../headerText'
-import { HeaderIcon } from './HeaderIcon'
 import styles from './HeaderControls.module.scss'
 import {
   AccountPanelContent,
@@ -130,7 +130,7 @@ export function HeaderControls({
     <div ref={controlsRef} className={styles.controls}>
       <div className={styles.panelActions}>
         <IconButton {...wheelPopover.trigger} variant="quiet" label={text.wheel}>
-          <HeaderIcon name="wheel" />
+          <ReferenceIcon name="wheel" />
         </IconButton>
         <IconButton
           {...rewardsPopover.trigger}
@@ -138,7 +138,7 @@ export function HeaderControls({
           label={describeUnread(text, text.rewards, unread.rewards)}
           badge={unread.rewards}
         >
-          <HeaderIcon name="gift" />
+          <ReferenceIcon name="gift" />
         </IconButton>
         <IconButton
           {...infoCentrePopover.trigger}
@@ -146,7 +146,7 @@ export function HeaderControls({
           label={describeUnread(text, text.infoCentre, unread.notifications)}
           badge={unread.notifications}
         >
-          <HeaderIcon name="bell" />
+          <ReferenceIcon name="bell" />
         </IconButton>
       </div>
       <div className={styles.accountActions}>
@@ -172,7 +172,7 @@ export function HeaderControls({
         aria-expanded={menuView !== null}
         onClick={() => setMenuView('menu')}
       >
-        <HeaderIcon name="menu" />
+        <ReferenceIcon name="menu" />
       </IconButton>
       <PhoneMenu
         view={menuView}

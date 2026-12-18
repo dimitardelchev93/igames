@@ -1,6 +1,7 @@
 import { avatarGalleryEntry } from '../entries/AvatarEntry'
 import { badgeGalleryEntry } from '../entries/BadgeEntry'
 import { buttonGalleryEntry } from '../entries/ButtonEntry'
+import { catalogueGalleryEntry } from '../entries/CatalogueEntry'
 import { carouselDotsGalleryEntry } from '../entries/CarouselDotsEntry'
 import { checkboxGalleryEntry } from '../entries/CheckboxEntry'
 import { chipGalleryEntry } from '../entries/ChipEntry'
@@ -45,4 +46,5 @@ export const galleryEntries: readonly GalleryEntry[] = [
   footerFoundationsGalleryEntry,
   footerGalleryEntry,
   providersGalleryEntry,
+  catalogueGalleryEntry,
 ]

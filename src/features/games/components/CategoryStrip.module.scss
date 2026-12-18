@@ -1,0 +1,9 @@
+/* The chip row of the reference: 6.72 px gaps and 1.6 px of room for the focus ring. */
+.rail {
+  --rail-gap: var(--space-chip-gap);
+  --rail-padding-block-start: var(--space-rail-inset);
+  --rail-padding-block-end: var(--space-rail-inset);
+  --rail-padding-inline-start: var(--space-rail-inset);
+  --rail-fade-size: var(--size-rail-fade);
+  --rail-fade-colour: var(--color-category-rail-fade);
+}

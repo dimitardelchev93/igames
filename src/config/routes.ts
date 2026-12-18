@@ -7,6 +7,15 @@ export const homePagePath = '/'
 export const gamesPagePath = '/casino'
 
 /**
+ * The internal route of the Games page for an address with catalogue
+ * parameters. The default Games page is prerendered; the language proxy
+ * serves an address with a parameter of `catalogueAddress.ts` from this
+ * route, which renders that state on the server. A direct visit to it goes
+ * back to the Games page, so this path never shows in the address bar.
+ */
+export const gamesStatePath = '/casino/state'
+
+/**
  * The local component gallery. It is a route only in the gallery build, and
  * the language proxy leaves its addresses as they are.
  */

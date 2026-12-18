@@ -2,11 +2,11 @@ import type { Route } from 'next'
 import Link from 'next/link'
 
 import { ProgressBar } from '@/components/ui/ProgressBar'
+import { ReferenceIcon } from '@/components/ui/ReferenceIcon'
 import { joinClassNames } from '@/utils/classNames'
 
 import { readAccountValues, type AccountDisplay, type AccountValues } from '../accountDisplay'
 import { describeLevel, describeNextReward, fillTemplate, type HeaderText } from '../headerText'
-import { HeaderIcon } from './HeaderIcon'
 import styles from './LevelProgressStrip.module.scss'
 
 export type LevelProgressStripProps = Readonly<{
@@ -84,8 +84,12 @@ export function LevelProgressStrip({ account, text, rewardsHref }: LevelProgress
             </Link>
           )}
           <p className={styles.reward} aria-hidden={values === null ? true : undefined}>
-            <HeaderIcon name="rewardTarget" className={styles.fullIcon} />
-            <HeaderIcon name="rewardTargetPhone" className={styles.compactIcon} />
+            <span className={styles.fullIcon} aria-hidden="true">
+              <ReferenceIcon name="rewardTarget" />
+            </span>
+            <span className={styles.compactIcon} aria-hidden="true">
+              <ReferenceIcon name="rewardTargetPhone" />
+            </span>
             <span className={styles.rewardText}>
               <span className={styles.rewardLabel}>{text.nextReward}</span>{' '}
               {reward === null ? (

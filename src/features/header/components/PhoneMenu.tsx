@@ -7,11 +7,11 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Dialog, dialogFocusAttribute } from '@/components/ui/Dialog'
 import { NavLink } from '@/components/ui/NavLink'
+import { ReferenceIcon } from '@/components/ui/ReferenceIcon'
 
 import { readAccountValues, type AccountDisplay } from '../accountDisplay'
 import type { HeaderAddresses, NavigationLink } from '../headerNavigation'
 import { describeUnread, type AccountText, type HeaderText } from '../headerText'
-import { HeaderIcon } from './HeaderIcon'
 import { accountPanelTitle } from './HeaderPanels'
 import styles from './PhoneMenu.module.scss'
 
@@ -125,8 +125,8 @@ export function PhoneMenu({
           <ul className={styles.list}>
             <li>
               <button type="button" className={styles.action} onClick={() => onViewChange('wheel')}>
-                <span className={styles.actionIcon}>
-                  <HeaderIcon name="wheel" />
+                <span className={styles.actionIcon} aria-hidden="true">
+                  <ReferenceIcon name="wheel" />
                 </span>
                 <span className={styles.actionLabel}>{text.wheel}</span>
               </button>
@@ -138,8 +138,8 @@ export function PhoneMenu({
                 aria-label={describeUnread(text, text.rewards, unread.rewards)}
                 onClick={() => onViewChange('rewards')}
               >
-                <span className={styles.actionIcon}>
-                  <HeaderIcon name="gift" />
+                <span className={styles.actionIcon} aria-hidden="true">
+                  <ReferenceIcon name="gift" />
                 </span>
                 <span className={styles.actionLabel}>{text.rewards}</span>
                 <Badge count={unread.rewards} />
@@ -152,8 +152,8 @@ export function PhoneMenu({
                 aria-label={describeUnread(text, text.infoCentre, unread.notifications)}
                 onClick={() => onViewChange('infoCentre')}
               >
-                <span className={styles.actionIcon}>
-                  <HeaderIcon name="bell" />
+                <span className={styles.actionIcon} aria-hidden="true">
+                  <ReferenceIcon name="bell" />
                 </span>
                 <span className={styles.actionLabel}>{text.infoCentre}</span>
                 <Badge count={unread.notifications} />

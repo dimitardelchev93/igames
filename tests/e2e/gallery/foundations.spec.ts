@@ -151,7 +151,7 @@ test.describe('Gallery foundations', () => {
       })),
     )
 
-    expect(new Set(layers.map(({ file }) => file)).size).toBe(36)
+    expect(new Set(layers.map(({ file }) => file)).size).toBe(38)
     expect(layers.filter(({ loaded, hidden }) => !loaded || !hidden)).toEqual([])
     await expect(icons.getByText('starLarge', { exact: true })).toBeVisible()
   })

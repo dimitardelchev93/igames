@@ -56,7 +56,7 @@ The second command downloads the browsers for the browser tests into the user ca
 
 | Path | Content |
 | --- | --- |
-| `src/app/` | Routes only. `[lang]/` holds the root layout and each page in each language: `[lang]/layout.tsx`, `[lang]/page.tsx` (the home page), `[lang]/casino/page.tsx` (the Games page), `[lang]/[page]/page.tsx` (the simple pages). `global-not-found.tsx` (the 404 page), `gallery/layout.tsx` (the root layout of the gallery), `api/health/route.ts`, and the account routes in `api/account/` |
+| `src/app/` | Routes only. `[lang]/` holds the root layout and each page in each language: `[lang]/layout.tsx`, `[lang]/page.tsx` (the home page), `[lang]/casino/page.tsx` (the Games page in its default state), `[lang]/casino/state/page.tsx` (the Games page for an address with catalogue parameters, which the proxy serves), `[lang]/[page]/page.tsx` (the simple pages). `global-not-found.tsx` (the 404 page), `gallery/layout.tsx` (the root layout of the gallery), `api/health/route.ts`, and the account routes in `api/account/` |
 | `src/components/layout/` | The page frame, the page heading and the simple page |
 | `src/config/` | Shared constants, such as the id of the main landmark |
 | `src/components/ui/` | The shared UI primitives, each with its SCSS Module and tests |
@@ -137,6 +137,7 @@ The section "Footer and providers foundations" shows the footer and providers to
   - A typed visit to `/` (no referrer site) with the Finnish choice in the cookie goes to `/fi` with 307 and `Cache-Control: private, no-store`.
   - The proxy writes the cookie only on a click on a link of the site that loads a new document, which is the switch without JavaScript. A typed address does not change the choice.
   - Two request headers belong to the proxy, and it removes a client copy of each. `x-igames-language-rewrite` marks its own rewrite: with `HOSTNAME=127.0.0.1` the rewritten request passes the proxy a second time, and the marker stops the `/en` redirect there. Its value is new in each server process. `x-igames-language` gives the global not-found page the language of the address.
+  - The Games page with a catalogue parameter (`category`, `suppliers`, `sort`, `shown` or `game`, listed in `src/config/catalogueAddress.ts`) is served from the state route `/[lang]/casino/state` by a rewrite, rendered on the server for each request. The address stays `/casino?…` or `/fi/casino?…`. Without such a parameter the page stays prerendered. A direct visit to `/casino/state` redirects with 308 to the Games page in its language, with the query string. A cache in front of the server must keep the query string in its key.
   - `/gallery` goes through unchanged: it is a route of the gallery build only.
 - **The 404 page.** The root layout is in a dynamic segment, so a not-found file in the segment is not used. `src/app/global-not-found.tsx` (`experimental.globalNotFound` in `next.config.ts`) renders the frame, the heading, a link to the Games page and the footer in the language of the address. An unknown simple page and an unknown first segment are not routes (`dynamicParams = false`), so each answers 404.
 - **A link.** `localizedRoute(path, language)` gives the typed address of a page in a language. The route types do not hold `/` or `/casino` as literals, because each page is under `[lang]`.

@@ -11,7 +11,7 @@ import { NextRequest } from 'next/server'
 
 import { config } from '@/proxy'
 
-import { routeLanguage } from '../languageProxy'
+import { gamesStateRoutePath, gamesStateVisitRedirectPath, routeLanguage } from '../languageProxy'
 
 const origin = 'https://igames.test'
 
@@ -39,10 +39,10 @@ function passedHeader(response: Response, name: string): string | null {
 
 describe('language proxy', () => {
   it('serves an English address from the English segment and keeps the query', () => {
-    const response = routeLanguage(requestFor('/casino?sort=new'))
+    const response = routeLanguage(requestFor('/casino?ref=news'))
 
     expect(isRewrite(response)).toBe(true)
-    expect(getRewrittenUrl(response)).toBe(`${origin}/en/casino?sort=new`)
+    expect(getRewrittenUrl(response)).toBe(`${origin}/en/casino?ref=news`)
     expect(passedHeader(response, 'x-igames-language')).toBe('en')
   })
 
@@ -150,6 +150,112 @@ describe('language proxy', () => {
       )
 
       expect(getRewrittenUrl(response)).toBe(`${origin}/en`)
+    })
+  })
+})
+
+describe('the Games state route', () => {
+  it.each([
+    ['/casino?category=jackpots', '/en/casino/state?category=jackpots', 'en'],
+    [
+      '/casino?suppliers=netent,quickspin&ref=news',
+      '/en/casino/state?suppliers=netent,quickspin&ref=news',
+      'en',
+    ],
+    ['/casino?sort=', '/en/casino/state?sort=', 'en'],
+    ['/fi/casino?shown=40', '/fi/casino/state?shown=40', 'fi'],
+    ['/fi/casino?game=sweet-bonanza', '/fi/casino/state?game=sweet-bonanza', 'fi'],
+  ])('serves %s from the state route', (path, target, language) => {
+    const response = routeLanguage(requestFor(path))
+
+    expect(isRewrite(response)).toBe(true)
+    expect(getRewrittenUrl(response)).toBe(`${origin}${target}`)
+    expect(passedHeader(response, 'x-igames-language')).toBe(language)
+  })
+
+  it.each([
+    ['/casino', `${origin}/en/casino`],
+    ['/casino?ref=news', `${origin}/en/casino?ref=news`],
+  ])('keeps the prerendered page for %s', (path, target) => {
+    expect(getRewrittenUrl(routeLanguage(requestFor(path)))).toBe(target)
+  })
+
+  it('lets the Finnish Games page with no catalogue parameter through', () => {
+    const response = routeLanguage(requestFor('/fi/casino?ref=news'))
+
+    expect(isRewrite(response)).toBe(false)
+    expect(getRedirectUrl(response)).toBeNull()
+  })
+
+  it.each([['/sports?category=jackpots'], ['/?sort=a-z'], ['/fi/faq?game=sweet-bonanza']])(
+    'leaves %s off the state route',
+    (path) => {
+      expect(getRewrittenUrl(routeLanguage(requestFor(path))) ?? '').not.toContain('/casino/state')
+    },
+  )
+
+  it('remembers the Finnish choice on a click on a Finnish link with filters', () => {
+    const response = routeLanguage(
+      requestFor('/fi/casino?category=jackpots', { headers: siteLinkClick }),
+    )
+
+    expect(getRewrittenUrl(response)).toBe(`${origin}/fi/casino/state?category=jackpots`)
+    expect(response.headers.get('set-cookie') ?? '').toMatch(/^igames-language=fi;/)
+  })
+
+  it.each([
+    ['/casino/state', '/casino'],
+    ['/casino/state?category=jackpots', '/casino?category=jackpots'],
+    ['/en/casino/state', '/casino'],
+    ['/en/casino/state?sort=a-z', '/casino?sort=a-z'],
+    ['/fi/casino/state', '/fi/casino'],
+    ['/fi/casino/state?shown=40', '/fi/casino?shown=40'],
+  ])('sends a direct visit to %s to %s in one step', (path, target) => {
+    const response = routeLanguage(requestFor(path))
+
+    expect(response.status).toBe(308)
+    expect(getRedirectUrl(response)).toBe(`${origin}${target}`)
+  })
+
+  it('keeps the redirect on the origin of the request whatever the query holds', () => {
+    const response = routeLanguage(
+      requestFor('/casino/state?game=//example.org&category=https://example.org'),
+    )
+
+    expect(new URL(getRedirectUrl(response) ?? '').origin).toBe(origin)
+  })
+
+  it('does not accept a marker from outside for the state route', () => {
+    const response = routeLanguage(
+      requestFor('/fi/casino/state', { headers: { 'x-igames-language-rewrite': 'guess' } }),
+    )
+
+    expect(response.status).toBe(308)
+  })
+
+  describe('gamesStateRoutePath', () => {
+    it.each([
+      ['/casino', 'category=all', '/en/casino/state'],
+      ['/fi/casino', 'suppliers=', '/fi/casino/state'],
+      ['/casino', 'ref=news', undefined],
+      ['/casino/state', 'sort=a-z', undefined],
+      ['/casinos', 'sort=a-z', undefined],
+      ['/fi', 'sort=a-z', undefined],
+    ])('gives %s?%s the path %s', (pathname, query, expected) => {
+      expect(gamesStateRoutePath(pathname, new URLSearchParams(query))).toBe(expected)
+    })
+  })
+
+  describe('gamesStateVisitRedirectPath', () => {
+    it.each([
+      ['/casino/state', '/casino'],
+      ['/en/casino/state', '/casino'],
+      ['/fi/casino/state', '/fi/casino'],
+      ['/casino', undefined],
+      ['/casino/state/more', undefined],
+      ['/fi/casino', undefined],
+    ])('gives %s the target %s', (pathname, expected) => {
+      expect(gamesStateVisitRedirectPath(pathname)).toBe(expected)
     })
   })
 })

@@ -1,0 +1,39 @@
+@use 'sass/typography';
+
+.options {
+  min-inline-size: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+/**
+ * The caps label of the group, as in the reference: a legend, so a screen
+ * reader names the group of checkboxes with it.
+ */
+.legend {
+  padding: 0;
+  margin-block-end: var(--space-md);
+  color: var(--color-text-primary);
+
+  @include typography.type-style(label-caps);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+/**
+ * The sidebar list keeps the reference height and scrolls inside itself.
+ * It is a scroll container that holds focusable boxes, so the keyboard
+ * reaches each one.
+ */
+.scrollingList {
+  max-block-size: var(--size-supplier-list);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

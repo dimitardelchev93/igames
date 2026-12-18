@@ -136,6 +136,12 @@ $palette: (
     --color-provider-mark-border-hover: var(--color-brand-violet);
     --color-provider-rail-fade: var(--surface-footer);
 
+    /**
+     * The category rail fade ends in the dark of the band behind the chips,
+     * as the category fade of the reference does.
+     */
+    --color-category-rail-fade: var(--surface-page-bottom);
+
     /* Surfaces */
     --surface-page-top: #{palette(plum)};
     --surface-page-bottom: #{palette(ink)};

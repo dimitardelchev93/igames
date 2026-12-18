@@ -22,6 +22,7 @@ const referenceSpacing: readonly (
 )[] = [
   { value: 1.235, names: [['--stroke-promotion']] },
   { value: 1.6, names: [['--space-rail-inset']] },
+  { value: 2.23, names: [['--space-tile-art-inset']] },
   { value: 2, names: [['--space-icon-nudge'], ['--space-results-block']] },
   { value: 3, names: [['--space-reward-text-gap']] },
   { value: 3.2, names: [['--space-provider-rail-inset-start']] },
@@ -51,7 +52,7 @@ const referenceSpacing: readonly (
       ['--space-provider-mark-block'],
     ],
   },
-  { value: 10.4, names: [['--space-option-gap']] },
+  { value: 10.4, names: [['--space-option-gap'], ['--space-grid-row-trail']] },
   { value: 11.2, names: [['--space-footer-stack']] },
   { value: 12, names: [['--space-md']] },
   { value: 12.8, names: [['--space-grid-column-gap']] },
@@ -110,9 +111,9 @@ const spacingTokensWithoutReferenceValue = {
 describe('spacing coverage', () => {
   const tokens = readRootTokens()
 
-  it('lists 48 reference values', () => {
-    expect(referenceSpacing).toHaveLength(48)
-    expect(new Set(referenceSpacing.map(({ value }) => value)).size).toBe(48)
+  it('lists 49 reference values', () => {
+    expect(referenceSpacing).toHaveLength(49)
+    expect(new Set(referenceSpacing.map(({ value }) => value)).size).toBe(49)
   })
 
   it.each(

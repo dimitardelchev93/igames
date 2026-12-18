@@ -92,6 +92,30 @@ test.describe('Header on each page', { tag: [ownViewportTag] }, () => {
   }
 })
 
+test.describe('Header on the Games state route', { tag: [ownViewportTag] }, () => {
+  for (const [language, prefix] of [
+    ['en', ''],
+    ['fi', '/fi'],
+  ] as const) {
+    test(`${language}: an address with catalogue parameters shows the row and the strip`, async ({
+      page,
+    }) => {
+      const { header } = dictionaries[language]
+      await openAt(page, `${prefix}${gamesPagePath}?category=jackpots`, fullHeaderSize)
+
+      await expect(
+        banner(page)
+          .getByRole('navigation', { name: header.primaryNavigation, exact: true })
+          .locator('[aria-current="page"]'),
+      ).toHaveAttribute('href', `${prefix}${gamesPagePath}`)
+      await expect(banner(page).getByRole('progressbar')).toHaveCount(1)
+      await expect(
+        banner(page).getByRole('link', { name: /^(Rewards, level|Palkinnot, taso) 7/ }),
+      ).toBeVisible()
+    })
+  }
+})
+
 test.describe('Header panels in the full row', { tag: [ownViewportTag] }, () => {
   test('a list opens below its button, sets its count to 0 and closes with Escape', async ({
     page,

@@ -102,6 +102,8 @@
   --space-results-block: 2px;
   --space-grid-column-gap: 12.8px;
   --space-grid-row-gap: 14.4px;
+  --space-grid-row-trail: 10.4px;
+  --space-tile-art-inset: 2.23px;
 
   /* Article card */
   --space-article-stack: 27px;
@@ -167,6 +169,7 @@
    * Control sizes. Each pointer target is at least 24 px. The 40 px action
    * height, the 36 px rail control and chip, the 12 px dot on a 24 px pitch,
    * the 18 px badge, the 16 px checkbox in a 38 px row, the 42 px field, the
+   * 42 px result count row, the 448 px supplier list of the sidebar, the
    * 40 px avatar, the 5 px progress bar and the 7 px navigation dot are
    * reference values. The 44 px phone menu row, the 44 px rows and the
    * height limit of the open select list, the 28 px remove button of a filter
@@ -186,6 +189,8 @@
   --size-checkbox: 16px;
   --size-option: 38px;
   --size-field: 42px;
+  --size-result-count: 42px;
+  --size-supplier-list: 448px;
   --size-avatar: 40px;
   --size-progress: 5px;
   --size-navigation-dot: 7px;
