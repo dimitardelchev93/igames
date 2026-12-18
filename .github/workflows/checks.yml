@@ -8,7 +8,8 @@ name: Checks
 # tests only; it never goes to production. The first job of the caller plans
 # the run with infra/plan_checks.py and gives the names of the two build
 # results and the browser jobs. infra/release_candidate.py holds the job
-# names and the browser parts, and a test compares it with this file.
+# names, the engines and parts of each set and the number of tests that an
+# engine runs at a time, and a test compares it with this file.
 # No job restores a cache: each job installs the locked packages from the
 # registry, so nothing from an earlier run reaches the package or its tests.
 on:
@@ -209,6 +210,7 @@ jobs:
       E2E_SCOPE: ${{ inputs.scope }}
       PART: ${{ matrix.part }}
       PARTS: ${{ matrix.of }}
+      WORKERS: ${{ matrix.workers }}
       PACKAGE: ${{ inputs.package }}
       GALLERY: ${{ inputs.gallery }}
     steps:
@@ -267,6 +269,6 @@ jobs:
         env:
           E2E_SITE_BUNDLE: ${{ runner.temp }}/site/bundle
           E2E_GALLERY_PREBUILT: '1'
-        run: yarn test:e2e --test-list "$RUNNER_TEMP/tests.txt"
+        run: yarn test:e2e --test-list "$RUNNER_TEMP/tests.txt" --workers "$WORKERS"
       - name: Confirm that this job built no application of its own
         run: test ! -e .next
