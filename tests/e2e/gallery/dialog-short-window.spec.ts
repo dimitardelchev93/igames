@@ -303,6 +303,10 @@ test.describe('Dialog in a short window with large text or zoom', { tag: [ownVie
     }
   }
 
+  /**
+   * A turn can change between the pinned view and the whole-dialog scroll.
+   * The field that has focus stays in sight through that change.
+   */
   test('keeps each control reachable when the phone turns while the dialog is open', async ({
     page,
   }) => {
@@ -312,12 +316,20 @@ test.describe('Dialog in a short window with large text or zoom', { tag: [ownVie
     await setRootFontSize(page, '200%')
     await setWindowSize(page, 402, 874)
     const dialog = await openSignIn(page, signIn)
+    const password = dialog.getByLabel('Password', { exact: true })
     for (const [width, height] of [
       [874, 402],
       [402, 874],
       [568, 280],
     ] as const) {
+      await password.focus()
       await setWindowSize(page, width, height)
+      await expect
+        .poll(async () => isInSight(await readSight(password)), {
+          message: `the focused field Password stays in sight at ${width} x ${height}`,
+          timeout: 2000,
+        })
+        .toBe(true)
       await expectReachableByWheel(page, dialog, signIn)
       await expectReachableByKeyboard(page, dialog, signIn)
     }

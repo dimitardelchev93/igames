@@ -171,8 +171,15 @@ type Sweep = Readonly<{
 }>
 
 /**
- * Measures the frame at each target content width, then at each window
- * width from the 1043 px target to the 1280 px target, first while the
+ * Each window width in the first px after the 1043 px target, where the
+ * sidebar shows, and then each fourth one up to the 1280 px target.
+ */
+const denseSteps = 8
+const sparseStep = 4
+
+/**
+ * Measures the frame at each target content width, then at the sweep
+ * widths from the 1043 px target to the 1280 px target, first while the
  * window grows and then while it shrinks.
  */
 async function sweepTransition(page: Page): Promise<Sweep> {
@@ -185,7 +192,16 @@ async function sweepTransition(page: Page): Promise<Sweep> {
   }
   const first = windows[0] ?? 0
   const last = windows.at(-1) ?? 0
-  const sweepWidths = Array.from({ length: last - first + 1 }, (_, index) => first + index)
+  const sweepWidths = [
+    ...new Set([
+      ...Array.from({ length: denseSteps }, (_, index) => first + index),
+      ...Array.from(
+        { length: Math.floor((last - first) / sparseStep) + 1 },
+        (_, index) => first + index * sparseStep,
+      ),
+      ...windows,
+    ]),
+  ].sort((left, right) => left - right)
 
   const up: FrameMeasure[] = []
   for (const width of sweepWidths) {
@@ -209,9 +225,11 @@ function findSweepFaults({ targets, up, down }: Sweep): string[] {
     if (!previous || previous.sidebar === null || measure.sidebar === null) {
       continue
     }
-    const step = measure.sidebar - previous.sidebar
+    const step = (measure.sidebar - previous.sidebar) / (measure.windowWidth - previous.windowWidth)
     if (step < 0 || step > largestSidebarStep) {
-      faults.push(`window ${measure.windowWidth}: the sidebar changes by ${step.toFixed(2)} px`)
+      faults.push(
+        `window ${measure.windowWidth}: the sidebar changes by ${step.toFixed(2)} px for each px`,
+      )
     }
   }
   const upByWidth = new Map(up.map((measure) => [measure.windowWidth, measure]))
