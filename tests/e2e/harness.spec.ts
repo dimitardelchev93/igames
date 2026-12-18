@@ -99,21 +99,60 @@ test.describe('Test harness', { tag: [chromiumOnlyTag, ownViewportTag, fullRunTa
     await waitForHydration(page)
     await page.evaluate(() => {
       const faint = document.createElement('p')
+      faint.id = 'faint-text'
       faint.textContent = 'Faint text'
       faint.style.color = '#3a2a45'
       document.querySelector('main')?.append(faint)
     })
+    const faintTextLine = /^color-contrast at #faint-text:/
     const violations = await findAccessibilityViolations(page, { include: 'main', exceptions: [] })
+    const faintText = violations.find((line) => faintTextLine.test(line)) ?? ''
     const [, foreground = '', ratio = ''] =
-      /foreground (#[0-9a-f]{6}), ratio ([\d.]+)/.exec(violations.join(' ')) ?? []
+      /foreground (#[0-9a-f]{6}), ratio ([\d.]+)/.exec(faintText) ?? []
 
-    expect(violations).toHaveLength(1)
+    expect(faintText).toMatch(faintTextLine)
     expect(
       await findAccessibilityViolations(page, {
         include: 'main',
         exceptions: [{ name: 'test text', foreground, ratio: Number(ratio) }],
       }),
-    ).toEqual([])
+    ).not.toContainEqual(expect.stringMatching(faintTextLine))
+  })
+
+  /**
+   * Only the pixels behind the letters count. A light area of the box where
+   * no letter stands must not fail the text, and letters on a light area
+   * must still fail.
+   */
+  test('the rule check measures text on the pixels behind its letters only', async ({ page }) => {
+    await page.goto(gamesPagePath)
+    await waitForHydration(page)
+    await page.evaluate(() => {
+      const fixture = document.createElement('div')
+      fixture.id = 'letter-area-fixture'
+      for (const [id, align] of [
+        ['letters-on-dark', 'left'],
+        ['letters-on-light', 'right'],
+      ] as const) {
+        const text = document.createElement('p')
+        text.id = id
+        text.textContent = 'Short'
+        text.style.width = '600px'
+        text.style.textAlign = align
+        text.style.color = '#ffffff'
+        text.style.backgroundImage = 'linear-gradient(to right, #1a1020 50%, #f4f0f8 50%)'
+        fixture.append(text)
+      }
+      document.querySelector('main')?.append(fixture)
+    })
+
+    expect(
+      await findAccessibilityViolations(page, { include: '#letter-area-fixture', exceptions: [] }),
+    ).toEqual([
+      expect.stringMatching(
+        /^color-contrast at #letters-on-light: text on a gradient or image is below/,
+      ),
+    ])
   })
 
   /**

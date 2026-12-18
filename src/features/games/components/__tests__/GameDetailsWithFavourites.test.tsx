@@ -170,6 +170,27 @@ describe('the save action of the game details', () => {
     expect(saveFavouriteGame).not.toHaveBeenCalled()
   })
 
+  it('clears the typed values when the visitor goes back to the details', async () => {
+    jest.mocked(signInAccount).mockResolvedValue(accountRefused('invalid_credentials', 401))
+    renderGamesPage()
+    const user = await pressSave()
+    await fillCredentials(user)
+    await user.click(within(detailsDialog()).getByRole('button', { name: text.logIn }))
+    expect(await within(detailsDialog()).findByText(text.errors.invalidCredentials)).toBeVisible()
+
+    act(() => {
+      detailsDialog().dispatchEvent(new Event('cancel', { cancelable: true }))
+    })
+    expect(detailsDialog()).toHaveAccessibleName(GAME)
+    await user.click(within(detailsDialog()).getByRole('button', { name: text.saveToFavourites }))
+
+    expect(within(detailsDialog()).getByLabelText(text.alias)).toHaveValue('')
+    expect(within(detailsDialog()).getByLabelText(text.password)).toHaveValue('')
+    expect(
+      within(detailsDialog()).queryByText(text.errors.invalidCredentials),
+    ).not.toBeInTheDocument()
+  })
+
   it('saves at once for an account and shows Saved only after the server confirmed it', async () => {
     signedInAs(newAccountSummary)
     let confirm: () => void = () => undefined

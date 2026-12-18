@@ -2,7 +2,7 @@
 
 A responsive Games page with a mobile header and an account demo in one Next.js application. The first view is the complete catalogue. Visitors can explore it without an account.
 
-**Status on 17 December 2026** — Application scaffold. The page shell shows the background and the Casino Games heading, and the checks below pass. The page sections, the account demo and a production endpoint are not built yet. No credentials are included.
+**Status on 18 December 2026** — The Games page is built and live at https://igames.livingthreadstudios.com/casino, in English and in Finnish (`/fi/casino`): the header with the phone menu, the category strip, the promotions, the catalogue with filters, sort and Load More, the article, the providers and the footer. The account demo is built. Accounts are off on the live site, so a visitor sees the guest preview there; [Authentication and storage](docs/auth.md) tells how to run it with accounts on. No credentials are included.
 
 ## Start here
 
@@ -92,7 +92,7 @@ The gallery shows each primitive of `src/components/ui/` with each variant and s
 | `ProgressBar` | The XP bar of the level strip, desktop and phone |
 | `NavLink` | Header navigation and the phone menu, with the current-page dot |
 | `CarouselDots` | Promotion rail and article panel |
-| `Rail` | The providers panel, the category strip, the promotion rail and the article panel: one row that scrolls inside itself, with an optional fade and, for a fine pointer, previous and next controls, which can show only on hover. An overflow fade shows at an end only while an item is beyond it, with no padding of its own; the providers panel uses it and has no controls. Optional mouse drag with momentum (a flick coasts on, a rail with dots or snapping glides to a slide target, and new input stops it), snapping at the item start, dots that mark the current slide and go to a slide, and an autoplay of at most five seconds of motion each time the rail comes on the screen, which the providers panel uses. The motion functions are in `railMotion.ts` and the autoplay rules in `railAutoplay.ts` |
+| `Rail` | The providers panel, the category strip, the promotion rail and the article panel: one row that scrolls inside itself, with an optional fade and, for a fine pointer, previous and next controls, which can show only on hover. An overflow fade shows at an end only while an item is beyond it, with no padding of its own; the providers panel uses it and has no controls. Optional mouse drag with momentum (a flick coasts on, a rail with dots or snapping glides to a slide target, and new input stops it), snapping at the item start, dots that mark the current slide and go to a slide, `keepCurrentClear`, which keeps the item that holds `aria-current` clear of the fade, and an autoplay of at most five seconds of motion each time the rail comes on the screen, which the providers panel uses. The motion functions are in `railMotion.ts` and the autoplay rules in `railAutoplay.ts` |
 | `Chip` | Category chips: a link with `aria-current` or a toggle with `aria-pressed` |
 | `FilterChip` | An active filter above the results, with a separate remove button |
 | `Checkbox` | Supplier filter rows |

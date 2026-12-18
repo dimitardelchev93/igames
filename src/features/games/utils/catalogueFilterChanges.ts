@@ -45,14 +45,14 @@ export function withoutSupplier(filters: CatalogueFilters, supplier: SupplierId)
   return fromFirstPage({ ...filters, suppliers: filters.suppliers.filter((id) => id !== supplier) })
 }
 
-/** "Clear all" of the chips and of the filter form: each supplier goes. */
+/** "Clear suppliers" of the chips and of the filter form: each supplier goes. */
 export function withoutSuppliers(filters: CatalogueFilters): CatalogueFilters {
   return fromFirstPage({ ...filters, suppliers: [] })
 }
 
 /**
- * "Clear all" of an empty result: the category goes back to All and each
- * supplier goes. The sort order stays.
+ * "Clear all filters" of an empty result: the category goes back to All
+ * and each supplier goes. The sort order stays.
  */
 export function withoutFilters(filters: CatalogueFilters): CatalogueFilters {
   return fromFirstPage({

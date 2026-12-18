@@ -315,6 +315,11 @@ test.describe('Providers rail without step controls', () => {
       await page.mouse.down()
       await page.mouse.move(x - 100, y, { steps: 5 })
       await page.mouse.move(x - 300, y + 40, { steps: 5 })
+      /**
+       * A pointer that rests before the release ends the drag with no coast,
+       * so the next press is a plain click and not the stop of a moving row.
+       */
+      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 150)))
       await page.mouse.up()
 
       expect(await scrollLeftOf(rail)).toBe(300)

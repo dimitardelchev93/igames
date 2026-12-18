@@ -108,6 +108,12 @@ function keepFocusWhereItIs(event: MouseEvent<HTMLButtonElement>) {
   event.preventDefault()
 }
 
+/** The item of the track that holds the current mark, such as the chip of the current category. */
+function currentItemOf(track: HTMLElement): HTMLElement | null {
+  const item = track.querySelector('[aria-current]:not([aria-current="false"])')?.closest('li')
+  return item?.parentElement === track ? item : null
+}
+
 export type RailBehaviourProps = Readonly<{
   controls?: RailControlLabels
   pagination?: RailPagination
@@ -115,6 +121,8 @@ export type RailBehaviourProps = Readonly<{
   snap?: boolean
   /** A mouse can drag the track sideways. */
   mouseDrag?: boolean
+  /** The item that holds `aria-current` is kept clear of the fades; see `Rail`. */
+  keepCurrentClear?: boolean
   /**
    * After a mouse drag a flick coasts on; with pagination or snapping the row
    * glides to a slide target, and with snapping one slide at most.
@@ -138,7 +146,9 @@ export type RailBehaviourProps = Readonly<{
  * With pagination it draws the dots, marks the current slide when the
  * scrolling settles and goes to the slide of a pressed dot; the step controls
  * then go to the previous or the next slide. With a mouse drag, a mouse can
- * drag the track. With autoplay the row moves by itself for a short time.
+ * drag the track. With `keepCurrentClear` it brings the current item clear of
+ * the fades when the rail loads, when the current item changes and when the
+ * width changes. With autoplay the row moves by itself for a short time.
  */
 export function RailBehaviour({
   controls,
@@ -147,6 +157,7 @@ export function RailBehaviour({
   mouseDrag = false,
   dragMomentum = false,
   autoplay = false,
+  keepCurrentClear = false,
   children,
 }: RailBehaviourProps) {
   const anchorRef = useRef<HTMLDivElement>(null)
@@ -301,6 +312,74 @@ export function RailBehaviour({
       resize?.disconnect()
     }
   }, [findTrack, snap, paginated, markSettledSlide])
+
+  useEffect(() => {
+    const track = findTrack()
+    if (!keepCurrentClear || !track) return undefined
+    const rail = track.parentElement ?? track
+    let currentItem = currentItemOf(track)
+    /**
+     * A wheel, a touch, a pointer press or a key in the rail is the visitor's
+     * own move. The rail then leaves the row where the visitor put it until
+     * the current item changes. A scroll event is not such a sign: a resize
+     * that clamps the scroll position sends one too.
+     */
+    let visitorMoved = false
+    const visitorMoves = () => {
+      visitorMoved = true
+    }
+    /**
+     * Keyboard focus in the row is the focus correction's: it keeps the
+     * focused item clear. A focus that a mouse press leaves on another item
+     * does not hold the current item back, for example at Back.
+     */
+    const hasKeyboardFocus = () =>
+      document.activeElement instanceof Element &&
+      track.contains(document.activeElement) &&
+      document.activeElement.matches(':focus-visible')
+    const isBusy = () =>
+      visitorMoved ||
+      hasKeyboardFocus() ||
+      track.hasAttribute(draggingAttribute) ||
+      track.hasAttribute(coastingAttribute)
+    const keepClear = () => {
+      const item = currentItemOf(track)
+      if (!item || isBusy()) return
+      const distance = distanceToClear(track, item)
+      if (distance === 0) return
+      const slideTarget = snap
+        ? slideTargetsOf(track, false)[itemsOf(track).indexOf(item)]
+        : undefined
+      jumpTo(track, slideTarget ?? track.scrollLeft + distance)
+    }
+    const resize = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(keepClear)
+    const followCurrent = () => {
+      const item = currentItemOf(track)
+      if (item === currentItem) return
+      if (currentItem) resize?.unobserve(currentItem)
+      currentItem = item
+      if (item) resize?.observe(item)
+      visitorMoved = false
+      keepClear()
+    }
+    const returnFromHistory = (event: PageTransitionEvent) => {
+      if (event.persisted) keepClear()
+    }
+    const marks = new MutationObserver(followCurrent)
+    marks.observe(track, { subtree: true, attributes: true, attributeFilter: ['aria-current'] })
+    resize?.observe(track)
+    if (currentItem) resize?.observe(currentItem)
+    keepClear()
+    const visitorEvents = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
+    for (const name of visitorEvents) rail.addEventListener(name, visitorMoves, { passive: true })
+    window.addEventListener('pageshow', returnFromHistory)
+    return () => {
+      marks.disconnect()
+      resize?.disconnect()
+      for (const name of visitorEvents) rail.removeEventListener(name, visitorMoves)
+      window.removeEventListener('pageshow', returnFromHistory)
+    }
+  }, [findTrack, keepCurrentClear, snap])
 
   function stepBy(direction: -1 | 1) {
     const track = findTrack()

@@ -4,7 +4,10 @@ import { ArticlePanel } from '@/features/article/components/ArticlePanel'
 import { FooterBackdrop } from '@/features/footer/components/FooterBackdrop'
 import { SiteFooter } from '@/features/footer/components/SiteFooter'
 import type { Catalogue } from '@/features/games/types/catalogue'
-import type { CatalogueAddressState } from '@/features/games/utils/catalogueAddressState'
+import {
+  type CatalogueAddressState,
+  writeCatalogueAddressSearch,
+} from '@/features/games/utils/catalogueAddressState'
 import { GamesPageHeader } from '@/features/header/components/GamesPageHeader'
 import { PromotionsRail } from '@/features/promotions/components/PromotionsRail'
 import { ProvidersPanel } from '@/features/providers/components/ProvidersPanel'
@@ -60,7 +63,13 @@ export function GamesPage({ language, catalogue, initialState }: GamesPageProps)
         }
         article={<ArticlePanel language={language} />}
         providers={<ProvidersPanel language={language} />}
-        footer={<SiteFooter language={language} pagePath={gamesPagePath} />}
+        footer={
+          <SiteFooter
+            language={language}
+            pagePath={gamesPagePath}
+            switchSearch={writeCatalogueAddressSearch(initialState, catalogue, '')}
+          />
+        }
         footerBackdrop={<FooterBackdrop />}
         background={<PageTexture />}
       />
