@@ -1,13 +1,13 @@
 @use 'sass/focus';
 
 /**
- * The tile frame: a 1 px warm line and the art inset inside it. The art
- * keeps the ratio of the picture, so the tile height follows its column.
+ * The tile frame: a 1 px warm line and the 2.23 px art inset inside it. The
+ * art keeps the ratio of the picture, so the tile height follows its column.
  */
 .tile {
   position: relative;
   display: block;
-  padding: calc(var(--space-tile-art-inset) - var(--stroke-standard));
+  padding: var(--space-tile-art-inset);
   background: var(--surface-tile);
   border: var(--stroke-standard) solid var(--color-tile-border);
   border-radius: var(--radius-lg);

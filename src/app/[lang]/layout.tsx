@@ -6,11 +6,14 @@ import {
   mergeRepeatedSlashesScript,
 } from '@/components/layout/addressCleanup'
 import { mainContentId } from '@/config/landmarks'
+import { sessionHintScript, sessionHintScriptId } from '@/features/account/sessionHintScript'
 import { SiteFontPreloads } from '@/fonts/SiteFontPreloads'
 import { getDictionary } from '@/i18n/dictionaryLoader'
 import { languages } from '@/i18n/languages'
 import { readRouteLanguage } from '@/i18n/routeLanguage'
 import '@/sass/global.scss'
+
+import { SiteAccountProvider } from './SiteAccountProvider'
 
 /**
  * The root layout of each page. The language is the first segment of the
@@ -36,7 +39,7 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children, params }: LayoutProps<'/[lang]'>) {
   const language = await readRouteLanguage(params)
-  const { common } = getDictionary(language)
+  const { common, account } = getDictionary(language)
 
   return (
     <html lang={language}>
@@ -45,10 +48,15 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[la
         <Script id={addressCleanupScriptId} strategy="beforeInteractive">
           {mergeRepeatedSlashesScript}
         </Script>
+        <Script id={sessionHintScriptId} strategy="beforeInteractive">
+          {sessionHintScript}
+        </Script>
         <a className="skip-link" href={`#${mainContentId}`}>
           {common.skipToContent}
         </a>
-        {children}
+        <SiteAccountProvider language={language} text={account}>
+          {children}
+        </SiteAccountProvider>
       </body>
     </html>
   )

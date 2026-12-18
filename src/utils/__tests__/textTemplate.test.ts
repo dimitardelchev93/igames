@@ -1,9 +1,9 @@
 import { englishDictionary } from '@/i18n/dictionaries/en'
 import { finnishDictionary } from '@/i18n/dictionaries/fi'
 
-import { countedText, fillTemplate } from '../catalogueText'
+import { countedText, fillTemplate } from '../textTemplate'
 
-describe('catalogue text', () => {
+describe('text template', () => {
   it('fills each place and leaves a place with no value', () => {
     expect(fillTemplate('{shown} of {total}', { shown: 40, total: 73 })).toBe('40 of 73')
     expect(fillTemplate('Remove {name}', {})).toBe('Remove {name}')

@@ -13,13 +13,14 @@ import { createConcurrencyLimiter } from '../../limits/concurrencyLimiter'
 import { createRateLimiter } from '../../limits/rateLimiter'
 import { runAccountMaintenance } from '../../maintenance/accountMaintenance'
 import { insertSession, isActiveSession } from '../../sessions/sessionStore'
-import type { SessionService } from '../../sessions/sessionService'
+import type { AuthenticatedSession, SessionService } from '../../sessions/sessionService'
 import { createAccountService } from '../accountService'
 import {
   countRegisteredAccounts,
   findAccountByAlias,
   hasDemoAccount,
   insertAccount,
+  type AccountRecord,
 } from '../accountStore'
 import { initialsFromAlias, isAlias, normalizeAlias } from '../aliasRule'
 import { seedDemoAccount } from '../demoAccountSeed'
@@ -29,6 +30,7 @@ import { MILLISECONDS_PER_DAY } from '@/lib/server/clock'
 import { TEST_START_TIME } from '@/lib/server/__tests__/testTime'
 
 const NOW = TEST_START_TIME
+const LIMIT_WINDOW_MS = 10
 const DEMO = { alias: 'demo-tester', passwordHash: 'placeholder-hash-for-tests' }
 let test: TestDatabase
 let nextId = 0
@@ -184,12 +186,32 @@ describe('runAccountMaintenance', () => {
 })
 
 /**
- * A service over the test database. Its hash queue counts each password
- * check, and the hash of the unknown alias is a cheap hand-made hash text.
+ * A cheap hash text of the real form, so a password check takes milliseconds
+ * and a test can run many of them.
  */
-function createTestService(unknownAliasHash = 'placeholder-hash-for-tests') {
-  const clock = () => NOW
-  const limiter = createConcurrencyLimiter({ maximumRunning: 2, maximumWaiting: 8 })
+function cheapHash(password: string): string {
+  const salt = Buffer.from('fedcba9876543210')
+  const key = scryptSync(password, salt, 32, { N: 1024, r: 8, p: 1 })
+  const encode = (bytes: Buffer) => bytes.toString('base64').replace(/=+$/, '')
+  return `$scrypt$ln=10,r=8,p=1$${encode(salt)}$${encode(key)}`
+}
+
+/**
+ * A service over the test database. Its hash queue counts each password
+ * check that runs, and the hash of the unknown alias is a cheap hash text.
+ */
+function createTestService(
+  options: {
+    unknownAliasHash?: string
+    hashQueue?: { maximumRunning: number; maximumWaiting: number }
+    clock?: { now: number }
+  } = {},
+) {
+  const time = options.clock ?? { now: NOW }
+  const clock = () => time.now
+  const limiter = createConcurrencyLimiter(
+    options.hashQueue ?? { maximumRunning: 2, maximumWaiting: 8 },
+  )
   const hashChecks = { count: 0 }
   const service = createAccountService({
     database: test.database,
@@ -199,19 +221,20 @@ function createTestService(unknownAliasHash = 'placeholder-hash-for-tests') {
     } as unknown as SessionService,
     hashQueue: {
       load: limiter.load,
-      run: (task) => {
-        hashChecks.count += 1
-        return limiter.run(task)
-      },
+      run: (task) =>
+        limiter.run(() => {
+          hashChecks.count += 1
+          return task()
+        }),
     },
     rateLimiters: {
-      signInByAddressAndAlias: createRateLimiter({ limit: 5, windowMs: 1, clock }),
-      signInByAddress: createRateLimiter({ limit: 20, windowMs: 1, clock }),
-      registrationByAddress: createRateLimiter({ limit: 3, windowMs: 1, clock }),
+      signInByAddressAndAlias: createRateLimiter({ limit: 5, windowMs: LIMIT_WINDOW_MS, clock }),
+      signInByAddress: createRateLimiter({ limit: 20, windowMs: LIMIT_WINDOW_MS, clock }),
+      registrationByAddress: createRateLimiter({ limit: 3, windowMs: LIMIT_WINDOW_MS, clock }),
     },
     isKnownGameId: () => Promise.resolve(false),
     createAccountId: newId,
-    unknownAliasHash,
+    unknownAliasHash: options.unknownAliasHash ?? 'placeholder-hash-for-tests',
   })
   return { service, hashChecks }
 }
@@ -237,12 +260,6 @@ describe('registration limit', () => {
 
 describe('equal work at sign-in', () => {
   it('runs one hash of the same cost for an unknown alias as for a known one', async () => {
-    const cheapHash = (password: string) => {
-      const salt = Buffer.from('fedcba9876543210')
-      const key = scryptSync(password, salt, 32, { N: 1024, r: 8, p: 1 })
-      const encode = (bytes: Buffer) => bytes.toString('base64').replace(/=+$/, '')
-      return `$scrypt$ln=10,r=8,p=1$${encode(salt)}$${encode(key)}`
-    }
     insertAccount(test.database, {
       id: newId(),
       alias: 'known-alias',
@@ -252,7 +269,9 @@ describe('equal work at sign-in', () => {
       profile: NEW_ACCOUNT_PROFILE,
       now: NOW,
     })
-    const { service, hashChecks } = createTestService(cheapHash('a-random-password'))
+    const { service, hashChecks } = createTestService({
+      unknownAliasHash: cheapHash('a-random-password'),
+    })
     const attempt = (alias: string) =>
       service.signIn({ alias, password: 'a-guess-1234', clientAddress: '203.0.113.2' })
 
@@ -261,5 +280,216 @@ describe('equal work at sign-in', () => {
     expect(await attempt('unknown-alias')).toEqual({ kind: 'invalid_credentials' })
     expect(hashChecks.count).toBe(2)
     expect(await attempt('a-random-password')).toEqual({ kind: 'invalid_credentials' })
+  })
+})
+
+describe('sign-in and deletion limits under parallel requests', () => {
+  const ADDRESS = '203.0.113.9'
+  const REAL_PASSWORD = 'the-real-password'
+  const RATE_LIMITED = { kind: 'rate_limited', retryAfterSeconds: 1 }
+
+  function insertKnownAccount(alias: string): AccountRecord {
+    insertAccount(test.database, {
+      id: newId(),
+      alias,
+      passwordHash: cheapHash(REAL_PASSWORD),
+      isDemo: false,
+      initials: 'KA',
+      profile: NEW_ACCOUNT_PROFILE,
+      now: NOW,
+    })
+    const account = findAccountByAlias(test.database, alias)
+    if (!account) {
+      throw new Error('The test account is not in the database.')
+    }
+    return account
+  }
+
+  function sessionOf(account: AccountRecord): AuthenticatedSession {
+    return { account, sessionId: 'session-1' }
+  }
+
+  it('lets five parallel wrong passwords for one address and alias reach the hash, and refuses the sixth', async () => {
+    insertKnownAccount('known-alias')
+    const { service, hashChecks } = createTestService({
+      unknownAliasHash: cheapHash('a-random-password'),
+    })
+
+    const outcomes = await Promise.all(
+      Array.from({ length: 10 }, (_, index) =>
+        service.signIn({
+          alias: 'known-alias',
+          password: `guess-${index}-x`,
+          clientAddress: ADDRESS,
+        }),
+      ),
+    )
+
+    expect(hashChecks.count).toBe(5)
+    expect(outcomes.slice(0, 5)).toEqual(Array(5).fill({ kind: 'invalid_credentials' }))
+    expect(outcomes[5]).toEqual(RATE_LIMITED)
+    expect(outcomes.slice(5)).toEqual(Array(5).fill(RATE_LIMITED))
+  })
+
+  it('gives an unknown alias the same answers and the same hash work under parallel tries', async () => {
+    const { service, hashChecks } = createTestService({
+      unknownAliasHash: cheapHash('a-random-password'),
+    })
+
+    const outcomes = await Promise.all(
+      Array.from({ length: 10 }, (_, index) =>
+        service.signIn({
+          alias: 'unknown-alias',
+          password: `guess-${index}-x`,
+          clientAddress: ADDRESS,
+        }),
+      ),
+    )
+
+    expect(hashChecks.count).toBe(5)
+    expect(outcomes.slice(0, 5)).toEqual(Array(5).fill({ kind: 'invalid_credentials' }))
+    expect(outcomes.slice(5)).toEqual(Array(5).fill(RATE_LIMITED))
+  })
+
+  it('lets twenty parallel wrong passwords for one address reach the hash, over many aliases', async () => {
+    const { service, hashChecks } = createTestService({
+      unknownAliasHash: cheapHash('a-random-password'),
+      hashQueue: { maximumRunning: 2, maximumWaiting: 100 },
+    })
+
+    const outcomes = await Promise.all(
+      Array.from({ length: 30 }, (_, index) =>
+        service.signIn({
+          alias: `alias-${index}`,
+          password: 'a-guess-1234',
+          clientAddress: ADDRESS,
+        }),
+      ),
+    )
+
+    expect(hashChecks.count).toBe(20)
+    expect(outcomes.slice(20)).toEqual(Array(10).fill(RATE_LIMITED))
+  })
+
+  it('lets five parallel wrong passwords at deletion reach the hash, and refuses the sixth', async () => {
+    const account = insertKnownAccount('known-alias')
+    const { service, hashChecks } = createTestService()
+
+    const outcomes = await Promise.all(
+      Array.from({ length: 10 }, (_, index) =>
+        service.deleteAccount(sessionOf(account), {
+          password: `guess-${index}-x`,
+          clientAddress: ADDRESS,
+        }),
+      ),
+    )
+
+    expect(hashChecks.count).toBe(5)
+    expect(outcomes.slice(0, 5)).toEqual(Array(5).fill({ kind: 'invalid_credentials' }))
+    expect(outcomes.slice(5)).toEqual(Array(5).fill(RATE_LIMITED))
+    expect(findAccountByAlias(test.database, 'known-alias')).not.toBeNull()
+  })
+
+  it('does not count a correct password at deletion as a failure', async () => {
+    insertAccount(test.database, {
+      id: newId(),
+      alias: 'the-demo',
+      passwordHash: cheapHash(REAL_PASSWORD),
+      isDemo: true,
+      initials: 'AP',
+      profile: NEW_ACCOUNT_PROFILE,
+      now: NOW,
+    })
+    const demo = findAccountByAlias(test.database, 'the-demo')
+    if (!demo) {
+      throw new Error('The demo account is not in the database.')
+    }
+    const { service } = createTestService({ unknownAliasHash: cheapHash('a-random-password') })
+
+    for (let index = 0; index < 20; index += 1) {
+      expect(
+        await service.deleteAccount(sessionOf(demo), {
+          password: REAL_PASSWORD,
+          clientAddress: ADDRESS,
+        }),
+      ).toEqual({ kind: 'demo_account_protected' })
+    }
+    expect(
+      await service.signIn({
+        alias: 'other-alias',
+        password: 'a-guess-1234',
+        clientAddress: ADDRESS,
+      }),
+    ).toEqual({ kind: 'invalid_credentials' })
+  })
+
+  it('does not count a try for one alias when the limit of the address refused it', async () => {
+    const clock = { now: NOW }
+    const { service } = createTestService({
+      unknownAliasHash: cheapHash('a-random-password'),
+      hashQueue: { maximumRunning: 2, maximumWaiting: 100 },
+      clock,
+    })
+    const attempt = (alias: string) =>
+      service.signIn({ alias, password: 'a-guess-1234', clientAddress: ADDRESS })
+
+    await Promise.all(Array.from({ length: 20 }, (_, index) => attempt(`alias-${index}`)))
+    clock.now += LIMIT_WINDOW_MS / 2
+    for (let index = 0; index < 5; index += 1) {
+      expect(await attempt('refused-alias')).toEqual(RATE_LIMITED)
+    }
+    clock.now += LIMIT_WINDOW_MS / 2
+
+    expect(await attempt('refused-alias')).toEqual({ kind: 'invalid_credentials' })
+  })
+
+  it('signs in a correct password among parallel wrong ones, and does not lock that visitor out after it', async () => {
+    insertKnownAccount('known-alias')
+    const { service } = createTestService({ unknownAliasHash: cheapHash('a-random-password') })
+    const attempt = (password: string) =>
+      service.signIn({ alias: 'known-alias', password, clientAddress: ADDRESS })
+
+    const outcomes = await Promise.all([
+      attempt('guess-1-x'),
+      attempt('guess-2-x'),
+      attempt('guess-3-x'),
+      attempt('guess-4-x'),
+      attempt(REAL_PASSWORD),
+    ])
+
+    expect(outcomes.slice(0, 4)).toEqual(Array(4).fill({ kind: 'invalid_credentials' }))
+    expect(outcomes[4]).toMatchObject({ kind: 'signed_in' })
+    expect(await attempt(REAL_PASSWORD)).toMatchObject({ kind: 'signed_in' })
+  })
+
+  it('counts neither a correct password nor a try that the full hash queue refused', async () => {
+    insertKnownAccount('known-alias')
+    const { service, hashChecks } = createTestService({
+      unknownAliasHash: cheapHash('a-random-password'),
+      hashQueue: { maximumRunning: 2, maximumWaiting: 0 },
+    })
+    const attempt = (alias: string, password: string) =>
+      service.signIn({ alias, password, clientAddress: ADDRESS })
+
+    const burst = await Promise.all(
+      Array.from({ length: 4 }, (_, index) => attempt('known-alias', `guess-${index}-x`)),
+    )
+    expect(burst.filter((outcome) => outcome.kind === 'server_busy')).toHaveLength(2)
+    expect(hashChecks.count).toBe(2)
+
+    for (let index = 0; index < 3; index += 1) {
+      expect(await attempt('other-alias', `guess-${index}-x`)).toEqual({
+        kind: 'invalid_credentials',
+      })
+    }
+    for (let index = 0; index < 20; index += 1) {
+      expect(await attempt('known-alias', REAL_PASSWORD)).toMatchObject({ kind: 'signed_in' })
+    }
+    for (let index = 0; index < 15; index += 1) {
+      expect(await attempt(`alias-${index}`, 'a-guess-1234')).toEqual({
+        kind: 'invalid_credentials',
+      })
+    }
+    expect(await attempt('last-alias', 'a-guess-1234')).toEqual(RATE_LIMITED)
   })
 })

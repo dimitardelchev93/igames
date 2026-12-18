@@ -1,3 +1,4 @@
+import { accountGalleryEntry } from '../entries/AccountEntry'
 import { articleGalleryEntry } from '../entries/ArticleEntry'
 import { avatarGalleryEntry } from '../entries/AvatarEntry'
 import { badgeGalleryEntry } from '../entries/BadgeEntry'
@@ -49,6 +50,7 @@ export const galleryEntries: readonly GalleryEntry[] = [
   articleGalleryEntry,
   pageTextureGalleryEntry,
   headerGalleryEntry,
+  accountGalleryEntry,
   footerFoundationsGalleryEntry,
   footerGalleryEntry,
   providersGalleryEntry,

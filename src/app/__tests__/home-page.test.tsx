@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 
 import HomeRoute, { generateMetadata } from '../[lang]/page'
 
+import { renderInLayout } from './layoutRender'
 import { pageProps } from './pageProps'
 import type * as SiteFooterStandIn from './SiteFooterStandIn'
 
@@ -11,7 +12,7 @@ jest.mock('@/features/footer/components/SiteFooter', () =>
 
 describe('Home page route', () => {
   it('shows Homepage as the only level-one heading inside main', async () => {
-    render(await HomeRoute(pageProps({ lang: 'en' })))
+    renderInLayout(await HomeRoute(pageProps({ lang: 'en' })), 'en')
 
     const headings = screen.getAllByRole('heading', { level: 1 })
     expect(headings).toHaveLength(1)
@@ -21,20 +22,20 @@ describe('Home page route', () => {
   })
 
   it('links to the Games page with the words Casino Games', async () => {
-    render(await HomeRoute(pageProps({ lang: 'en' })))
+    renderInLayout(await HomeRoute(pageProps({ lang: 'en' })), 'en')
 
     expect(screen.getByRole('link', { name: 'Casino Games' })).toHaveAttribute('href', '/casino')
   })
 
   it('gives the Finnish page Finnish names and Finnish addresses', async () => {
-    render(await HomeRoute(pageProps({ lang: 'fi' })))
+    renderInLayout(await HomeRoute(pageProps({ lang: 'fi' })), 'fi')
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Etusivu')
     expect(screen.getByRole('link', { name: 'Kasinopelit' })).toHaveAttribute('href', '/fi/casino')
   })
 
   it('puts the site footer in the footer landmark', async () => {
-    render(await HomeRoute(pageProps({ lang: 'en' })))
+    renderInLayout(await HomeRoute(pageProps({ lang: 'en' })), 'en')
 
     expect(screen.getByRole('contentinfo')).toHaveTextContent('Site footer')
   })

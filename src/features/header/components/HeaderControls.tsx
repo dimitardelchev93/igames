@@ -1,16 +1,18 @@
 'use client'
 
-import { useCallback, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
 import { IconButton } from '@/components/ui/IconButton'
 import { PopoverPanel, usePopover } from '@/components/ui/Popover'
 import { ReferenceIcon } from '@/components/ui/ReferenceIcon'
+import { accountTriggerAttribute } from '@/config/accountAttributes'
 
 import { readAccountValues, type AccountDisplay } from '../accountDisplay'
 import type { HeaderAddresses, NavigationLink } from '../headerNavigation'
 import { describeUnread, type AccountText, type HeaderText } from '../headerText'
+import { useAccountDisplay, type AccountItemList } from '../hooks/useAccountDisplay'
 import styles from './HeaderControls.module.scss'
 import {
   AccountPanelContent,
@@ -21,6 +23,7 @@ import {
 import { PhoneMenu, type PhoneMenuView } from './PhoneMenu'
 
 export type HeaderControlsProps = Readonly<{
+  /** What the header shows when no account provider is above it. */
   account: AccountDisplay
   text: HeaderText
   accountText: AccountText
@@ -32,20 +35,44 @@ export type HeaderControlsProps = Readonly<{
   accountActions?: ReactNode
 }>
 
+/** One read state for each visitor: a sign-in or a sign-out starts a new one. */
+function visitorKey(account: AccountDisplay): string {
+  return account.status === 'account' ? `account:${account.alias}` : account.status
+}
+
 /**
  * The counts of unread rewards and notifications. Opening a list marks its
- * items as read: for a guest the read state lives in the page until it
- * reloads.
+ * items as read. For a signed-in account the page stores the marks through
+ * `onListOpened`, and the counts of the display are the only truth: a mark
+ * that the server does not confirm counts again, and the next opening tries
+ * it again. For a guest, and with no page to store the marks, the read state
+ * lives in the header until the page reloads.
  */
-function useUnreadCounts(account: AccountDisplay) {
+function useUnreadCounts(
+  account: AccountDisplay,
+  onListOpened: ((list: AccountItemList) => void) | undefined,
+) {
   const values = readAccountValues(account)
-  const [read, setRead] = useState({ rewards: false, notifications: false })
+  const key = visitorKey(account)
+  const [read, setRead] = useState({ key, rewards: false, notifications: false })
+  const current = read.key === key ? read : { key, rewards: false, notifications: false }
+  const pageStoresMarks = account.status === 'account' && onListOpened !== undefined
+  const readInHeader = (list: AccountItemList) => !pageStoresMarks && current[list]
   return {
-    rewards: values === null || read.rewards ? 0 : values.unreadRewards,
-    notifications: values === null || read.notifications ? 0 : values.unreadNotifications,
-    markRead: useCallback((list: 'rewards' | 'notifications') => {
-      setRead((current) => (current[list] ? current : { ...current, [list]: true }))
-    }, []),
+    rewards: values === null || readInHeader('rewards') ? 0 : values.unreadRewards,
+    notifications:
+      values === null || readInHeader('notifications') ? 0 : values.unreadNotifications,
+    markRead: (list: AccountItemList) => {
+      if (pageStoresMarks) {
+        onListOpened(list)
+        return
+      }
+      if (current[list]) {
+        return
+      }
+      setRead({ ...current, [list]: true })
+      onListOpened?.(list)
+    },
   }
 }
 
@@ -59,7 +86,7 @@ function useUnreadCounts(account: AccountDisplay) {
  * paints a part of it and moves the rest later.
  */
 export function HeaderControls({
-  account,
+  account: accountFallback,
   text,
   accountText,
   links,
@@ -67,9 +94,28 @@ export function HeaderControls({
   depositLabel,
   accountActions,
 }: HeaderControlsProps) {
+  const {
+    display: account,
+    onListOpened,
+    onListRetry,
+    accountDialogOpen = false,
+  } = useAccountDisplay(accountFallback)
+  const lists = account.status === 'account' ? account.lists : undefined
+  const listFailedText = (failed: string) => ({
+    loading: accountText.listLoading,
+    failed,
+    retry: accountText.retry,
+  })
   const values = readAccountValues(account)
-  const unread = useUnreadCounts(account)
+  const unread = useUnreadCounts(account, onListOpened)
   const [menuView, setMenuView] = useState<PhoneMenuView | null>(null)
+  const [seenAccountDialogOpen, setSeenAccountDialogOpen] = useState(accountDialogOpen)
+  if (accountDialogOpen !== seenAccountDialogOpen) {
+    setSeenAccountDialogOpen(accountDialogOpen)
+    if (accountDialogOpen) {
+      setMenuView(null)
+    }
+  }
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const controlsRef = useRef<HTMLDivElement>(null)
   const focusMenuButton = useCallback(() => menuButtonRef.current, [])
@@ -81,6 +127,7 @@ export function HeaderControls({
     [],
   )
 
+  const accountPopover = usePopover({ returnFocus: focusMenuButton })
   const accountPanel = (
     <AccountPanelContent
       account={account}
@@ -94,6 +141,9 @@ export function HeaderControls({
     <ItemListPanelContent
       text={text}
       items={values?.rewardItems ?? []}
+      status={lists?.rewards}
+      readText={listFailedText(accountText.rewardsFailed)}
+      onRetry={() => onListRetry?.('rewards')}
       emptyText={text.rewardsEmpty}
       linkText={text.openRewards}
       href={addresses.rewards}
@@ -103,6 +153,9 @@ export function HeaderControls({
     <ItemListPanelContent
       text={text}
       items={values?.notificationItems ?? []}
+      status={lists?.notifications}
+      readText={listFailedText(accountText.notificationsFailed)}
+      onRetry={() => onListRetry?.('notifications')}
       emptyText={text.infoCentreEmpty}
       linkText={text.openInfoCentre}
       href={addresses.infoCentre}
@@ -118,7 +171,18 @@ export function HeaderControls({
     returnFocus: focusMenuButton,
     onOpenChange: (open) => open && unread.markRead('notifications'),
   })
-  const accountPopover = usePopover({ returnFocus: focusMenuButton })
+  const closeAccountPanel = accountPopover.close
+
+  /**
+   * An account action opens a dialog of the account: the account panel
+   * closes, so one layer is open. An engine with the popover API hides the
+   * panel by itself when the dialog opens; this covers the other engines.
+   */
+  useEffect(() => {
+    if (accountDialogOpen) {
+      closeAccountPanel()
+    }
+  }, [accountDialogOpen, closeAccountPanel])
 
   const openMenuView = (view: PhoneMenuView) => {
     if (view === 'rewards') unread.markRead('rewards')
@@ -158,6 +222,7 @@ export function HeaderControls({
           variant="plain"
           label={text.myAccount}
           className={styles.accountButton}
+          {...{ [accountTriggerAttribute]: '' }}
           aria-busy={values === null ? true : undefined}
         >
           <Avatar initials={values?.initials} />
@@ -168,6 +233,7 @@ export function HeaderControls({
         variant="plain"
         label={text.menu}
         className={styles.menuButton}
+        {...{ [accountTriggerAttribute]: '' }}
         aria-haspopup="dialog"
         aria-expanded={menuView !== null}
         onClick={() => setMenuView('menu')}

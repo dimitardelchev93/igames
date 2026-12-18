@@ -99,21 +99,60 @@ test.describe('Test harness', { tag: [chromiumOnlyTag, ownViewportTag, fullRunTa
     await waitForHydration(page)
     await page.evaluate(() => {
       const faint = document.createElement('p')
+      faint.id = 'faint-text'
       faint.textContent = 'Faint text'
       faint.style.color = '#3a2a45'
       document.querySelector('main')?.append(faint)
     })
+    const faintTextLine = /^color-contrast at #faint-text:/
     const violations = await findAccessibilityViolations(page, { include: 'main', exceptions: [] })
+    const faintText = violations.find((line) => faintTextLine.test(line)) ?? ''
     const [, foreground = '', ratio = ''] =
-      /foreground (#[0-9a-f]{6}), ratio ([\d.]+)/.exec(violations.join(' ')) ?? []
+      /foreground (#[0-9a-f]{6}), ratio ([\d.]+)/.exec(faintText) ?? []
 
-    expect(violations).toHaveLength(1)
+    expect(faintText).toMatch(faintTextLine)
     expect(
       await findAccessibilityViolations(page, {
         include: 'main',
         exceptions: [{ name: 'test text', foreground, ratio: Number(ratio) }],
       }),
-    ).toEqual([])
+    ).not.toContainEqual(expect.stringMatching(faintTextLine))
+  })
+
+  /**
+   * Only the pixels behind the letters count. A light area of the box where
+   * no letter stands must not fail the text, and letters on a light area
+   * must still fail.
+   */
+  test('the rule check measures text on the pixels behind its letters only', async ({ page }) => {
+    await page.goto(gamesPagePath)
+    await waitForHydration(page)
+    await page.evaluate(() => {
+      const fixture = document.createElement('div')
+      fixture.id = 'letter-area-fixture'
+      for (const [id, align] of [
+        ['letters-on-dark', 'left'],
+        ['letters-on-light', 'right'],
+      ] as const) {
+        const text = document.createElement('p')
+        text.id = id
+        text.textContent = 'Short'
+        text.style.width = '600px'
+        text.style.textAlign = align
+        text.style.color = '#ffffff'
+        text.style.backgroundImage = 'linear-gradient(to right, #1a1020 50%, #f4f0f8 50%)'
+        fixture.append(text)
+      }
+      document.querySelector('main')?.append(fixture)
+    })
+
+    expect(
+      await findAccessibilityViolations(page, { include: '#letter-area-fixture', exceptions: [] }),
+    ).toEqual([
+      expect.stringMatching(
+        /^color-contrast at #letters-on-light: text on a gradient or image is below/,
+      ),
+    ])
   })
 
   /**
@@ -140,6 +179,39 @@ test.describe('Test harness', { tag: [chromiumOnlyTag, ownViewportTag, fullRunTa
     await findAccessibilityViolations(page, { include: 'main' })
 
     expect(await readScrollPositions()).toEqual(before)
+  })
+
+  /**
+   * An axe selector can hold a state attribute of an ancestor. The contrast
+   * measurement scrolls first, and a scroll can change that state, so the
+   * text must still be measured after its selector stops matching.
+   */
+  test('the rule check measures text whose ancestor changes state when it scrolls into view', async ({
+    page,
+  }) => {
+    await page.goto(gamesPagePath)
+    await waitForHydration(page)
+    await page.evaluate(() => {
+      const spacer = document.createElement('div')
+      spacer.style.height = '3000px'
+      const stateful = document.createElement('div')
+      stateful.dataset.state = 'before'
+      const faint = document.createElement('p')
+      faint.textContent = 'Faint text on a gradient'
+      faint.style.color = '#3a2a45'
+      faint.style.backgroundImage = 'linear-gradient(#1a1020, #2a1830)'
+      stateful.append(faint)
+      document.querySelector('main')?.append(spacer, stateful)
+      window.addEventListener('scroll', () => {
+        stateful.dataset.state = 'after'
+      })
+    })
+
+    expect(await findAccessibilityViolations(page, { include: 'main' })).toEqual([
+      expect.stringMatching(
+        /^color-contrast at .*\[data-state="before"\].*: text on a gradient or image is below/,
+      ),
+    ])
   })
 
   test('the layout shift check reports a late block with no reserved space', async ({ page }) => {

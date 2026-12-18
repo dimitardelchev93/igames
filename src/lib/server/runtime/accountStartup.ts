@@ -6,7 +6,7 @@ import type { DatabaseSync } from 'node:sqlite'
 
 import { createAccountService, type AccountService } from '../accounts/accountService'
 import { seedDemoAccount } from '../accounts/demoAccountSeed'
-import { logAccountsFault, logAccountsLine } from '../accountsLog'
+import { logAccountsFault, logAccountsLine, logAccountsWarning } from '../accountsLog'
 import type { KnownGameIdCheck } from '../catalogue/knownGameIds'
 import type { Clock } from '../clock'
 import { backupFolder, createDatabaseBackup } from '../database/databaseBackups'
@@ -133,7 +133,13 @@ export async function startAccountsOn(
         isKnownGameId,
         createAccountId: randomUUID,
       })
-      logAccountsLine(`demo account: ${seeded}`)
+      if (seeded === 'alias_taken') {
+        logAccountsWarning(
+          'demo account: alias_taken; a registered account has the demo alias, so no demo account was made and that account is unchanged',
+        )
+      } else {
+        logAccountsLine(`demo account: ${seeded}`)
+      }
     } else {
       logAccountsLine(
         `demo account: not seeded (${settings.demoAccountSkipReason ?? 'demo_settings_absent'})`,

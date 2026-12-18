@@ -30,10 +30,78 @@
 /**
  * The sidebar list keeps the reference height and scrolls inside itself.
  * It is a scroll container that holds focusable boxes, so the keyboard
- * reaches each one.
+ * reaches each one. At rest it shows no scrollbar, as in the reference.
+ * While the pointer is over it, focus is inside it or a finger holds it, an
+ * edge where more names wait fades out: a cue that takes no layout space. A
+ * focused box scrolls clear of the cue.
  */
 .scrollingList {
   max-block-size: var(--size-supplier-list);
   overflow-y: auto;
   overscroll-behavior: contain;
+  scroll-padding-block: var(--size-scroll-cue);
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  &:hover,
+  &:focus-within,
+  &:active {
+    --supplier-cue-end: var(--size-scroll-cue);
+
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      black var(--supplier-cue-start),
+      black calc(100% - var(--supplier-cue-end)),
+      transparent
+    );
+  }
+
+  /**
+   * Where the scroll position can drive an animation, each cue shows only at
+   * an edge that has more names beyond it. Elsewhere the end cue stays.
+   */
+  @supports (animation-timeline: scroll()) {
+    &:hover,
+    &:focus-within,
+    &:active {
+      animation: supplier-scroll-cue linear both;
+      animation-timeline: scroll(self block);
+    }
+  }
+}
+
+@property --supplier-cue-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --supplier-cue-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@keyframes supplier-scroll-cue {
+  0% {
+    --supplier-cue-start: 0;
+    --supplier-cue-end: var(--size-scroll-cue);
+  }
+
+  15% {
+    --supplier-cue-start: var(--size-scroll-cue);
+  }
+
+  85% {
+    --supplier-cue-end: var(--size-scroll-cue);
+  }
+
+  100% {
+    --supplier-cue-start: var(--size-scroll-cue);
+    --supplier-cue-end: 0;
+  }
 }

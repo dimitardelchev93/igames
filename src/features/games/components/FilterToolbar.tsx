@@ -5,7 +5,7 @@ import type { RefObject } from 'react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { useCatalogue } from '@/features/games/hooks/useCatalogue'
-import { fillTemplate } from '@/features/games/utils/catalogueText'
+import { fillTemplate } from '@/utils/textTemplate'
 import {
   filterControlAttribute,
   filtersButtonControlName,
