@@ -4,7 +4,8 @@
  * The title and its brush stroke sit 10 px inside the heading block, as in
  * the reference. Where the sidebar is absent, the block keeps only its top
  * and bottom inset, so the title starts on the edge of the content below it.
- * The stroke starts at the left edge of the title, 4 px below the line box of
+ * The title takes the width of the block, so a long word can break. The
+ * stroke starts at the left edge of the title, 4 px below the line box of
  * its last line, at its own size. A narrow window can make it smaller, never
  * larger.
  */
@@ -12,7 +13,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
-  align-items: start;
   padding-block: var(--space-games-heading-inset);
 
   @include breakpoints.container-up(filters-sidebar) {
@@ -22,6 +22,7 @@
 
 .underline {
   display: block;
+  align-self: start;
   max-inline-size: 100%;
   block-size: auto;
 }
