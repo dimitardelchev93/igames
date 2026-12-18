@@ -149,6 +149,74 @@ for (const { language, path, text, spotlight, details } of pages) {
   })
 }
 
+/**
+ * The lowest contrast of white text on the pixels of one box of the page:
+ * the luminance of the brightest pixel against white.
+ */
+async function readLowestWhiteContrast(page: Page, box: DOMRect): Promise<number> {
+  const picture = await page.screenshot({ clip: box })
+  return page.evaluate(async (data) => {
+    const bitmap = await createImageBitmap(
+      await (await fetch(`data:image/png;base64,${data}`)).blob(),
+    )
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('No 2D canvas')
+    context.drawImage(bitmap, 0, 0)
+    const pixels = context.getImageData(0, 0, bitmap.width, bitmap.height).data
+    const linear = (value: number) => {
+      const channel = value / 255
+      return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+    }
+    let brightest = 0
+    for (let index = 0; index < pixels.length; index += 4) {
+      const luminance =
+        0.2126 * linear(pixels[index] ?? 0) +
+        0.7152 * linear(pixels[index + 1] ?? 0) +
+        0.0722 * linear(pixels[index + 2] ?? 0)
+      brightest = Math.max(brightest, luminance)
+    }
+    return 1.05 / (brightest + 0.05)
+  }, picture.toString('base64'))
+}
+
+/**
+ * A long narrow title can reach the end of its ink block. The ink must stay
+ * solid under its letters there, so the test reads the line of each title
+ * that reaches furthest to the end, with the letters hidden.
+ */
+test.describe('Narrow promotion titles', { tag: [chromiumOnlyTag, ownViewportTag] }, () => {
+  for (const { language, path, text } of pages) {
+    for (const width of [280, 320]) {
+      test(`stand on solid ink in ${language} at ${width} px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 })
+        await page.goto(path)
+        const items = railOf(page, text).getByRole('listitem')
+        await expect(items).toHaveCount(4)
+
+        for (const item of await items.all()) {
+          await item.scrollIntoViewIfNeeded()
+          await item.evaluate((element) =>
+            Promise.all([...element.querySelectorAll('img')].map((image) => image.decode())),
+          )
+          const lineEnd = await item.locator('p[data-size]').evaluate((title) => {
+            const range = document.createRange()
+            range.selectNodeContents(title)
+            const lines = [...range.getClientRects()]
+            const widest = lines.reduce((end, line) => (line.right > end.right ? line : end))
+            for (const part of [title, ...title.querySelectorAll('*')]) {
+              if (part instanceof HTMLElement) part.style.color = 'transparent'
+            }
+            return widest.toJSON() as DOMRect
+          })
+
+          expect(await readLowestWhiteContrast(page, lineEnd)).toBeGreaterThanOrEqual(4.5)
+        }
+      })
+    }
+  }
+})
+
 test.describe('Spotlight panel gestures', { tag: [chromiumOnlyTag, ownViewportTag] }, () => {
   const { regionLabel, listLabel } = englishDictionary.promotions
 
