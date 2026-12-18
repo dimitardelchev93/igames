@@ -109,6 +109,10 @@
   --space-article-stack: 27px;
   /* The offset of the card's hard shadow, down and to the right; its rail leaves room for it. */
   --space-article-shadow: 7px;
+  /* The space from the shadow room below the cards to the visible dots: 26.95 px from the cards in the reference. */
+  --space-article-dots-gap: 19.95px;
+  /* The space from the visible dots to the end of the article region. */
+  --space-article-padding-block-end: 25.05px;
 
   /* Providers panel and its marks */
   --space-providers-stack: 21px;

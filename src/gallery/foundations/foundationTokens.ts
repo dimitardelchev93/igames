@@ -104,6 +104,8 @@ export const namedSpaceTokens = [
   '--space-tile-art-inset',
   '--space-article-stack',
   '--space-article-shadow',
+  '--space-article-dots-gap',
+  '--space-article-padding-block-end',
   '--space-providers-stack',
   '--space-providers-star-gap',
   '--space-providers-title-gap',

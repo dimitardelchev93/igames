@@ -28,6 +28,26 @@ async function scrollLeftOf(rail: Locator): Promise<number> {
   return rail.evaluate((element) => element.scrollLeft)
 }
 
+/**
+ * The scroll position of the rail when it has stopped: two reads 150 ms
+ * apart that give the same value.
+ */
+async function settledScrollLeftOf(rail: Locator): Promise<number> {
+  let previous = Number.NaN
+  await expect
+    .poll(
+      async () => {
+        const current = await scrollLeftOf(rail)
+        const settled = current === previous
+        previous = current
+        return settled
+      },
+      { intervals: [150] },
+    )
+    .toBe(true)
+  return previous
+}
+
 for (const { language, path, text, catalogue } of pages) {
   test.describe(`Promotion rail in ${language}`, () => {
     test('shows four panels and leads each arrow to its catalogue filter', async ({ page }) => {
@@ -44,13 +64,7 @@ for (const { language, path, text, catalogue } of pages) {
         `${catalogue}${gamesPagePath}?suppliers=pragmatic-play`,
       ])
 
-      /**
-       * Focus first: in Firefox a press on a link that the fade covers in part
-       * focuses it, the rail then moves it clear of the fade, and the release
-       * lands beside the link. The rail owns that fault.
-       */
       await waitForHydration(page)
-      await links.first().focus()
       await links.first().click()
       await expect(page).toHaveURL(new RegExp(`${gamesPagePath}\\?category=jackpots$`))
     })
@@ -86,7 +100,7 @@ test.describe('Promotion rail controls', () => {
 
       await region.hover()
       await region.locator('button', { hasText: next }).click()
-      await expect.poll(() => scrollLeftOf(rail)).toBeGreaterThan(0)
+      expect(await settledScrollLeftOf(rail)).toBeGreaterThan(0)
       expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('BUTTON')
 
       await region.locator('button', { hasText: previous }).click()
@@ -149,5 +163,49 @@ test.describe('Promotion panel geometry', { tag: [chromiumOnlyTag, ownViewportTa
       expect(box.height).toBeCloseTo(185.29, 0)
       expect(box.x - (boxes[0]?.x ?? 0)).toBeCloseTo(index * 512, 0)
     }
+  })
+})
+
+test.describe('Promotion rail dots', { tag: [ownViewportTag] }, () => {
+  const { regionLabel, listLabel, slidesLabel } = englishDictionary.promotions
+
+  for (const width of [1600, 402]) {
+    test(`moves the row to each panel and marks its dot at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto(gamesPagePath)
+      await waitForHydration(page)
+      const rail = railOf(page, regionLabel, listLabel)
+      const dots = regionOf(page, regionLabel)
+        .getByRole('group', { name: slidesLabel })
+        .getByRole('button')
+
+      await expect(dots).toHaveCount(4)
+      await expect(dots.first()).toHaveAttribute('aria-current', 'true')
+      const positions: number[] = []
+      for (const index of [1, 2, 3, 0]) {
+        await dots.nth(index).click()
+        await expect(dots.nth(index)).toHaveAttribute('aria-current', 'true')
+        await expect(dots.and(page.locator('[aria-current="true"]'))).toHaveCount(1)
+        await expect(dots.nth(index)).toBeFocused()
+        positions.push(await settledScrollLeftOf(rail))
+      }
+      expect(positions[0]).toBeGreaterThan(0)
+      expect(positions[1]).toBeGreaterThan(positions[0] ?? 0)
+      expect(positions[2]).toBeGreaterThan(positions[1] ?? 0)
+      expect(positions[3]).toBe(0)
+    })
+  }
+
+  test('marks the first dot in the server HTML', async ({ page }) => {
+    await page.goto(gamesPagePath)
+    const firstDot = regionOf(page, regionLabel)
+      .getByRole('group', { name: slidesLabel })
+      .getByRole('button')
+      .first()
+
+    await expect(firstDot).toHaveAttribute('aria-current', 'true')
+    await expect(firstDot).toHaveAccessibleName(
+      englishDictionary.promotions.slideLabel.replace('{index}', '1').replace('{count}', '4'),
+    )
   })
 })

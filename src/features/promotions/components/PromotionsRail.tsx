@@ -15,6 +15,7 @@ export async function PromotionsRail({ language }: Readonly<{ language: Language
     <PromotionsContent
       label={text.listLabel}
       controls={{ previous: text.previous, next: text.next }}
+      slides={{ label: text.slidesLabel, slideLabel: text.slideLabel }}
       panels={await getPromotionPanels(language)}
     />
   )

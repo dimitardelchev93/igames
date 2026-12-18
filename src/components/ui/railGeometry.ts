@@ -21,11 +21,23 @@ export function reachOf(track: HTMLElement): Reach {
   }
 }
 
+/**
+ * A scroll padding in px. A browser reports a scroll padding with a
+ * percentage unresolved, for example `max(32px, 50% - 640px)`; the rail sets
+ * such a scroll padding only equal to the padding of the same side, which the
+ * browser reports in px, so the padding gives its value.
+ */
+function lengthOf(scrollPadding: string, padding: string): number {
+  if (/^-?[\d.]+px$/.test(scrollPadding)) return Number.parseFloat(scrollPadding)
+  if (scrollPadding === 'auto' || scrollPadding === '') return 0
+  return Number.parseFloat(padding) || 0
+}
+
 export function scrollPaddingOf(track: HTMLElement): Readonly<{ start: number; end: number }> {
   const style = getComputedStyle(track)
   return {
-    start: Number.parseFloat(style.scrollPaddingInlineStart) || 0,
-    end: Number.parseFloat(style.scrollPaddingInlineEnd) || 0,
+    start: lengthOf(style.scrollPaddingInlineStart, style.paddingInlineStart),
+    end: lengthOf(style.scrollPaddingInlineEnd, style.paddingInlineEnd),
   }
 }
 

@@ -36,3 +36,16 @@
   display: flex;
   inline-size: min(var(--size-promotion-panel), calc(100% - var(--size-promotion-peek)));
 }
+
+/**
+ * The visible dots sit 32 px below the panels, after the shadow room of the
+ * rail, and the region ends 32 px below them. Each dot is drawn in the middle
+ * of a larger press target, so the margins leave out the half difference.
+ */
+.dots {
+  margin-block: calc(
+      var(--space-3xl) - var(--rail-padding-block-end) -
+        (var(--size-indicator-pitch) - var(--size-indicator)) / 2
+    )
+    calc(-1 * (var(--size-indicator-pitch) - var(--size-indicator)) / 2);
+}

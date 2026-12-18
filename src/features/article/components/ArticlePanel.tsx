@@ -23,6 +23,7 @@ export async function ArticlePanel({
       positions={content.positions}
       readMore={text.readMore}
       readLess={text.readLess}
+      slides={{ label: text.slidesLabel, slideLabel: text.slideLabel }}
       headingId={headingId}
     />
   )

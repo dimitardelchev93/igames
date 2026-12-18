@@ -89,3 +89,31 @@ test.describe('Article geometry', { tag: [chromiumOnlyTag, ownViewportTag] }, ()
     expect(separator?.width).toBeCloseTo(1600, 0)
   })
 })
+
+test.describe('Article dots', { tag: [ownViewportTag] }, () => {
+  const { heading, listLabel, slidesLabel } = englishDictionary.article
+
+  for (const width of [1600, 402]) {
+    test(`brings each card to the start of the column and marks its dot at ${width} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto(gamesPagePath)
+      await waitForHydration(page)
+      const region = page.getByRole('region', { name: heading })
+      const cards = region.getByRole('list', { name: listLabel }).getByRole('article')
+      const dots = region.getByRole('group', { name: slidesLabel }).getByRole('button')
+      const columnStart = (await cards.first().boundingBox())?.x ?? 0
+
+      await expect(dots).toHaveCount(4)
+      for (const index of [1, 2, 3, 0]) {
+        await dots.nth(index).click()
+        await expect(dots.nth(index)).toHaveAttribute('aria-current', 'true')
+        await expect(dots.and(page.locator('[aria-current="true"]'))).toHaveCount(1)
+        await expect
+          .poll(async () => Math.round((await cards.nth(index).boundingBox())?.x ?? -1))
+          .toBe(Math.round(columnStart))
+      }
+    })
+  }
+})

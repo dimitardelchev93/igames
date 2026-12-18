@@ -10,7 +10,7 @@
 .article {
   display: flex;
   flex-direction: column;
-  padding-block: var(--space-5xl) var(--space-6xl);
+  padding-block: var(--space-5xl) var(--space-article-padding-block-end);
 }
 
 .column {
@@ -219,4 +219,21 @@
   overflow-wrap: anywhere;
   hyphens: auto;
   color: var(--color-text-primary);
+}
+
+/**
+ * The visible dots sit below the cards, after the shadow room of the rail.
+ * Each dot is drawn in the middle of a larger press target, so the margins
+ * leave out the half difference. As in the reference, the dots are centred
+ * in the row of the card beside a rail control at its end: the rail centres
+ * them in its box, which also holds the shadow room, so they move back by
+ * half of both.
+ */
+.dots {
+  position: relative;
+  inset-inline-start: calc(-1 * (var(--size-rail-control) + var(--space-article-shadow)) / 2);
+  margin-block: calc(
+      var(--space-article-dots-gap) - (var(--size-indicator-pitch) - var(--size-indicator)) / 2
+    )
+    calc(-1 * (var(--size-indicator-pitch) - var(--size-indicator)) / 2);
 }

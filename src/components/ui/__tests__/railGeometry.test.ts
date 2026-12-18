@@ -8,6 +8,7 @@ type TrackShape = Readonly<{
   itemLefts: readonly number[]
   trackLeft?: number
   scrollPaddingStart?: string
+  paddingStart?: string
 }>
 
 function trackWith({
@@ -17,9 +18,11 @@ function trackWith({
   itemLefts,
   trackLeft = 0,
   scrollPaddingStart = '0px',
+  paddingStart = '0px',
 }: TrackShape): HTMLElement {
   const track = document.createElement('ul')
   track.style.scrollPaddingInlineStart = scrollPaddingStart
+  track.style.paddingInlineStart = paddingStart
   Object.defineProperty(track, 'clientWidth', { configurable: true, value: clientWidth })
   Object.defineProperty(track, 'scrollWidth', { configurable: true, value: scrollWidth })
   track.scrollLeft = scrollLeft
@@ -59,6 +62,29 @@ describe('rail geometry', () => {
     const article = trackWith({ clientWidth: 400, scrollWidth: 1200, itemLefts: [0, 400, 800] })
 
     expect(slideTargetsOf(article)).toEqual([0, 400, 800])
+  })
+
+  it('starts the targets at 0 when the scroll padding equals the start padding of a rail with no fade', () => {
+    const promotionsFromTheColumn = trackWith({
+      clientWidth: 1600,
+      scrollWidth: 2208,
+      scrollPaddingStart: '160px',
+      itemLefts: [160, 672, 1184, 1696],
+    })
+
+    expect(slideTargetsOf(promotionsFromTheColumn)).toEqual([0, 203, 405, 608])
+  })
+
+  it('reads a scroll padding that the browser reports unresolved from the padding of its side', () => {
+    const promotionsFromTheColumn = trackWith({
+      clientWidth: 1600,
+      scrollWidth: 2208,
+      scrollPaddingStart: 'max(32px, 50% - 640px)',
+      paddingStart: '160px',
+      itemLefts: [160, 672, 1184, 1696],
+    })
+
+    expect(slideTargetsOf(promotionsFromTheColumn)).toEqual([0, 203, 405, 608])
   })
 
   it('measures the targets from the scroll position, the track edge and the scroll padding, in whole pixels', () => {
