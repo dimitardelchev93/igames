@@ -1,4 +1,5 @@
 @use 'sass/breakpoints';
+@use 'sass/typography';
 
 /* A panel needs the query container that the rail item gives it on the page. */
 .fullPanel,
@@ -15,6 +16,19 @@
 
 .narrowPanel {
   inline-size: min(calc(var(--size-promotion-panel) / 1.6), 100%);
+}
+
+/* The page content spans its specimen, as it spans the content column. */
+.details {
+  inline-size: 100%;
+}
+
+/* The page heading in the place of a gallery specimen, one level below its group title. */
+.detailsHeading {
+  @include typography.type-style(page-heading);
+
+  margin: 0;
+  color: var(--color-text-primary);
 }
 
 /* The rail spans its specimen, as it spans the window on the page. */

@@ -33,6 +33,7 @@ const typeStyleFaces: Readonly<Record<string, readonly [string, number]>> = {
   'reward-label': ['Cousine', 700],
   body: ['Poppins', 400],
   'filter-option': ['Poppins', 500],
+  'promotion-details': ['Poppins', 400],
   article: ['Poppins', 400],
   'article-intro': ['Inter', 400],
   'article-heading': ['Poppins', 900],

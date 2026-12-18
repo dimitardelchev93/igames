@@ -134,6 +134,12 @@ $type-styles: (
     size: 0.9rem,
     line-height: normal,
   ),
+  promotion-details: (
+    family: var(--font-family-body),
+    weight: var(--font-weight-regular),
+    size: 1rem,
+    line-height: 1.6,
+  ),
   article: (
     family: var(--font-family-body),
     weight: var(--font-weight-regular),

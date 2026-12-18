@@ -22,22 +22,36 @@ export type PromotionId = (typeof promotionIds)[number]
  * - layered: the art layers of a text panel (brush shapes and masked
  *   pictures), composed once over a transparent ground at the size of the
  *   panel's inner box. The text stands on the panel surface to its left.
- * - picture: one picture that covers the whole panel.
+ * - picture: one picture of a game, with its logo near the middle.
+ *
+ * A panel narrower than the reference panel shows the art at its full height
+ * at the end side. `narrowPosition` is the CSS object position of that crop
+ * when the default, the end side, hides a part that must stay readable.
  */
 export type PromotionArt = Readonly<{
   kind: 'layered' | 'picture'
   standard: StaticImageData
   double: StaticImageData
+  narrowPosition?: string
 }>
 
-/** Where the arrow button of a panel leads: a catalogue filter of the Games page. */
+/** The pages that tell more about one promotion. */
+export const promotionDetailsPages = ['push-pots'] as const
+
+export type PromotionDetailsPage = (typeof promotionDetailsPages)[number]
+
+/**
+ * Where a panel leads: a catalogue filter of the Games page, or the page
+ * that tells more about the promotion.
+ */
 export type PromotionTarget =
   | Readonly<{ kind: 'category'; category: CategoryId }>
   | Readonly<{ kind: 'supplier'; supplier: SupplierId }>
+  | Readonly<{ kind: 'details'; page: PromotionDetailsPage }>
 
 /**
  * hero: the large title of the first panel. standard: the title of the
- * other text panels.
+ * other panels.
  */
 export type PromotionTitleSize = 'hero' | 'standard'
 
@@ -50,7 +64,14 @@ export type PromotionPanelShared =
       /** A panel with no target has no arrow button. */
       target?: PromotionTarget
     }>
-  | Readonly<{ id: PromotionId; kind: 'picture'; art: PromotionArt }>
+  | Readonly<{
+      id: PromotionId
+      kind: 'spotlight'
+      art: PromotionArt
+      titleSize: PromotionTitleSize
+      /** The whole panel is one link to this target. */
+      target: PromotionTarget
+    }>
 
 export type PromotionPanelText = Readonly<{
   /** The violet label above the title. */
@@ -60,8 +81,19 @@ export type PromotionPanelText = Readonly<{
   body?: string
   /** The accessible name of the arrow button. */
   actionName?: string
-  /** The text alternative of a picture panel. */
-  pictureName?: string
+}>
+
+/**
+ * The text of a promotion page: the violet label, the level-one heading,
+ * the paragraphs, the link back to the Games page and the description of
+ * the page for search results and link previews.
+ */
+export type PromotionDetailsText = Readonly<{
+  eyebrow: string
+  heading: string
+  paragraphs: readonly string[]
+  backLink: string
+  description: string
 }>
 
 export type PromotionsShared = Readonly<{
@@ -72,12 +104,16 @@ export type PromotionsShared = Readonly<{
 export type PromotionsText = Readonly<{
   /** The text of each panel, by panel id. */
   panelText: Readonly<Record<PromotionId, PromotionPanelText>>
+  /** The text of each promotion page. */
+  detailsText: Readonly<Record<PromotionDetailsPage, PromotionDetailsText>>
 }>
 
 /**
  * The promotion rail of the Games page: four panels in the order of the
- * reference. The first three are text panels with layered art; the fourth is
- * a picture panel. The text of the first three panels is the reference text.
+ * reference. The first three are text panels with layered art, and their
+ * text is the reference text. The fourth is the spotlight of one game: the
+ * layout of the second panel over the game picture, and the whole panel is a
+ * link to the page of that game. The game is not in the catalogue.
  */
 export const promotionsEntry: ContentEntry<PromotionsShared, PromotionsText> = {
   shared: {
@@ -92,7 +128,12 @@ export const promotionsEntry: ContentEntry<PromotionsShared, PromotionsText> = {
         id: 'jackpot',
         kind: 'text',
         titleSize: 'standard',
-        art: { kind: 'layered', standard: jackpotArt, double: jackpotArtDouble },
+        art: {
+          kind: 'layered',
+          standard: jackpotArt,
+          double: jackpotArtDouble,
+          narrowPosition: 'calc(100% + var(--space-promotion-art-overhang)) center',
+        },
         target: { kind: 'category', category: 'jackpots' },
       },
       {
@@ -104,8 +145,10 @@ export const promotionsEntry: ContentEntry<PromotionsShared, PromotionsText> = {
       },
       {
         id: 'push-pots',
-        kind: 'picture',
+        kind: 'spotlight',
+        titleSize: 'standard',
         art: { kind: 'picture', standard: pushPotsArt, double: pushPotsArtDouble },
+        target: { kind: 'details', page: 'push-pots' },
       },
     ],
   },
@@ -127,7 +170,19 @@ export const promotionsEntry: ContentEntry<PromotionsShared, PromotionsText> = {
           title: "There's more in every spin",
           actionName: 'Show the Pragmatic Play games',
         },
-        'push-pots': { pictureName: '3 Rich Oinks: Push Pots' },
+        'push-pots': { eyebrow: 'Game spotlight', title: '3 Rich Oinks' },
+      },
+      detailsText: {
+        'push-pots': {
+          eyebrow: 'Game spotlight',
+          heading: '3 Rich Oinks: Push Pots',
+          paragraphs: [
+            'This game spotlight comes from the promotions on the Games page.',
+            '3 Rich Oinks: Push Pots is not in the catalogue of this demo, so you cannot open or play it here.',
+          ],
+          backLink: 'Back to Games',
+          description: 'A game spotlight from the promotions on the Games page.',
+        },
       },
     },
     fi: {
@@ -147,7 +202,19 @@ export const promotionsEntry: ContentEntry<PromotionsShared, PromotionsText> = {
           title: 'Joka kierroksessa on enemmän',
           actionName: 'Näytä Pragmatic Playn pelit',
         },
-        'push-pots': { pictureName: '3 Rich Oinks: Push Pots' },
+        'push-pots': { eyebrow: 'Peliesittely', title: '3 Rich Oinks' },
+      },
+      detailsText: {
+        'push-pots': {
+          eyebrow: 'Peliesittely',
+          heading: '3 Rich Oinks: Push Pots',
+          paragraphs: [
+            'Tämä peliesittely kuuluu Pelit-sivun kampanjoihin.',
+            '3 Rich Oinks: Push Pots ei ole tämän esittelysivuston pelivalikoimassa, joten sitä ei voi avata eikä pelata täällä.',
+          ],
+          backLink: 'Takaisin peleihin',
+          description: 'Peliesittely Pelit-sivun kampanjoista.',
+        },
       },
     },
   },

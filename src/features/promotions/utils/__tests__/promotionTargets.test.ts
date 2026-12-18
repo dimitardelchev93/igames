@@ -18,4 +18,15 @@ describe('promotion targets', () => {
       promotionTargetAddress({ kind: 'supplier', supplier: 'pragmatic-play' }, catalogue, 'fi'),
     ).toBe('/fi/casino?suppliers=pragmatic-play')
   })
+
+  it('leads a details target to the page of the promotion, in the language', async () => {
+    const target = { kind: 'details', page: 'push-pots' } as const
+
+    expect(promotionTargetAddress(target, await getCatalogue('en'), 'en')).toBe(
+      '/promotions/push-pots',
+    )
+    expect(promotionTargetAddress(target, await getCatalogue('fi'), 'fi')).toBe(
+      '/fi/promotions/push-pots',
+    )
+  })
 })

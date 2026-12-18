@@ -148,6 +148,11 @@ export const allSiteRoutes: readonly SiteRoute[] = [
   siteRoute({ path: '/terms', heading: 'Terms', repeatsTemplate: true }),
   siteRoute({ path: '/support', heading: 'Customer support', repeatsTemplate: true }),
   siteRoute({
+    name: 'Push Pots page',
+    path: '/promotions/push-pots',
+    heading: '3 Rich Oinks: Push Pots',
+  }),
+  siteRoute({
     name: 'Not found page',
     path: '/missing-page',
     heading: 'Page not found',
@@ -176,6 +181,12 @@ export const allSiteRoutes: readonly SiteRoute[] = [
   }),
   finnishRoute({ path: '/fi/terms', heading: 'Käyttöehdot', repeatsTemplate: true }),
   finnishRoute({ path: '/fi/support', heading: 'Asiakastuki', repeatsTemplate: true }),
+  finnishRoute({
+    name: 'Finnish Push Pots page',
+    path: '/fi/promotions/push-pots',
+    heading: '3 Rich Oinks: Push Pots',
+    repeatsTemplate: true,
+  }),
   finnishRoute({
     name: 'Finnish not found page',
     path: '/fi/missing-page',

@@ -9,13 +9,24 @@ import { siteRoutes, type SiteRoute } from '../helpers/routes'
  * the region of main that it names.
  * Other content may sit between them; the page layout task checks it.
  */
+/**
+ * Quotes an entry of an ARIA snapshot when its text holds ": ", which YAML
+ * would read as a key and its value, such as a heading with a colon.
+ */
+function snapshotEntry(text: string): string {
+  return text.includes(': ') ? `'${text.replaceAll("'", "''")}'` : text
+}
+
 function frameSnapshot({ landmarks, heading, headingInRegion, skipLinkName }: SiteRoute): string {
   const lines = [`- link ${JSON.stringify(skipLinkName)}`]
-  const headingLine = `heading ${JSON.stringify(heading)} [level=1]`
+  const headingLine = snapshotEntry(`heading ${JSON.stringify(heading)} [level=1]`)
   for (const landmark of landmarks) {
     lines.push(`- ${landmark}${landmark === 'main' ? ':' : ''}`)
     if (landmark === 'main' && headingInRegion) {
-      lines.push(`  - region ${JSON.stringify(heading)}:`, `    - ${headingLine}`)
+      lines.push(
+        `  - ${snapshotEntry(`region ${JSON.stringify(heading)}`)}:`,
+        `    - ${headingLine}`,
+      )
     } else if (landmark === 'main') {
       lines.push(`  - ${headingLine}`)
     }

@@ -24,22 +24,20 @@ function webpSize(file: string): [number, number] {
 }
 
 describe('the promotions entry', () => {
-  it('holds four panels in the order of the reference: three text panels, then a picture', () => {
+  it('holds four panels in the order of the reference: three text panels, then a spotlight', () => {
     const { panels } = promotionsEntry.shared
 
     expect(panels.map(({ id }) => id)).toEqual([...promotionIds])
-    expect(panels.map(({ kind }) => kind)).toEqual(['text', 'text', 'text', 'picture'])
+    expect(panels.map(({ kind }) => kind)).toEqual(['text', 'text', 'text', 'spotlight'])
   })
 
   it.each(languages)('gives each panel its text in %s', (language) => {
     const text = promotionsEntry.localized[language].panelText
     const { panels } = promotionsEntry.shared
     const textPanels = panels.filter((panel) => panel.kind === 'text')
-    const pictureIds = panels.filter(({ kind }) => kind === 'picture').map(({ id }) => id)
     const targetIds = textPanels.filter(({ target }) => target).map(({ id }) => id)
 
-    for (const id of pictureIds) expect(text[id].pictureName).toBeTruthy()
-    for (const { id } of textPanels)
+    for (const { id } of panels)
       expect([text[id].eyebrow, text[id].title]).toEqual([expect.any(String), expect.any(String)])
     for (const id of targetIds) expect(text[id].actionName).toBeTruthy()
   })
@@ -88,25 +86,30 @@ describe('the promotion rail', () => {
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/fi/casino?category=jackpots',
       '/fi/casino?suppliers=pragmatic-play',
+      '/fi/promotions/push-pots',
     ])
   })
 
-  it('names the picture panel and hides the art of the text panels', async () => {
+  it('makes the spotlight panel one link named by its label and title', async () => {
+    const [, , , spotlight] = within(await showRail('en')).getAllByRole('listitem')
+    const link = within(spotlight as HTMLElement).getByRole('link')
+
+    expect(link).toHaveAccessibleName(/^Game spotlight 3 Rich Oinks ?\.$/)
+    expect(link).toHaveAttribute('href', '/promotions/push-pots')
+    expect(within(link).queryAllByRole('img')).toEqual([])
+    expect(link).toHaveTextContent(/^Game spotlight3 Rich Oinks\.$/)
+  })
+
+  it('hides the art of each panel: the text of the panel says what it shows', async () => {
     const list = await showRail('en')
 
-    expect(within(list).getAllByRole('img')).toEqual([
-      within(list).getByRole('img', { name: '3 Rich Oinks: Push Pots' }),
-    ])
+    expect(within(list).queryAllByRole('img')).toEqual([])
   })
 
   it('reserves the space of each picture with its width and height', async () => {
     const list = await showRail('en')
 
-    const pictures = [
-      ...within(list).getAllByRole('img'),
-      ...within(list).getAllByRole('presentation'),
-    ]
-    for (const image of pictures) {
+    for (const image of within(list).getAllByRole('presentation')) {
       expect(Number(image.getAttribute('width'))).toBeGreaterThan(0)
       expect(Number(image.getAttribute('height'))).toBeGreaterThan(0)
     }
