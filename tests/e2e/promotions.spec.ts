@@ -29,16 +29,18 @@ async function scrollLeftOf(rail: Locator): Promise<number> {
 }
 
 /**
- * The scroll position of the rail when it has stopped: two reads 150 ms
- * apart that give the same value.
+ * The scroll position of the rail when it has moved away from `from` and
+ * stopped: two reads 150 ms apart that give the same value, which is not
+ * `from`. A smooth scroll can start late under load, so equal reads at the
+ * old position do not count as a stop.
  */
-async function settledScrollLeftOf(rail: Locator): Promise<number> {
+async function settledScrollLeftOf(rail: Locator, from: number): Promise<number> {
   let previous = Number.NaN
   await expect
     .poll(
       async () => {
         const current = await scrollLeftOf(rail)
-        const settled = current === previous
+        const settled = current === previous && current !== from
         previous = current
         return settled
       },
@@ -100,7 +102,7 @@ test.describe('Promotion rail controls', () => {
 
       await region.hover()
       await region.locator('button', { hasText: next }).click()
-      expect(await settledScrollLeftOf(rail)).toBeGreaterThan(0)
+      expect(await settledScrollLeftOf(rail, 0)).toBeGreaterThan(0)
       expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('BUTTON')
 
       await region.locator('button', { hasText: previous }).click()
@@ -183,11 +185,12 @@ test.describe('Promotion rail dots', { tag: [ownViewportTag] }, () => {
       await expect(dots.first()).toHaveAttribute('aria-current', 'true')
       const positions: number[] = []
       for (const index of [1, 2, 3, 0]) {
+        const from = await scrollLeftOf(rail)
         await dots.nth(index).click()
         await expect(dots.nth(index)).toHaveAttribute('aria-current', 'true')
         await expect(dots.and(page.locator('[aria-current="true"]'))).toHaveCount(1)
         await expect(dots.nth(index)).toBeFocused()
-        positions.push(await settledScrollLeftOf(rail))
+        positions.push(await settledScrollLeftOf(rail, from))
       }
       expect(positions[0]).toBeGreaterThan(0)
       expect(positions[1]).toBeGreaterThan(positions[0] ?? 0)
