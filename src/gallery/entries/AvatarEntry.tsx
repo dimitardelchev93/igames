@@ -12,6 +12,9 @@ function AvatarExamples() {
       <Specimen state="Placeholder">
         <Avatar label="Account" />
       </Specimen>
+      <Specimen state="Wide letters">
+        <Avatar initials="WW" label="Account of WW" />
+      </Specimen>
       <Specimen state="Three letters">
         <Avatar initials="MÄK" label="Account of MÄK" />
       </Specimen>

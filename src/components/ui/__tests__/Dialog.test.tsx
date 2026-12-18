@@ -11,10 +11,11 @@ afterAll(() => {
 
 /**
  * jsdom has no top layer and no layout, so these stubs only open and close
- * the element and give each element one box. The browser tests cover the
- * modal behaviour.
+ * the element, give each element one box and let it scroll into view with
+ * no effect. The browser tests cover the modal behaviour and the scrolling.
  */
 beforeAll(() => {
+  Element.prototype.scrollIntoView = jest.fn()
   jest
     .spyOn(HTMLElement.prototype, 'getClientRects')
     .mockReturnValue([new DOMRect(0, 0, 10, 10)] as unknown as DOMRectList)
@@ -186,5 +187,25 @@ describe('Dialog', () => {
     expect(close).toHaveFocus()
     fireEvent.keyDown(close, { key: 'Tab', shiftKey: true })
     expect(save).toHaveFocus()
+  })
+
+  it('moves Tab on from an element that is not in its list, such as a scrolling view that Firefox lets Tab reach', () => {
+    render(
+      <Dialog open onClose={() => undefined} title="Sign in" closeLabel="Close" placement="center">
+        <p tabIndex={-1}>A long view</p>
+        <button type="button">Log in</button>
+      </Dialog>,
+    )
+    const close = screen.getByRole('button', { name: 'Close' })
+    const logIn = screen.getByRole('button', { name: 'Log in' })
+    const view = screen.getByText('A long view')
+
+    view.focus()
+    fireEvent.keyDown(view, { key: 'Tab' })
+    expect(logIn).toHaveFocus()
+
+    view.focus()
+    fireEvent.keyDown(view, { key: 'Tab', shiftKey: true })
+    expect(close).toHaveFocus()
   })
 })

@@ -160,7 +160,10 @@
    * reference values. The 44 px phone menu row, the 44 px rows and the
    * height limit of the open select list, the 28 px remove button of a filter
    * chip and the 10 px checkbox tick are project decisions. The 16 px chip
-   * icon box and the 14 px select arrow are reference values.
+   * icon box and the 14 px select arrow are reference values. The least room
+   * of a dialog view, about two lines of body text, is a project decision: a
+   * window too short to keep it beside the title and the actions scrolls the
+   * whole dialog instead.
    */
   --size-target-min: 24px;
   --size-action: 40px;
@@ -184,6 +187,7 @@
   --size-select-arrow: 14px;
   --size-dialog-center: 560px;
   --size-dialog-drawer: 400px;
+  --size-dialog-view-min: 4rem;
 
   /**
    * Footer, from the reference at 1600 px: a link column is 246.96 px wide
