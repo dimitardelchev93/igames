@@ -1,7 +1,10 @@
 import { getDictionary } from '@/i18n/dictionaryLoader'
 
-import { guestAccountValues } from '../accountDisplay'
-import { newAccountDisplay, wideAccountDisplay } from '../fixtures/accountDisplayFixtures'
+import {
+  newAccountDisplay,
+  referenceAccountValues,
+  wideAccountDisplay,
+} from '../fixtures/accountDisplayFixtures'
 import { describeLevel, describeNextReward, describeUnread } from '../headerText'
 
 const english = getDictionary('en').header
@@ -16,14 +19,14 @@ describe('header names', () => {
   })
 
   it('names the level link with the level and the progress', () => {
-    expect(describeLevel(english, guestAccountValues)).toBe(
+    expect(describeLevel(english, referenceAccountValues)).toBe(
       'Rewards, level 7, 82% to the next level',
     )
   })
 
   it('gives the next reward in each language, and null with no reward', () => {
-    expect(describeNextReward(english, guestAccountValues)).toBe('10 FS')
-    expect(describeNextReward(finnish, guestAccountValues)).toBe('10 IK')
+    expect(describeNextReward(english, referenceAccountValues)).toBe('10 FS')
+    expect(describeNextReward(finnish, referenceAccountValues)).toBe('10 IK')
     if (newAccountDisplay.status !== 'account' || wideAccountDisplay.status !== 'account') {
       throw new Error('The fixtures are accounts')
     }

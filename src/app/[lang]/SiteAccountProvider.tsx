@@ -30,17 +30,21 @@ function listStatus(status: AccountItemsStatus[keyof AccountItemsStatus]): Accou
 }
 
 /**
- * What the header shows for each account state. Until the state is known,
- * while accounts are off and during an outage, it is the guest preview of
- * the server HTML.
+ * What the header shows for each account state. Until the first session
+ * check answers, a visitor with no session hint sees the guest controls of
+ * the server HTML, and a visitor with the hint sees the checking state.
  */
 function displayAccountState(
   session: AccountSessionState,
   items: AccountItems,
   itemsStatus: AccountItemsStatus,
 ): AccountDisplay {
-  if (session.status === 'checking') {
-    return { status: 'checking' }
+  if (
+    session.status === 'checking' ||
+    session.status === 'off' ||
+    session.status === 'unavailable'
+  ) {
+    return { status: session.status }
   }
   if (session.status === 'account') {
     return displaySignedInAccount(

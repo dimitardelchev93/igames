@@ -31,8 +31,13 @@ export type HeaderControlsProps = Readonly<{
   addresses: HeaderAddresses
   /** The name of the Deposit page in the language of the page. */
   depositLabel: string
-  /** The slot for the sign-in actions of the account panel. */
+  /** The slot for the actions of a signed-in account in its panel. */
   accountActions?: ReactNode
+  /**
+   * The slot for Log in and Create account, in the row and in the phone
+   * menu. The accounts feature fills it.
+   */
+  signInActions?: ReactNode
 }>
 
 /** One read state for each visitor: a sign-in or a sign-out starts a new one. */
@@ -77,13 +82,30 @@ function useUnreadCounts(
 }
 
 /**
+ * Which account part of the row shows in each state: the sign-in actions for
+ * a visitor with no account, during an outage, and while accounts are off
+ * (where they keep their place empty); the avatar for a signed-in account
+ * and during the session check.
+ */
+function accountRowParts(account: AccountDisplay) {
+  return {
+    signIn:
+      account.status === 'guest' || account.status === 'unavailable' || account.status === 'off',
+    avatar: account.status === 'account' || account.status === 'checking',
+  }
+}
+
+/**
  * The controls at the end of the navigation row. From the full header they
- * are the wheel, rewards and info centre panels, Deposit and the account
- * panel. Below it the menu button shows, and the panels are views of the
- * phone menu; from the compact actions width Deposit and the account button
- * stay in the row. The hidden panels and the menu come after the visible
- * controls in the HTML: the visible row stays short, so a slow parse never
- * paints a part of it and moves the rest later.
+ * are the wheel, rewards and info centre panels, Deposit, and either Log in
+ * and Create account or the account panel. Below it the menu button shows,
+ * and the panels are views of the phone menu; from the compact actions width
+ * Deposit and the account part stay in the row. The server HTML holds the
+ * sign-in actions and a hidden avatar; before the first paint of a visitor
+ * with the session hint, the root attribute shows the avatar in their place.
+ * The hidden panels and the menu come after the visible controls in the
+ * HTML: the visible row stays short, so a slow parse never paints a part of
+ * it and moves the rest later.
  */
 export function HeaderControls({
   account: accountFallback,
@@ -93,6 +115,7 @@ export function HeaderControls({
   addresses,
   depositLabel,
   accountActions,
+  signInActions,
 }: HeaderControlsProps) {
   const {
     display: account,
@@ -107,6 +130,7 @@ export function HeaderControls({
     retry: accountText.retry,
   })
   const values = readAccountValues(account)
+  const rowParts = accountRowParts(account)
   const unread = useUnreadCounts(account, onListOpened)
   const [menuView, setMenuView] = useState<PhoneMenuView | null>(null)
   const [seenAccountDialogOpen, setSeenAccountDialogOpen] = useState(accountDialogOpen)
@@ -116,9 +140,24 @@ export function HeaderControls({
       setMenuView(null)
     }
   }
+  if (menuView === 'account' && !rowParts.avatar) {
+    setMenuView('menu')
+  }
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const controlsRef = useRef<HTMLDivElement>(null)
+  const signInRef = useRef<HTMLDivElement>(null)
   const focusMenuButton = useCallback(() => menuButtonRef.current, [])
+  /**
+   * After a log out the account button is gone: focus goes to the first
+   * sign-in action of the row, or to the menu button.
+   */
+  const focusAfterAccountPanel = useCallback(
+    () =>
+      [...(signInRef.current?.querySelectorAll<HTMLElement>('button') ?? [])].find(
+        (control) => control.getClientRects().length > 0,
+      ) ?? menuButtonRef.current,
+    [],
+  )
   const focusFirstRowControl = useCallback(
     () =>
       [...(controlsRef.current?.querySelectorAll<HTMLElement>('a[href], button') ?? [])].find(
@@ -127,7 +166,7 @@ export function HeaderControls({
     [],
   )
 
-  const accountPopover = usePopover({ returnFocus: focusMenuButton })
+  const accountPopover = usePopover({ returnFocus: focusAfterAccountPanel })
   const accountPanel = (
     <AccountPanelContent
       account={account}
@@ -184,6 +223,13 @@ export function HeaderControls({
     }
   }, [accountDialogOpen, closeAccountPanel])
 
+  /** A log out or an expired session closes the panel of the account. */
+  useEffect(() => {
+    if (!rowParts.avatar) {
+      closeAccountPanel()
+    }
+  }, [rowParts.avatar, closeAccountPanel])
+
   const openMenuView = (view: PhoneMenuView) => {
     if (view === 'rewards') unread.markRead('rewards')
     if (view === 'infoCentre') unread.markRead('notifications')
@@ -191,7 +237,11 @@ export function HeaderControls({
   }
 
   return (
-    <div ref={controlsRef} className={styles.controls}>
+    <div
+      ref={controlsRef}
+      className={styles.controls}
+      data-account-part={rowParts.avatar ? 'account' : 'sign-in'}
+    >
       <div className={styles.panelActions}>
         <IconButton {...wheelPopover.trigger} variant="quiet" label={text.wheel}>
           <ReferenceIcon name="wheel" />
@@ -217,11 +267,15 @@ export function HeaderControls({
         <Button variant="primary" href={addresses.deposit} className={styles.deposit}>
           {depositLabel}
         </Button>
+        <div ref={signInRef} className={styles.signIn} hidden={!rowParts.signIn}>
+          {signInActions}
+        </div>
         <IconButton
           {...accountPopover.trigger}
           variant="plain"
           label={text.myAccount}
           className={styles.accountButton}
+          hidden={!rowParts.avatar}
           {...{ [accountTriggerAttribute]: '' }}
           aria-busy={values === null ? true : undefined}
         >
@@ -249,6 +303,7 @@ export function HeaderControls({
         account={account}
         text={text}
         accountText={accountText}
+        signInActions={signInActions}
         links={links}
         addresses={addresses}
         depositLabel={depositLabel}
@@ -269,7 +324,7 @@ export function HeaderControls({
       <PopoverPanel {...infoCentrePopover.panel} title={text.infoCentreTitle}>
         {infoCentrePanel}
       </PopoverPanel>
-      <PopoverPanel {...accountPopover.panel} title={accountPanelTitle(account, accountText)}>
+      <PopoverPanel {...accountPopover.panel} title={accountPanelTitle(accountText)}>
         {accountPanel}
       </PopoverPanel>
     </div>

@@ -1,9 +1,10 @@
 @use 'sass/breakpoints';
 
 /**
- * From the full header: the three panel buttons, Deposit and the account
- * button, 8.8 px apart. From the compact actions width: Deposit, the
- * account button and the menu button. Below it: the menu button alone.
+ * From the full header: the three panel buttons, Deposit, and Log in with
+ * Create account or the account button, 8.8 px apart. From the compact
+ * actions width: Deposit, the account part and the menu button. Below it:
+ * the menu button alone.
  */
 .controls {
   display: flex;
@@ -16,9 +17,16 @@
  * The controls sit at the end of the row and the account button comes last
  * in the HTML. Until the browser has parsed it, the controls keep their
  * final width, so the buttons that are on screen do not move to the start
- * when the next one arrives.
+ * when the next one arrives: the width of the guest controls, or with the
+ * session hint the width of the controls of an account.
  */
 .controls:not(:has(.accountButton)) {
+  @include breakpoints.media-up(header-full) {
+    min-inline-size: var(--size-header-guest-controls);
+  }
+}
+
+:global(html[data-account-checking]) .controls:not(:has(.accountButton)) {
   @include breakpoints.media-up(header-full) {
     min-inline-size: var(--size-header-controls);
   }
@@ -46,6 +54,22 @@
 
 .deposit {
   white-space: nowrap;
+}
+
+/** Log in and Create account, or the note and Retry of an outage. */
+.signIn {
+  display: flex;
+  gap: var(--space-header-action-gap);
+  align-items: center;
+}
+
+/*
+ * The account part that the state does not show. The button sets its own
+ * display, so the hidden attribute needs this rule.
+ */
+.signIn[hidden],
+.accountButton[hidden] {
+  display: none;
 }
 
 /**
@@ -77,10 +101,19 @@
 /*
  * Before the first session check of a visitor with the session hint ends
  * (the root attribute of `src/config/accountAttributes.ts`), the server HTML
- * holds the guest values: the badge of each counted action and the initials
+ * holds the guest controls: the avatar shows in the place of Log in and
+ * Create account, and the badge of each counted action and the initials
  * keep their boxes and show nothing.
  */
 :global(html[data-account-checking]) {
+  .signIn {
+    display: none;
+  }
+
+  .accountButton[hidden] {
+    display: inline-grid;
+  }
+
   .panelActions button > :nth-child(3),
   .accountButton > :first-child {
     visibility: hidden;

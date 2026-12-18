@@ -8,7 +8,6 @@ import { setWindowSize } from '../helpers/layout'
 import { representativeSizes } from '../helpers/representative-sizes'
 import { gamesPagePath, siteRoutes } from '../helpers/routes'
 import { ownViewportTag } from '../helpers/tags'
-import { setRootFontSize } from '../helpers/text-size'
 
 const dictionaries = { en: englishDictionary, fi: finnishDictionary } as const
 
@@ -85,8 +84,7 @@ test.describe('Header on each page', { tag: [ownViewportTag] }, () => {
         banner(page).getByRole('link', { name: header.homeLink.replace('{brand}', 'Test') }),
       ).toBeVisible()
 
-      const isGamesPage = route.path.endsWith(gamesPagePath)
-      await expect(banner(page).getByRole('progressbar')).toHaveCount(isGamesPage ? 1 : 0)
+      await expect(banner(page).getByRole('progressbar')).toHaveCount(0)
       await expect(page.getByRole('banner')).toHaveCount(1)
     })
   }
@@ -97,7 +95,7 @@ test.describe('Header on the Games state route', { tag: [ownViewportTag] }, () =
     ['en', ''],
     ['fi', '/fi'],
   ] as const) {
-    test(`${language}: an address with catalogue parameters shows the row and the strip`, async ({
+    test(`${language}: an address with catalogue parameters shows the row and no level strip`, async ({
       page,
     }) => {
       const { header } = dictionaries[language]
@@ -108,26 +106,23 @@ test.describe('Header on the Games state route', { tag: [ownViewportTag] }, () =
           .getByRole('navigation', { name: header.primaryNavigation, exact: true })
           .locator('[aria-current="page"]'),
       ).toHaveAttribute('href', `${prefix}${gamesPagePath}`)
-      await expect(banner(page).getByRole('progressbar')).toHaveCount(1)
-      await expect(
-        banner(page).getByRole('link', { name: /^(Rewards, level|Palkinnot, taso) 7/ }),
-      ).toBeVisible()
+      await expect(banner(page).getByRole('progressbar')).toHaveCount(0)
     })
   }
 })
 
 test.describe('Header panels in the full row', { tag: [ownViewportTag] }, () => {
-  test('a list opens below its button, sets its count to 0 and closes with Escape', async ({
+  test('a list opens below its button, shows its empty text and closes with Escape', async ({
     page,
   }) => {
     await openAt(page, gamesPagePath, fullHeaderSize)
-    const rewards = banner(page).getByRole('button', { name: 'Rewards, 2 new', exact: true })
+    const rewards = banner(page).getByRole('button', { name: 'Rewards', exact: true })
 
     await rewards.click()
 
     const panel = rowPanel(page, 'Rewards')
     await expect(panel).toBeVisible()
-    await expect(panel.getByText('Welcome free spins')).toBeVisible()
+    await expect(panel.getByText(englishDictionary.header.rewardsEmpty)).toBeVisible()
     const trigger = banner(page).getByRole('button', { name: 'Rewards', exact: true })
     await expect(trigger).toHaveAttribute('aria-expanded', 'true')
     expect(await isInsideWindow(panel)).toBe(true)
@@ -136,7 +131,7 @@ test.describe('Header panels in the full row', { tag: [ownViewportTag] }, () => 
       (triggerBox?.y ?? 0) + (triggerBox?.height ?? 0),
     )
     await expect(
-      banner(page).getByRole('button', { name: 'Info centre, 2 new', exact: true }),
+      banner(page).getByRole('button', { name: 'Info centre', exact: true }),
     ).toBeVisible()
 
     await page.keyboard.press('Escape')
@@ -149,7 +144,7 @@ test.describe('Header panels in the full row', { tag: [ownViewportTag] }, () => 
     page,
   }) => {
     await openAt(page, gamesPagePath, fullHeaderSize)
-    const rewards = banner(page).getByRole('button', { name: 'Rewards, 2 new', exact: true })
+    const rewards = banner(page).getByRole('button', { name: 'Rewards', exact: true })
     await rewards.focus()
 
     await page.keyboard.press('Enter')
@@ -163,80 +158,6 @@ test.describe('Header panels in the full row', { tag: [ownViewportTag] }, () => 
     await expect(banner(page).getByRole('button', { name: 'Rewards', exact: true })).toBeFocused()
   })
 
-  test('the account panel shows the guest preview and a click outside closes it', async ({
-    page,
-  }) => {
-    await openAt(page, gamesPagePath, fullHeaderSize)
-    await banner(page).getByRole('button', { name: 'My account', exact: true }).click()
-
-    const panel = rowPanel(page, 'Guest preview')
-    await expect(panel).toBeVisible()
-    await expect(panel.getByRole('progressbar')).toHaveAttribute('value', '82')
-    await expect(panel.getByRole('link', { name: 'Profile' })).toHaveAttribute('href', '/profile')
-
-    await page.getByRole('heading', { level: 1 }).click()
-    await expect(panel).toBeHidden()
-  })
-
-  test('a panel stays inside a short window with 200% text and scrolls inside itself', async ({
-    page,
-  }) => {
-    await openAt(page, gamesPagePath, { width: 1300, height: 420 })
-    await setRootFontSize(page, '200%')
-    await banner(page).getByRole('button', { name: 'My account', exact: true }).click()
-
-    const panel = rowPanel(page, 'Guest preview')
-    await expect(panel).toBeVisible()
-    expect(await isInsideWindow(panel)).toBe(true)
-    expect(await panel.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true)
-    expect(await horizontalOverflow(page)).toBe(0)
-  })
-
-  test('the account button grows with the avatar at 200% text, keeps 40 px and its focus ring', async ({
-    page,
-  }) => {
-    await openAt(page, gamesPagePath, fullHeaderSize)
-    const button = banner(page).getByRole('button', { name: 'My account', exact: true })
-    const measure = () =>
-      button.evaluate((element) => {
-        const avatar = element.firstElementChild
-        if (!avatar) {
-          throw new Error('No avatar in the account button')
-        }
-        return {
-          button: element.getBoundingClientRect().width,
-          avatar: avatar.getBoundingClientRect().width,
-          textFits: avatar.scrollWidth <= avatar.clientWidth,
-        }
-      })
-
-    expect(await measure()).toEqual({ button: 40, avatar: 40, textFits: true })
-    expect(await button.evaluate((element) => getComputedStyle(element).minInlineSize)).toBe('40px')
-
-    const readRing = (control: Locator) =>
-      control.evaluate((element) => {
-        const style = getComputedStyle(element)
-        return [style.outlineStyle, style.outlineWidth, style.outlineColor, style.outlineOffset]
-      })
-    const wheel = banner(page).getByRole('button', { name: 'Wheel', exact: true })
-    await wheel.focus()
-    await page.keyboard.press('Shift+Tab')
-    await page.keyboard.press('Tab')
-    const wheelRing = await readRing(wheel)
-    await banner(page).getByRole('link', { name: 'Deposit', exact: true }).focus()
-    await page.keyboard.press('Tab')
-    await expect(button).toBeFocused()
-    const accountRing = await readRing(button)
-    expect(accountRing[0]).not.toBe('none')
-    expect(accountRing).toEqual(wheelRing)
-
-    await setRootFontSize(page, '200%')
-    const large = await measure()
-    expect(large.avatar).toBeGreaterThan(40)
-    expect(large.button).toBe(large.avatar)
-    expect(large.textFits).toBe(true)
-  })
-
   test('without the popover API the panels open, close and dismiss from script', async ({
     page,
   }) => {
@@ -247,7 +168,7 @@ test.describe('Header panels in the full row', { tag: [ownViewportTag] }, () => 
       delete prototype.togglePopover
     })
     await openAt(page, gamesPagePath, fullHeaderSize)
-    const rewards = banner(page).getByRole('button', { name: 'Rewards, 2 new', exact: true })
+    const rewards = banner(page).getByRole('button', { name: 'Rewards', exact: true })
 
     await rewards.click()
     const panel = rowPanel(page, 'Rewards')
@@ -271,9 +192,7 @@ test.describe('Phone menu', { tag: [ownViewportTag] }, () => {
     ['phone', representativeSizes.phone],
     ['tablet', representativeSizes.tablet],
   ] as const) {
-    test(`opens on a ${sizeName} with the links, the actions, Deposit and My account`, async ({
-      page,
-    }) => {
+    test(`opens on a ${sizeName} with the links, the actions and Deposit`, async ({ page }) => {
       await openAt(page, gamesPagePath, size)
       const menuButton = banner(page).getByRole('button', { name: 'Menu', exact: true })
 
@@ -288,8 +207,9 @@ test.describe('Phone menu', { tag: [ownViewportTag] }, () => {
         'Live casino',
         'Rewards',
       ])
-      await expect(menu.getByRole('button', { name: 'Rewards, 2 new' })).toBeVisible()
+      await expect(menu.getByRole('button', { name: 'Rewards', exact: true })).toBeVisible()
       await expect(menu.getByRole('link', { name: 'Deposit' })).toBeVisible()
+      await expect(menu.getByRole('button', { name: 'My account' })).toHaveCount(0)
       expect(await horizontalOverflow(page)).toBe(0)
 
       await page.keyboard.press('Escape')
@@ -304,12 +224,12 @@ test.describe('Phone menu', { tag: [ownViewportTag] }, () => {
 
     await page
       .getByRole('dialog', { name: 'Menu', exact: true })
-      .getByRole('button', { name: 'Info centre, 2 new' })
+      .getByRole('button', { name: 'Info centre', exact: true })
       .click()
 
     const view = page.getByRole('dialog', { name: 'Info centre', exact: true })
     await expect(view).toBeVisible()
-    await expect(view.getByText('New games', { exact: true })).toBeVisible()
+    await expect(view.getByText(englishDictionary.header.infoCentreEmpty)).toBeVisible()
     const back = view.getByRole('button', { name: 'Back to menu' })
     await expect(back).toBeFocused()
     await expect(page.locator('dialog[open]')).toHaveCount(1)
@@ -385,10 +305,10 @@ test.describe('Header panels with scripts off', { tag: [ownViewportTag] }, () =>
     const panel = rowPanel(page, 'Rewards')
     await expect(panel).toBeHidden()
 
-    await banner(page).getByRole('button', { name: 'Rewards, 2 new', exact: true }).click()
+    await banner(page).getByRole('button', { name: 'Rewards', exact: true }).click()
 
     await expect(panel).toBeVisible()
-    await expect(panel.getByText('Welcome free spins')).toBeVisible()
+    await expect(panel.getByText(englishDictionary.header.rewardsEmpty)).toBeVisible()
     const box = await panel.boundingBox()
     expect(box).not.toBeNull()
     expect(box && box.x >= 0 && box.y >= 0).toBe(true)

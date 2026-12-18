@@ -25,6 +25,7 @@ import type {
 import { accountAccepted, neverAnswered, newAccountSummary } from '../../fixtures/accountFixtures'
 import { useAccount } from '../../hooks/useAccount'
 import { AccountActions } from '../AccountActions'
+import { SignInActions } from '../SignInActions'
 import { AccountProvider } from '../AccountProvider'
 
 jest.mock('../../api/accountClient', () => ({
@@ -112,7 +113,14 @@ function AccountProbe() {
   )
 }
 
-function renderAccount(children = <AccountActions />) {
+function renderAccount(
+  children = (
+    <>
+      <SignInActions />
+      <AccountActions />
+    </>
+  ),
+) {
   return render(
     <AccountProvider language="en" text={text}>
       <AccountProbe />
@@ -262,13 +270,13 @@ describe('1. the end of a sign-out whose answer was lost', () => {
 })
 
 describe('2. the first session check', () => {
-  it('shows an outage with Retry in the account actions, not "accounts off"', async () => {
+  it('shows an outage with Retry in the sign-in actions, not "accounts off"', async () => {
     jest.mocked(readAccountSession).mockResolvedValueOnce(lost).mockResolvedValue(guest)
     const user = userEvent.setup()
     renderAccount()
 
     await waitForSession('unavailable')
-    expect(screen.getByText(text.unavailable)).toBeInTheDocument()
+    expect(screen.getByText(text.unavailableShort)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: text.retry }))
 
     await waitForSession('guest')
@@ -601,6 +609,7 @@ describe('9. a change from account A to account B', () => {
     const user = userEvent.setup()
     renderAccount(
       <>
+        <SignInActions />
         <AccountActions />
         <AliasProbe />
       </>,

@@ -12,12 +12,18 @@ import {
 
 import { englishDictionary } from '../../../src/i18n/dictionaries/en'
 import { finnishDictionary } from '../../../src/i18n/dictionaries/fi'
-import { isPhoneProject as isPhone, openAccountPanel } from '../../helpers/accountPanel'
+import {
+  isPhoneProject as isPhone,
+  openAccountPanel,
+  pressSignInAction,
+} from '../../helpers/accountPanel'
 import { accountsTestDemo } from '../../helpers/accountsServer'
 import { waitForHydration } from '../../helpers/hydration'
+import { setWindowSize } from '../../helpers/layout'
 import { emulateSlowConnection, measureLayoutShift } from '../../helpers/layout-shift'
 import { gamesPagePath } from '../../helpers/routes'
-import { chromiumOnlyTag } from '../../helpers/tags'
+import { chromiumOnlyTag, ownViewportTag } from '../../helpers/tags'
+import { setRootFontSize } from '../../helpers/text-size'
 
 const text = englishDictionary.account
 const header = englishDictionary.header
@@ -95,12 +101,42 @@ async function fillCredentials(
   await dialog.getByLabel(labels.password, { exact: true }).fill(password)
 }
 
-/** Sends focus to the page until a session check has given the wanted level. */
-async function expectLevelAfterChecks(page: Page, level: string) {
+/**
+ * Sends focus to the page until a session check has shown the guest: a focus
+ * check runs at most every two seconds, so the test sends focus until one
+ * runs. A guest has no level strip.
+ */
+async function expectGuestAfterChecks(page: Page) {
   await expect(async () => {
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
-    await expect(levelProgress(page)).toHaveAttribute('value', level, { timeout: 500 })
+    await expect(levelProgress(page)).toHaveCount(0, { timeout: 500 })
   }).toPass({ timeout: 10_000 })
+}
+
+/**
+ * Expects the controls of a visitor with no account: Log in and Create
+ * account in the header row on a desktop, or at the top of the phone menu,
+ * and no account button and no level strip. A phone menu that is open stays
+ * checked there and closes.
+ */
+async function expectGuestControls(page: Page, testInfo: TestInfo) {
+  const banner = page.getByRole('banner')
+  await expect(levelProgress(page)).toHaveCount(0)
+  if (isPhone(testInfo)) {
+    const menu = accountDialog(page, header.menu)
+    if (!(await menu.isVisible())) {
+      await banner.getByRole('button', { name: header.menu, exact: true }).click()
+    }
+    await expect(menu.getByRole('button', { name: text.logIn, exact: true })).toBeVisible()
+    await expect(menu.getByRole('button', { name: text.createAccount, exact: true })).toBeVisible()
+    await expect(menu.getByRole('button', { name: header.myAccount })).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(menu).toBeHidden()
+    return
+  }
+  await expect(banner.getByRole('button', { name: text.logIn, exact: true })).toBeVisible()
+  await expect(banner.getByRole('button', { name: text.createAccount, exact: true })).toBeVisible()
+  await expect(banner.getByRole('button', { name: header.myAccount, exact: true })).toHaveCount(0)
 }
 
 async function openGame(page: Page, gameId: string, name: string): Promise<Locator> {
@@ -113,8 +149,7 @@ async function openGame(page: Page, gameId: string, name: string): Promise<Locat
 /** Creates a new account from the header and closes Account created. */
 async function createAccountFromHeader(page: Page, testInfo: TestInfo): Promise<string> {
   const alias = newAlias(testInfo)
-  const panel = await openAccountPanel(page, testInfo)
-  await panel.getByRole('button', { name: text.createAccount, exact: true }).click()
+  await pressSignInAction(page, testInfo, text.createAccount)
   const dialog = accountDialog(page, text.createAccount)
   await fillCredentials(dialog, alias, PASSWORD)
   await dialog.getByRole('button', { name: text.createAccount, exact: true }).click()
@@ -123,14 +158,13 @@ async function createAccountFromHeader(page: Page, testInfo: TestInfo): Promise<
   return alias
 }
 
-/** The level of the header strip: the seeded demo account and the guest preview show 82. */
+/** The level of the header strip of a signed-in account; a guest has no strip. */
 function levelProgress(page: Page): Locator {
   return page.getByRole('banner').getByRole('progressbar').first()
 }
 
 async function logInFromHeader(page: Page, testInfo: TestInfo, alias: string, password: string) {
-  const panel = await openAccountPanel(page, testInfo)
-  await panel.getByRole('button', { name: text.logIn, exact: true }).click()
+  await pressSignInAction(page, testInfo, text.logIn)
   const dialog = accountDialog(page, text.logIn)
   await fillCredentials(dialog, alias, password)
   await dialog.getByRole('button', { name: text.logIn, exact: true }).click()
@@ -166,8 +200,7 @@ test.describe('Accounts on', () => {
     const alias = newAlias(testInfo)
     await page.goto(gamesPagePath)
 
-    const panel = await openAccountPanel(page, testInfo)
-    await panel.getByRole('button', { name: text.createAccount, exact: true }).click()
+    await pressSignInAction(page, testInfo, text.createAccount)
     const dialog = accountDialog(page, text.createAccount)
     await expect(dialog.getByLabel(text.alias, { exact: true })).toBeFocused()
     await fillCredentials(dialog, alias, PASSWORD)
@@ -190,8 +223,7 @@ test.describe('Accounts on', () => {
     page,
   }, testInfo) => {
     await page.goto(gamesPagePath)
-    const panel = await openAccountPanel(page, testInfo)
-    await panel.getByRole('button', { name: text.logIn, exact: true }).click()
+    await pressSignInAction(page, testInfo, text.logIn)
     const dialog = accountDialog(page, text.logIn)
 
     await dialog.getByRole('button', { name: text.logIn, exact: true }).click()
@@ -293,10 +325,8 @@ test.describe('Accounts on', () => {
     const panel = await openAccountPanel(page, testInfo)
     await panel.getByRole('button', { name: text.logOut }).click()
 
-    await expect(panel).toHaveAccessibleName(text.guestPreview)
-    await expect(panel.getByRole('button', { name: text.logIn, exact: true })).toBeVisible()
-    await expect(levelProgress(otherTab)).toHaveAttribute('value', '82')
-    await expect(levelProgress(page)).toHaveAttribute('value', '82')
+    await expectGuestControls(page, testInfo)
+    await expect(levelProgress(otherTab)).toHaveCount(0)
   })
 
   test('a sign-out and a closed dialog leave no alias and no password in the form', async ({
@@ -306,9 +336,9 @@ test.describe('Accounts on', () => {
     await createAccountFromHeader(page, testInfo)
     const panel = await openAccountPanel(page, testInfo)
     await panel.getByRole('button', { name: text.logOut }).click()
-    await expect(panel).toHaveAccessibleName(text.guestPreview)
+    await expectGuestControls(page, testInfo)
 
-    await panel.getByRole('button', { name: text.createAccount, exact: true }).click()
+    await pressSignInAction(page, testInfo, text.createAccount)
     await expectEmptyCredentials(accountDialog(page, text.createAccount))
 
     await accountDialog(page, text.createAccount)
@@ -321,8 +351,7 @@ test.describe('Accounts on', () => {
     await page.keyboard.press('Escape')
     await expect(logIn).toBeHidden()
 
-    const guestPanel = await openAccountPanel(page, testInfo)
-    await guestPanel.getByRole('button', { name: text.logIn, exact: true }).click()
+    await pressSignInAction(page, testInfo, text.logIn)
     await expectEmptyCredentials(logIn)
     await expect(logIn.getByText(text.errors.invalidCredentials)).toBeHidden()
   })
@@ -342,7 +371,7 @@ test.describe('Accounts on', () => {
     await expectEmptyCredentials(signIn)
   })
 
-  test('an expired session shows the guest preview at the next check', async ({
+  test('an expired session shows the guest controls at the next check', async ({
     browser,
     signedInState,
   }, testInfo) => {
@@ -351,19 +380,11 @@ test.describe('Accounts on', () => {
     await expect(levelProgress(page)).toHaveAttribute('value', '0')
     await page.context().clearCookies()
 
-    /**
-     * A focus check runs at most every two seconds, so the test sends focus
-     * until a check runs.
-     */
-    await expect(async () => {
-      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
-      await expect(levelProgress(page)).toHaveAttribute('value', '82', { timeout: 500 })
-    }).toPass({ timeout: 10_000 })
-    const panel = await openAccountPanel(page, testInfo)
-    await expect(panel.getByRole('button', { name: text.logIn, exact: true })).toBeVisible()
+    await expectGuestAfterChecks(page)
+    await expectGuestControls(page, testInfo)
   })
 
-  test('a slow first check hides the guest values and never shows them as the account', async ({
+  test('a slow first check shows neither the guest controls nor a value of another state', async ({
     browser,
     signedInState,
   }, testInfo) => {
@@ -379,13 +400,18 @@ test.describe('Accounts on', () => {
 
     await page.goto(gamesPagePath)
     await expect(page.locator('html')).toHaveAttribute('data-account-checking', '')
-    const visibleGuestPercent = page.getByRole('banner').getByText('82%').filter({ visible: true })
-    await expect(visibleGuestPercent).toHaveCount(0)
+    const banner = page.getByRole('banner')
+    const visibleGuestActions = banner
+      .getByRole('button', { name: new RegExp(`^(${text.logIn}|${text.createAccount})$`) })
+      .filter({ visible: true })
+    const visiblePercent = banner.getByText(/\d+%/).filter({ visible: true })
+    await expect(visibleGuestActions).toHaveCount(0)
+    await expect(visiblePercent).toHaveCount(0)
 
     release()
     await expect(page.locator('html')).not.toHaveAttribute('data-account-checking')
     await expect(levelProgress(page)).toHaveAttribute('value', '0')
-    await expect(visibleGuestPercent).toHaveCount(0)
+    await expect(visibleGuestActions).toHaveCount(0)
   })
 
   test('Deposit asks a guest to log in one time and keeps one Log in button', async ({ page }) => {
@@ -440,6 +466,90 @@ async function openAccountPanelAfterDetails(page: Page, details: Locator, testIn
   return openAccountPanel(page, testInfo)
 }
 
+/**
+ * The account panel and the account button of the full row, for a signed-in
+ * account: a visitor with no account has neither.
+ */
+test.describe('The account panel in the full row', { tag: [ownViewportTag] }, () => {
+  const fullRowSize = { width: 1300, height: 900 } as const
+
+  test('stays inside a short window with 200% text and scrolls inside itself', async ({
+    browser,
+    signedInState,
+  }, testInfo) => {
+    const page = await signedInPage(browser, signedInState, testInfo)
+    await setWindowSize(page, 1300, 420)
+    await page.goto(gamesPagePath)
+    await expect(levelProgress(page)).toHaveAttribute('value', '0')
+    await setRootFontSize(page, '200%')
+    await page
+      .getByRole('banner')
+      .getByRole('button', { name: header.myAccount, exact: true })
+      .click()
+
+    const panel = page.locator('header [role="dialog"]').and(accountDialog(page, text.title))
+    await expect(panel).toBeVisible()
+    await expect(panel.getByRole('button', { name: text.logOut })).toBeAttached()
+    expect(
+      await panel.evaluate((node) => {
+        const box = node.getBoundingClientRect()
+        return box.top >= 0 && box.bottom <= window.innerHeight && box.left >= 0
+      }),
+    ).toBe(true)
+    expect(await panel.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true)
+  })
+
+  test('the account button grows with the avatar at 200% text, keeps 40 px and its focus ring', async ({
+    browser,
+    signedInState,
+  }, testInfo) => {
+    const page = await signedInPage(browser, signedInState, testInfo)
+    await setWindowSize(page, fullRowSize.width, fullRowSize.height)
+    await page.goto(gamesPagePath)
+    await expect(levelProgress(page)).toHaveAttribute('value', '0')
+    const banner = page.getByRole('banner')
+    const button = banner.getByRole('button', { name: header.myAccount, exact: true })
+    const measure = () =>
+      button.evaluate((element) => {
+        const avatar = element.firstElementChild
+        if (!avatar) {
+          throw new Error('No avatar in the account button')
+        }
+        return {
+          button: element.getBoundingClientRect().width,
+          avatar: avatar.getBoundingClientRect().width,
+          textFits: avatar.scrollWidth <= avatar.clientWidth,
+        }
+      })
+
+    expect(await measure()).toEqual({ button: 40, avatar: 40, textFits: true })
+    expect(await button.evaluate((element) => getComputedStyle(element).minInlineSize)).toBe('40px')
+
+    const readRing = (control: Locator) =>
+      control.evaluate((element) => {
+        const style = getComputedStyle(element)
+        return [style.outlineStyle, style.outlineWidth, style.outlineColor, style.outlineOffset]
+      })
+    const wheel = banner.getByRole('button', { name: header.wheel, exact: true })
+    await wheel.focus()
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Tab')
+    const wheelRing = await readRing(wheel)
+    await banner.getByRole('link', { name: 'Deposit', exact: true }).focus()
+    await page.keyboard.press('Tab')
+    await expect(button).toBeFocused()
+    const accountRing = await readRing(button)
+    expect(accountRing[0]).not.toBe('none')
+    expect(accountRing).toEqual(wheelRing)
+
+    await setRootFontSize(page, '200%')
+    const large = await measure()
+    expect(large.avatar).toBeGreaterThan(40)
+    expect(large.button).toBe(large.avatar)
+    expect(large.textFits).toBe(true)
+  })
+})
+
 test.describe('Sessions across the server, tabs and history', () => {
   test('a session that the server ended while the cookie stays shows the guest, and a new log in works', async ({
     page,
@@ -463,7 +573,7 @@ test.describe('Sessions across the server, tabs and history', () => {
     await otherClient.dispose()
     expect((await page.context().cookies()).map(({ name }) => name)).toContain('igames-session')
 
-    await expectLevelAfterChecks(page, '82')
+    await expectGuestAfterChecks(page)
 
     await logInFromHeader(page, testInfo, alias, PASSWORD)
     await expect(levelProgress(page)).toHaveAttribute('value', '0')
@@ -487,7 +597,7 @@ test.describe('Sessions across the server, tabs and history', () => {
     await expect(page.getByText(text.loggedOut)).toBeAttached()
 
     await quietTab.bringToFront()
-    await expectLevelAfterChecks(quietTab, '82')
+    await expectGuestAfterChecks(quietTab)
   })
 
   /**
@@ -511,7 +621,7 @@ test.describe('Sessions across the server, tabs and history', () => {
       await expect(page.getByText(text.loggedOut)).toBeAttached()
 
       await lifecycle.send('Page.setWebLifecycleState', { state: 'active' })
-      await expectLevelAfterChecks(sleepingTab, '82')
+      await expectGuestAfterChecks(sleepingTab)
     },
   )
 
@@ -541,7 +651,7 @@ test.describe('Sessions across the server, tabs and history', () => {
 
     await page.goBack()
     await expect(page).toHaveURL(new RegExp(`${gamesPagePath}$`))
-    await expect(levelProgress(page)).toHaveAttribute('value', '82')
+    await expectGuestControls(page, testInfo)
     await page.goForward()
     await expect(page.getByRole('main').getByText(text.gateNotice)).toBeVisible()
 

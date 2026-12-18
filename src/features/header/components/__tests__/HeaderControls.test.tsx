@@ -5,9 +5,11 @@ import { getDictionary } from '@/i18n/dictionaryLoader'
 
 import { guestAccountDisplay, type AccountDisplay } from '../../accountDisplay'
 import {
+  accountsOffDisplay,
   checkingAccountDisplay,
   newAccountDisplay,
   seededAccountDisplay,
+  unavailableAccountDisplay,
 } from '../../fixtures/accountDisplayFixtures'
 import { headerAddresses, primaryNavigationLinks } from '../../headerNavigation'
 import { HeaderControls } from '../HeaderControls'
@@ -71,25 +73,55 @@ function renderControls(
       links={primaryNavigationLinks(language, '/casino')}
       addresses={headerAddresses(language)}
       depositLabel={dictionary.common.pageNames.deposit}
-      accountActions={<p>Sign-in actions</p>}
+      accountActions={<p>Account actions</p>}
+      signInActions={
+        <>
+          <button type="button">Log in</button>
+          <button type="button">Create account</button>
+        </>
+      }
     />,
   )
 }
 
 describe('HeaderControls in the row', () => {
-  it('shows the panel buttons with their counts, Deposit and the account button', () => {
+  it('shows a guest the panel buttons with no count, Deposit, Log in and Create account', () => {
     renderControls()
 
     expect(screen.getByRole('button', { name: 'Wheel' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Rewards' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Info centre' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Deposit' })).toHaveAttribute('href', '/deposit')
+    expect(screen.getByRole('button', { name: 'Log in' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Create account' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'My account' })).not.toBeInTheDocument()
+    expect(screen.queryByText('AP')).not.toBeInTheDocument()
+  })
+
+  it('shows a signed-in account its avatar and counts, and no Log in', () => {
+    renderControls(seededAccountDisplay)
+
     expect(screen.getByRole('button', { name: 'Rewards, 2 new' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Info centre, 2 new' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Deposit' })).toHaveAttribute('href', '/deposit')
-    expect(screen.getByRole('button', { name: 'My account' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'My account' })).toHaveTextContent('AP')
+    expect(screen.queryByRole('button', { name: 'Log in' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Create account' })).not.toBeInTheDocument()
+  })
+
+  it('shows the sign-in slot during an outage and while accounts are off, with no avatar', () => {
+    const { unmount } = renderControls(unavailableAccountDisplay)
+    expect(screen.getByRole('button', { name: 'Log in' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'My account' })).not.toBeInTheDocument()
+    unmount()
+
+    renderControls(accountsOffDisplay)
+    expect(screen.getByRole('button', { name: 'Log in' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'My account' })).not.toBeInTheDocument()
   })
 
   it('opens the rewards list and sets its count to 0; the other count stays', async () => {
     const user = userEvent.setup()
-    renderControls()
+    renderControls(seededAccountDisplay)
 
     await user.click(screen.getByRole('button', { name: 'Rewards, 2 new' }))
 
@@ -103,15 +135,15 @@ describe('HeaderControls in the row', () => {
     expect(screen.getByRole('button', { name: 'Info centre, 2 new' })).toBeInTheDocument()
   })
 
-  it('shows the guest preview in the account panel, with the slot and Profile', async () => {
+  it('shows the values, Profile and the account actions in the panel of an account', async () => {
     const user = userEvent.setup()
-    renderControls()
+    renderControls(seededAccountDisplay)
 
     await user.click(screen.getByRole('button', { name: 'My account' }))
 
-    const panel = screen.getByRole('dialog', { name: 'Guest preview' })
+    const panel = screen.getByRole('dialog', { name: 'My account' })
     expect(within(panel).getByRole('progressbar')).toHaveAttribute('value', '82')
-    expect(within(panel).getByText('Sign-in actions')).toBeInTheDocument()
+    expect(within(panel).getByText('Account actions')).toBeInTheDocument()
     expect(within(panel).getByRole('link', { name: 'Profile' })).toHaveAttribute('href', '/profile')
   })
 
@@ -136,30 +168,56 @@ describe('HeaderControls in the row', () => {
     expect(within(panel).queryByRole('listitem')).not.toBeInTheDocument()
   })
 
-  it('shows no counts and no initials while the session check runs', () => {
+  it('shows no counts, no initials and no Log in while the session check runs', () => {
     renderControls(checkingAccountDisplay)
 
     expect(screen.getByRole('button', { name: 'Rewards' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'My account' })).toHaveAttribute('aria-busy', 'true')
+    expect(screen.queryByRole('button', { name: 'Log in' })).not.toBeInTheDocument()
   })
 })
 
 describe('HeaderControls phone menu', () => {
-  it('opens the menu with the links, the actions, Deposit and My account in order', async () => {
-    const user = userEvent.setup()
-    renderControls()
-
-    await user.click(screen.getByRole('button', { name: 'Menu' }))
-
+  /** The names of the controls of the open menu, in document order. */
+  function menuControlNames(): (string | null)[] {
     const menu = screen.getByRole('dialog', { name: 'Menu' })
-    const names = within(menu)
+    return within(menu)
       .getAllByRole('link')
       .concat(within(menu).getAllByRole('button'))
       .sort((first, second) =>
         first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
       )
       .map((control) => control.getAttribute('aria-label') ?? control.textContent)
-    expect(names).toEqual([
+  }
+
+  it('opens the menu of a guest with Log in and Create account first and no My account', async () => {
+    const user = userEvent.setup()
+    renderControls()
+
+    await user.click(screen.getByRole('button', { name: 'Menu' }))
+
+    expect(menuControlNames()).toEqual([
+      'Close menu',
+      'Log in',
+      'Create account',
+      'Casino',
+      'Sports',
+      'Live casino',
+      'Rewards',
+      'Wheel',
+      'Rewards',
+      'Info centre',
+      'Deposit',
+    ])
+  })
+
+  it('opens the menu of an account with the links, the actions, Deposit and My account', async () => {
+    const user = userEvent.setup()
+    renderControls(seededAccountDisplay)
+
+    await user.click(screen.getByRole('button', { name: 'Menu' }))
+
+    expect(menuControlNames()).toEqual([
       'Close menu',
       'Casino',
       'Sports',
@@ -176,7 +234,7 @@ describe('HeaderControls phone menu', () => {
 
   it('shows a panel as a view of the same dialog and goes back to the menu', async () => {
     const user = userEvent.setup()
-    renderControls()
+    renderControls(seededAccountDisplay)
     await user.click(screen.getByRole('button', { name: 'Menu' }))
 
     await user.click(

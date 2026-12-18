@@ -54,11 +54,22 @@
   flex: 0 1 auto;
   min-inline-size: 0;
   padding-inline-start: var(--space-5xl);
-  margin-inline: max(0%, 50% - var(--space-lg) - var(--size-header-navigation-offset)) auto;
+  margin-inline: max(0%, 50% - var(--space-lg) - var(--size-header-guest-navigation-offset)) auto;
 
   @include breakpoints.media-down(header-full) {
     display: none;
   }
+}
+
+/**
+ * The controls of an account are narrower than Log in and Create account,
+ * so the links take the offset of those controls: during the session check
+ * of a visitor with the session hint, which the root attribute marks before
+ * the controls are parsed, and for a signed-in account.
+ */
+:global(html[data-account-checking]) .primary,
+.inner:has([data-account-part='account']) .primary {
+  margin-inline: max(0%, 50% - var(--space-lg) - var(--size-header-navigation-offset)) auto;
 }
 
 /* With large text the links wrap to a second line before they leave the row. */

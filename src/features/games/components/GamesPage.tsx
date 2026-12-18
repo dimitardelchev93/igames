@@ -1,5 +1,6 @@
 import { gamesPagePath } from '@/config/routes'
 import { AccountActions } from '@/features/account/components/AccountActions'
+import { SignInActions } from '@/features/account/components/SignInActions'
 import { ArticlePanel } from '@/features/article/components/ArticlePanel'
 import { FooterBackdrop } from '@/features/footer/components/FooterBackdrop'
 import { SiteFooter } from '@/features/footer/components/SiteFooter'
@@ -49,7 +50,13 @@ export function GamesPage({ language, catalogue, initialState }: GamesPageProps)
       initialState={initialState}
     >
       <GamesPageShell
-        header={<GamesPageHeader language={language} accountActions={<AccountActions />} />}
+        header={
+          <GamesPageHeader
+            language={language}
+            accountActions={<AccountActions />}
+            signInActions={<SignInActions />}
+          />
+        }
         promotions={{
           label: dictionary.promotions.regionLabel,
           content: <PromotionsRail language={language} />,

@@ -154,10 +154,7 @@ export const englishDictionary = {
     slideLabel: 'Article {index} of {count}',
   },
   account: {
-    guestPreview: 'Guest preview',
     title: 'My account',
-    previewNote:
-      'This is a preview. The sample level, progress and rewards have no real value. With an account you can save games to your favourites.',
     profile: 'Profile',
     nextRewardLabel: 'Next reward',
     logIn: 'Log in',
@@ -215,6 +212,7 @@ export const englishDictionary = {
     sessionEnded: 'Your session ended. Log in again to see your favourites.',
     gateNotice: 'This page needs an account. Log in or create an account to see it.',
     unavailable: 'The account service cannot be reached. You can still browse the games.',
+    unavailableShort: 'Account unavailable',
     loggedOut: 'You are logged out.',
     signOutUnconfirmedTitle: 'Log out not confirmed',
     signOutUnconfirmed:
