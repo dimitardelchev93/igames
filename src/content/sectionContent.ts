@@ -1,11 +1,15 @@
 import type { Language } from '@/i18n/languages'
 
 import { resolveEntry, type ContentEntry, type ResolvedEntry } from './contentEntry'
+import { articleEntry } from './entries/article'
 import { footerEntry } from './entries/footer'
+import { promotionsEntry } from './entries/promotions'
 import { providersEntry } from './entries/providers'
 
 const sectionEntries = {
+  article: articleEntry,
   footer: footerEntry,
+  promotions: promotionsEntry,
   providers: providersEntry,
 } as const
 

@@ -289,8 +289,23 @@ $palette: (
     --color-tile-border: #{palette(warm, 16%)};
     --color-article-border: #{palette(plum, 16%)};
 
-    /* The dark backdrop behind the art of a promotion panel */
+    /**
+     * Article card: its surface, and the violet rule along part of its top
+     * edge, from violet at 53% to violet.
+     */
+    --surface-article: #{palette(aubergine)};
+    --gradient-article-rule: linear-gradient(to right, #{palette(violet, 53%)}, #{palette(violet)});
+
+    /**
+     * Promotion panels: the panel surface under its violet glow, the white
+     * title (its label and full stop are the brand violet), the dark
+     * backdrop over the picture of the fourth panel, and the surface of the
+     * round arrow link.
+     */
+    --surface-promotion: #{palette(ink)};
+    --color-promotion-title: #{palette(white)};
     --surface-promotion-art: #{palette(violet-deep, 36%)};
+    --surface-promotion-arrow: #{palette(black)};
 
     /**
      * Gradients of the reference, one token for each whole gradient. The page

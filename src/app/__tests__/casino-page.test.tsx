@@ -9,6 +9,16 @@ jest.mock('@/features/footer/components/SiteFooter', () =>
   jest.requireActual<typeof SiteFooterStandIn>('./SiteFooterStandIn'),
 )
 
+jest.mock('@/features/promotions/components/PromotionsRail', () => ({
+  PromotionsRail: ({ language }: { language: string }) => <p>Promotion rail in {language}</p>,
+}))
+
+jest.mock('@/features/article/components/ArticlePanel', () => ({
+  ArticlePanel: ({ language }: { language: string }) => (
+    <h2 id="article-heading">Article in {language}</h2>
+  ),
+}))
+
 jest.mock('@/features/providers/components/ProvidersPanel', () => ({
   ProvidersPanel: ({ language }: { language: string }) => <p>Providers panel in {language}</p>,
 }))
@@ -40,6 +50,26 @@ describe('Games page route', () => {
     expect(footer).toHaveTextContent(`Providers panel in ${lang}`)
     expect(footer.textContent?.indexOf('Providers panel')).toBeLessThan(
       footer.textContent?.indexOf('Site footer') ?? 0,
+    )
+  })
+
+  it.each([
+    ['en', 'Promotions'],
+    ['fi', 'Kampanjat'],
+  ])('puts the promotion rail in %s in its named region in main', async (lang, label) => {
+    render(await GamesPage(pageProps({ lang })))
+
+    const region = screen.getByRole('region', { name: label })
+    expect(region).toHaveTextContent(`Promotion rail in ${lang}`)
+    expect(screen.getByRole('main')).toContainElement(region)
+  })
+
+  it.each(['en', 'fi'])('puts the article in %s in a region named by its heading', async (lang) => {
+    render(await GamesPage(pageProps({ lang })))
+
+    const region = screen.getByRole('region', { name: `Article in ${lang}` })
+    expect(region).toContainElement(
+      screen.getByRole('heading', { level: 2, name: `Article in ${lang}` }),
     )
   })
 })

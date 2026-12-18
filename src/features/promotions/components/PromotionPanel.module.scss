@@ -1,0 +1,169 @@
+@use 'sass/accessibility';
+@use 'sass/breakpoints';
+@use 'sass/focus';
+@use 'sass/typography';
+
+/**
+ * A promotion panel fills its rail item, which is the `promotion-panel`
+ * query container. Narrow first: the panel grows with its text, and the art
+ * is a band at the top. From the full panel width the panel is the reference
+ * panel: a fixed height, the text column at the start and the art behind it
+ * in the whole inner box.
+ */
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  min-block-size: var(--size-promotion-panel-block);
+  overflow: clip;
+  background: var(--gradient-promotion-panel), var(--surface-promotion);
+  border: var(--stroke-promotion) solid var(--color-promotion-border);
+  border-radius: var(--radius-promotion);
+  box-shadow: var(--shadow-promotion);
+
+  @include breakpoints.container-up(promotion-panel-full) {
+    flex-direction: row;
+    block-size: var(--size-promotion-panel-block);
+  }
+}
+
+.art {
+  display: block;
+  flex: none;
+  inline-size: 100%;
+  block-size: var(--size-promotion-art-band);
+  object-fit: cover;
+  object-position: right center;
+
+  @include breakpoints.container-up(promotion-panel-full) {
+    position: absolute;
+    inset: 0;
+    block-size: 100%;
+  }
+}
+
+/**
+ * A picture panel is its picture at each width, under the dark backdrop and
+ * the violet tint at both ends.
+ */
+.panel[data-kind='picture'] {
+  .art {
+    position: absolute;
+    inset: 0;
+    block-size: 100%;
+    object-position: center;
+  }
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+    background: var(--gradient-promotion-art-tint), var(--surface-promotion-art);
+  }
+}
+
+.text {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-promotion-heading-gap);
+  align-items: flex-start;
+  padding: var(--space-lg) var(--space-lg) var(--space-xl);
+
+  @include breakpoints.container-up(promotion-panel-full) {
+    flex: none;
+    inline-size: var(--size-promotion-text);
+    padding: 0 var(--space-3xl);
+    margin-block-start: var(--space-3xl);
+  }
+}
+
+/* A text column with an arrow keeps the drawn height, and the arrow sits at its end. */
+.text:has(.action) {
+  @include breakpoints.container-up(promotion-panel-full) {
+    block-size: var(--size-promotion-text-block);
+  }
+}
+
+/* The title, then the body text or the arrow, which takes the rest of the column. */
+.copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+
+  /* At least 12 px above the arrow, as in the reference. */
+  &:has(> .action) {
+    gap: var(--space-md);
+  }
+}
+
+.eyebrow {
+  @include typography.type-style(promotion-label);
+
+  margin: 0;
+  color: var(--color-brand-violet);
+}
+
+.title {
+  max-inline-size: var(--size-promotion-title);
+  padding-inline-end: var(--space-promotion-title-inline-end);
+  margin: 0;
+  color: var(--color-promotion-title);
+  overflow-wrap: break-word;
+
+  &[data-size='hero'] {
+    @include typography.type-style(promotion-hero-title);
+  }
+
+  &[data-size='standard'] {
+    @include typography.type-style(promotion-title);
+  }
+}
+
+.stop {
+  color: var(--color-brand-violet);
+}
+
+.body {
+  @include typography.type-style(promotion-body);
+
+  max-inline-size: var(--size-promotion-body);
+  padding-block-start: var(--space-sm);
+  margin: 0;
+  color: var(--color-text-warm);
+}
+
+/* The round arrow link: 32 px, a thin violet ring on black. */
+.action {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--size-promotion-arrow);
+  block-size: var(--size-promotion-arrow);
+  margin-block-start: auto;
+  color: var(--color-text-primary);
+  background: var(--surface-promotion-arrow);
+  border: var(--stroke-promotion-arrow) solid var(--color-brand-violet);
+  border-radius: var(--radius-pill);
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: background-color var(--motion-duration-fast) var(--motion-easing-standard);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-brand-violet);
+    }
+  }
+
+  &:focus-visible {
+    @include focus.focus-ring;
+  }
+}
+
+.actionName {
+  @include accessibility.visually-hidden;
+}

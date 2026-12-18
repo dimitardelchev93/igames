@@ -34,7 +34,7 @@ const referenceSpacing: readonly (
   { value: 6.4, names: [['--space-heading-icon-gap']] },
   { value: 6.6, names: [['--space-mark-block']] },
   { value: 6.72, names: [['--space-chip-gap']] },
-  { value: 7, names: [['--space-reward-gap']] },
+  { value: 7, names: [['--space-reward-gap'], ['--space-article-shadow']] },
   { value: 7.4, names: [['--space-level-row-block']] },
   { value: 8, names: [['--space-sm']] },
   { value: 8.8, names: [['--space-header-action-gap']] },

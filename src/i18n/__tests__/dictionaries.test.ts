@@ -41,6 +41,7 @@ describe('dictionaries', () => {
   it('group the keys by feature', () => {
     expect(groupNames(englishDictionary)).toEqual([
       'account',
+      'article',
       'catalogue',
       'common',
       'footer',

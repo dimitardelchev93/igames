@@ -78,13 +78,14 @@ const skipLinkNames = {
 const frameLandmarks: readonly TopLevelLandmark[] = ['banner', 'main', 'contentinfo']
 
 /**
- * The query containers of the Games catalogue: the results slot holds the
- * game grid, and the content column chooses the presentation of the filter
- * form.
+ * The query containers of the Games page: the results slot holds the game
+ * grid, the content column chooses the presentation of the filter form, and
+ * each item of the promotion rail chooses the layout of its panel.
  */
 const gamesCatalogueContainers: readonly RequiredContainer[] = [
   { container: 'game-grid', component: '[data-layout-slot="results"] > *' },
   { container: 'content', component: '[data-layout-slot="results"]' },
+  { container: 'promotion-panel', component: '[data-layout-slot="promotions"] li > *' },
 ]
 
 /**

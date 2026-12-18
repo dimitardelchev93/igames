@@ -1,8 +1,10 @@
 import { gamesPagePath } from '@/config/routes'
+import { ArticlePanel } from '@/features/article/components/ArticlePanel'
 import { FooterBackdrop } from '@/features/footer/components/FooterBackdrop'
 import { SiteFooter } from '@/features/footer/components/SiteFooter'
 import type { Catalogue } from '@/features/games/types/catalogue'
 import type { CatalogueAddressState } from '@/features/games/utils/catalogueAddressState'
+import { PromotionsRail } from '@/features/promotions/components/PromotionsRail'
 import { ProvidersPanel } from '@/features/providers/components/ProvidersPanel'
 import { getDictionary } from '@/i18n/dictionaryLoader'
 import type { Language } from '@/i18n/languages'
@@ -40,12 +42,17 @@ export function GamesPage({ language, catalogue, initialState }: GamesPageProps)
       initialState={initialState}
     >
       <GamesPageShell
+        promotions={{
+          label: dictionary.promotions.regionLabel,
+          content: <PromotionsRail language={language} />,
+        }}
         categories={{ label: dictionary.catalogue.categoriesLabel, content: <CategoryStrip /> }}
         catalogue={
           <CatalogueSection
             heading={<GamesHeading>{dictionary.common.pageNames.games}</GamesHeading>}
           />
         }
+        article={<ArticlePanel language={language} />}
         providers={<ProvidersPanel language={language} />}
         footer={<SiteFooter language={language} pagePath={gamesPagePath} />}
         footerBackdrop={<FooterBackdrop />}

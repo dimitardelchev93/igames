@@ -1,0 +1,7 @@
+/* The card on the page surface, with room for its hard shadow. */
+.card {
+  display: flex;
+  inline-size: 100%;
+  padding-block-end: var(--space-article-shadow);
+  padding-inline-end: var(--space-article-shadow);
+}
