@@ -8,6 +8,7 @@ import styles from './Dialog.module.scss'
 import { bringIntoSight, trackViewRoom } from './dialogViewRoom'
 import { IconButton } from './IconButton'
 import { lockDocumentScroll } from './scrollLock'
+import { useFocusFallback } from './useFocusFallback'
 
 /**
  * center: a box in the middle of the window (account UI, game details).
@@ -33,6 +34,14 @@ export type DialogProps = Readonly<{
   open: boolean
   /** Called when the dialog closes: close button, Escape or backdrop. */
   onClose: () => void
+  /**
+   * Called on Escape in place of a close: the dialog stays open, for example
+   * to go back from a second view to the first. The close button and the
+   * backdrop still close it. A browser can refuse to keep the dialog open on
+   * a second Escape in a row with no other key or click between them; the
+   * dialog then closes as usual.
+   */
+  onEscape?: () => void
   /** The visible title, which is also the accessible name of the dialog. */
   title: string
   /** The accessible name of the close button, for example "Close". */
@@ -163,7 +172,7 @@ function focusCurrentView(dialog: HTMLDialogElement, title: HTMLElement | null) 
 /**
  * A modal dialog on the native dialog element, in the top layer. One dialog
  * is open at a time. It moves focus to its view, keeps Tab and Shift+Tab
- * inside, closes with Escape, the close button or a click on the backdrop,
+ * inside, closes with Escape (or calls `onEscape`), the close button or a click on the backdrop,
  * locks the page scroll and returns focus to the element that opened it or
  * to the element that `returnFocus` names. The caller may change `placement`
  * and `side` while it is open: the same dialog stays open and keeps focus.
@@ -171,6 +180,7 @@ function focusCurrentView(dialog: HTMLDialogElement, title: HTMLElement | null) 
 export function Dialog({
   open,
   onClose,
+  onEscape,
   title,
   closeLabel,
   placement,
@@ -189,15 +199,18 @@ export function Dialog({
   const actionsRef = useRef<HTMLDivElement>(null)
   const openerRef = useRef<HTMLElement | null>(null)
   const unlockScrollRef = useRef<(() => void) | null>(null)
+  useFocusFallback(dialogRef, titleRef, open)
   const shownTitleRef = useRef<string | null>(null)
   const closeOnBackdropClickRef = useRef(closeOnBackdropClick)
   const returnFocusRef = useRef(returnFocus)
+  const onEscapeRef = useRef(onEscape)
   const titleId = useId()
 
   useEffect(() => {
     closeOnBackdropClickRef.current = closeOnBackdropClick
     returnFocusRef.current = returnFocus
-  }, [closeOnBackdropClick, returnFocus])
+    onEscapeRef.current = onEscape
+  }, [closeOnBackdropClick, returnFocus, onEscape])
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -295,6 +308,14 @@ export function Dialog({
       pressStartedOnBackdrop = false
     }
 
+    const replaceEscape = (event: Event) => {
+      const escape = onEscapeRef.current
+      if (escape) {
+        event.preventDefault()
+        escape()
+      }
+    }
+
     const keepFocusInSight = (event: FocusEvent) => {
       if (event.target instanceof Element && event.target !== dialog) {
         bringIntoSight(event.target)
@@ -305,7 +326,9 @@ export function Dialog({
     dialog.addEventListener('pointerdown', notePressStart)
     dialog.addEventListener('click', closeOnBackdropClick)
     dialog.addEventListener('focusin', keepFocusInSight)
+    dialog.addEventListener('cancel', replaceEscape)
     return () => {
+      dialog.removeEventListener('cancel', replaceEscape)
       dialog.removeEventListener('keydown', keepTabInside)
       dialog.removeEventListener('pointerdown', notePressStart)
       dialog.removeEventListener('click', closeOnBackdropClick)

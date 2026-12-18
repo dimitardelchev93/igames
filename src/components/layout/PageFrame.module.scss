@@ -45,6 +45,25 @@
 }
 
 /**
+ * A centred page with a slot below its content. The two outer rows share the
+ * free height, so the content sits where `.centered` puts it, and a part that
+ * appears in the slot later moves nothing above it. Only a slot taller than
+ * its half of the free height makes the content rise.
+ */
+.withCenterSlot {
+  grid-template-rows: 1fr auto 1fr;
+}
+
+:where(.withCenterSlot > :first-child) {
+  grid-row: 2;
+}
+
+.centerSlot {
+  grid-row: 3;
+  align-self: start;
+}
+
+/**
  * Each child of main is a column section by default, and consecutive
  * sections keep the section gap. The zero specificity of :where() lets a
  * region place itself with the other layout mixins and set its own gap.

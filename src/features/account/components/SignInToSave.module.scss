@@ -1,0 +1,36 @@
+@use 'sass/typography';
+
+.view {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.back {
+  @include typography.type-style(action-small);
+
+  position: relative;
+  justify-self: start;
+  padding: 0;
+  color: var(--color-text-primary);
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+  background: none;
+  border: 0;
+
+  &::after {
+    position: absolute;
+    inset: 50% 0 auto;
+    min-block-size: var(--size-target-min);
+    content: '';
+    transform: translateY(-50%);
+  }
+}
+
+.intro {
+  @include typography.type-style(body);
+
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}

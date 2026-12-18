@@ -2,19 +2,10 @@ import { getDictionary } from '@/i18n/dictionaryLoader'
 
 import { guestAccountValues } from '../accountDisplay'
 import { newAccountDisplay, wideAccountDisplay } from '../fixtures/accountDisplayFixtures'
-import { describeLevel, describeNextReward, describeUnread, fillTemplate } from '../headerText'
+import { describeLevel, describeNextReward, describeUnread } from '../headerText'
 
 const english = getDictionary('en').header
 const finnish = getDictionary('fi').header
-
-describe('fillTemplate', () => {
-  it('replaces each named value and keeps a name without a value', () => {
-    expect(fillTemplate('{label}, {count} new', { label: 'Rewards', count: 2 })).toBe(
-      'Rewards, 2 new',
-    )
-    expect(fillTemplate('{label}, {count} new', { label: 'Rewards' })).toBe('Rewards, {count} new')
-  })
-})
 
 describe('header names', () => {
   it('names a control with its count, and with no count at 0', () => {

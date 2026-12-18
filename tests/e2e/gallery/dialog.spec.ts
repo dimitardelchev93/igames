@@ -87,9 +87,27 @@ test.describe('Dialog', () => {
     await expect(signIn.getByRole('textbox', { name: 'Alias' })).toBeFocused()
 
     await signIn.getByRole('button', { name: 'Back to details' }).click()
-    await expect(page.getByRole('dialog', { name: 'Demo game' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Save to favourites' })).toBeFocused()
+    const details = page.getByRole('dialog', { name: 'Demo game' })
+    await expect(details).toBeVisible()
+    await expect(details.getByRole('button', { name: 'Save to favourites' })).toBeFocused()
     await expect(page.getByRole('dialog')).toHaveCount(1)
+  })
+
+  test('goes back from sign-in with the first Escape and closes with the second', async ({
+    page,
+  }) => {
+    await openGallery(page)
+    const dialog = await openGameDetails(page)
+    await dialog.getByRole('button', { name: 'Save to favourites' }).click()
+    await expect(page.getByRole('dialog', { name: 'Sign in to save Demo game' })).toBeVisible()
+
+    await page.keyboard.press('Escape')
+    const details = page.getByRole('dialog', { name: 'Demo game' })
+    await expect(details).toBeVisible()
+    await expect(details.getByRole('button', { name: 'Save to favourites' })).toBeFocused()
+
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 
   test('closes on a backdrop click unless the view turns it off', async ({ page }) => {

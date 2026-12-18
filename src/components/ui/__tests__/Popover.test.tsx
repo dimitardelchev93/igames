@@ -4,8 +4,10 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 import {
   Popover,
+  PopoverPanel,
   popoverFallbackOpenAttribute,
   popoverPlacedAttribute,
+  usePopover,
   type PopoverProps,
 } from '../Popover'
 
@@ -85,6 +87,29 @@ function RewardsPopover(props: Partial<PopoverProps>) {
   )
 }
 
+/** A panel whose action closes the panel first, as an account action does. */
+function PanelWithClosingAction({ onAction }: Readonly<{ onAction: () => void }>) {
+  const account = usePopover()
+  return (
+    <>
+      <button type="button" {...account.trigger}>
+        Open account
+      </button>
+      <PopoverPanel {...account.panel} title="Account">
+        <button
+          type="button"
+          onClick={() => {
+            account.close()
+            onAction()
+          }}
+        >
+          Run the action
+        </button>
+      </PopoverPanel>
+    </>
+  )
+}
+
 beforeAll(() => {
   globalThis.ResizeObserver = ResizeObserverStub
 })
@@ -96,6 +121,24 @@ describe('Popover without the popover API', () => {
 
   afterEach(() => {
     jest.restoreAllMocks()
+  })
+
+  it('closes from an action inside the panel through close()', async () => {
+    const user = userEvent.setup()
+    const onAction = jest.fn()
+    render(<PanelWithClosingAction onAction={onAction} />)
+    await user.click(screen.getByRole('button', { name: 'Open account' }))
+
+    await user.click(screen.getByRole('button', { name: 'Run the action' }))
+
+    expect(onAction).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('dialog', { name: 'Account', hidden: true })).not.toHaveAttribute(
+      popoverFallbackOpenAttribute,
+    )
+    expect(screen.getByRole('button', { name: 'Open account' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
   })
 
   it('is a closed, named dialog that the trigger controls, with no popover attributes', () => {
@@ -199,6 +242,20 @@ describe('Popover with the popover API', () => {
   afterEach(() => {
     removeNativePopover()
     jest.restoreAllMocks()
+  })
+
+  it('hides the panel through the platform when close() runs', () => {
+    render(<PanelWithClosingAction onAction={() => undefined} />)
+    const panel = screen.getByRole('dialog', { name: 'Account', hidden: true })
+    act(() => panel.showPopover())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Run the action' }))
+
+    expect(panel.matches(':popover-open')).toBe(false)
+    expect(screen.getByRole('button', { name: 'Open account' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
   })
 
   it('renders server HTML that opens the panel without script', () => {

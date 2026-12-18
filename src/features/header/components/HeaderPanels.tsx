@@ -4,11 +4,13 @@ import type { ReactNode } from 'react'
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
 import { Divider } from '@/components/ui/Divider'
+import { Notice } from '@/components/ui/Notice'
 import { hasSlotContent } from '@/components/layout/slots'
 import { ProgressBar } from '@/components/ui/ProgressBar'
+import { fillTemplate } from '@/utils/textTemplate'
 
-import type { AccountDisplay, AccountItemId } from '../accountDisplay'
-import { describeNextReward, fillTemplate, type AccountText, type HeaderText } from '../headerText'
+import type { AccountDisplay, AccountItemId, AccountListStatus } from '../accountDisplay'
+import { describeNextReward, type AccountText, type HeaderText } from '../headerText'
 import styles from './HeaderPanels.module.scss'
 
 type WheelPanelContentProps = Readonly<{ text: HeaderText }>
@@ -20,17 +22,26 @@ export function WheelPanelContent({ text }: WheelPanelContentProps) {
   return <p className={styles.body}>{text.wheelPreview}</p>
 }
 
+/** The texts of a list read that has not ended or that failed. */
+export type ItemListReadText = Readonly<{ loading: string; failed: string; retry: string }>
+
 type ItemListPanelContentProps = Readonly<{
   text: HeaderText
   items: readonly AccountItemId[]
   emptyText: string
   linkText: string
   href: Route
+  /** The read state of the list of an account; a guest list is always ready. */
+  status?: AccountListStatus
+  readText?: ItemListReadText
+  onRetry?: () => void
 }>
 
 /**
  * The rewards or the info centre panel: the items of the list, or a short
- * message when the list is empty, and a link to the page of the list.
+ * message when the list is empty, and a link to the page of the list. While
+ * the list of an account loads, the panel says so; a failed read is not an
+ * empty list: the panel says that it failed and offers Retry.
  */
 export function ItemListPanelContent({
   text,
@@ -38,10 +49,24 @@ export function ItemListPanelContent({
   emptyText,
   linkText,
   href,
+  status = 'ready',
+  readText,
+  onRetry,
 }: ItemListPanelContentProps) {
   return (
     <div className={styles.stack}>
-      {items.length === 0 ? (
+      {status === 'loading' && readText ? (
+        <p className={styles.body} role="status">
+          {readText.loading}
+        </p>
+      ) : status === 'failed' && readText ? (
+        <>
+          <Notice tone="error">{readText.failed}</Notice>
+          <Button variant="secondary" onClick={onRetry} className={styles.retry}>
+            {readText.retry}
+          </Button>
+        </>
+      ) : items.length === 0 ? (
         <p className={styles.body}>{emptyText}</p>
       ) : (
         <ul className={styles.items}>

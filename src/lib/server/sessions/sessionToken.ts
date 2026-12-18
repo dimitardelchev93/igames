@@ -3,6 +3,7 @@ import 'server-only'
 import { SignJWT, jwtVerify } from 'jose'
 
 import { MILLISECONDS_PER_SECOND, toWholeSeconds } from '../clock'
+import { ACCOUNT_LIMITS } from '../limits/accountLimits'
 
 /**
  * The session token is a JWT signed with HS256 and the server secret. It
@@ -16,6 +17,14 @@ const TOKEN_AUDIENCE = 'igames'
 const TOKEN_ALGORITHM = 'HS256'
 const MAXIMUM_TOKEN_LENGTH = 1024
 const SESSION_ID_PATTERN = /^[A-Za-z0-9_-]{43}$/
+
+/**
+ * One server signs and checks the tokens on one clock, and the time claims
+ * are whole seconds. Five seconds covers that rounding and a slow request.
+ */
+const ISSUE_TIME_TOLERANCE_SECONDS = 5
+const MAXIMUM_TOKEN_LIFE_SECONDS =
+  ACCOUNT_LIMITS.sessionLifetimeMs / MILLISECONDS_PER_SECOND + ISSUE_TIME_TOLERANCE_SECONDS
 
 export type SessionClaims = Readonly<{
   accountId: string
@@ -46,8 +55,9 @@ export function createSessionTokenCodec(secretKey: Uint8Array): SessionTokenCode
 
   /**
    * Checks the signature with HS256 only, the token type, the issuer, the
-   * audience and the end time against the given clock. Any fault gives
-   * null: the caller treats the visitor as a guest.
+   * audience, the end time against the given clock, an issue time that is
+   * not in the future, and a life no longer than one session. Any fault
+   * gives null: the caller treats the visitor as a guest.
    */
   async function verify(token: string, now: number): Promise<SessionClaims | null> {
     if (token.length === 0 || token.length > MAXIMUM_TOKEN_LENGTH) {
@@ -63,15 +73,19 @@ export function createSessionTokenCodec(secretKey: Uint8Array): SessionTokenCode
         clockTolerance: 0,
         requiredClaims: ['sub', 'sid', 'iat', 'exp'],
       })
-      const { sub: accountId, sid: sessionId, exp } = payload
+      const { sub: accountId, sid: sessionId, exp, iat } = payload
       if (
         typeof accountId !== 'string' ||
         typeof sessionId !== 'string' ||
-        !isSessionId(sessionId)
+        !isSessionId(sessionId) ||
+        typeof exp !== 'number' ||
+        typeof iat !== 'number' ||
+        iat > now / MILLISECONDS_PER_SECOND + ISSUE_TIME_TOLERANCE_SECONDS ||
+        exp - iat > MAXIMUM_TOKEN_LIFE_SECONDS
       ) {
         return null
       }
-      return { accountId, sessionId, expiresAt: (exp ?? 0) * MILLISECONDS_PER_SECOND }
+      return { accountId, sessionId, expiresAt: exp * MILLISECONDS_PER_SECOND }
     } catch {
       return null
     }

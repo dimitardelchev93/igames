@@ -22,6 +22,13 @@ type PageFrameProps = Readonly<{
   footerBackdrop?: ReactNode
   /** Centres the content of main in both directions, as on a simple page. */
   centerContent?: boolean
+  /**
+   * With `centerContent`: content that comes below the centred content and
+   * never moves it, such as a part that the browser shows after a check.
+   * Main then has three rows: an empty one, the centred content, and this
+   * slot at the top of the last row. The centred content is one element.
+   */
+  centerSlot?: ReactNode
   children: ReactNode
 }>
 
@@ -36,8 +43,10 @@ export function PageFrame({
   footer,
   footerBackdrop,
   centerContent = false,
+  centerSlot,
   children,
 }: PageFrameProps) {
+  const hasCenterSlot = centerContent && centerSlot !== undefined
   const hasFooterArea = [footerLead, footer, footerBackdrop].some(hasSlotContent)
 
   return (
@@ -45,10 +54,15 @@ export function PageFrame({
       <header {...slotAttribute('header')}>{header}</header>
       <main
         id={mainContentId}
-        className={joinClassNames(styles.main, centerContent && styles.centered)}
+        className={joinClassNames(
+          styles.main,
+          centerContent && styles.centered,
+          hasCenterSlot && styles.withCenterSlot,
+        )}
         tabIndex={-1}
       >
         {children}
+        {hasCenterSlot && <div className={styles.centerSlot}>{centerSlot}</div>}
       </main>
       <footer className={hasFooterArea ? styles.footerArea : undefined}>
         {footerLead}
