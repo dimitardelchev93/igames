@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 
+import { joinClassNames } from '@/utils/classNames'
+
 import styles from './Specimen.module.scss'
 
 /**
@@ -28,7 +30,7 @@ export function Specimen({
   children: ReactNode
 }) {
   return (
-    <li className={[styles.specimen, wide ? styles.wide : null].filter(Boolean).join(' ')}>
+    <li className={joinClassNames(styles.specimen, wide ? styles.wide : null)}>
       <span className={styles.state}>{state}</span>
       <div className={styles.sample}>{children}</div>
     </li>

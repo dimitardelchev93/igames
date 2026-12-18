@@ -1,9 +1,13 @@
 import type { Page } from '@playwright/test'
-import { compileString } from 'sass'
 
-import { defaultSassFolder } from './breakpoints'
 import { waitForHydration } from './hydration'
 import type { RequiredContainer } from './routes'
+import { compileSass } from './sass'
+
+/**
+ * The width and the height of a game card in the reference.
+ */
+const referenceCard = { width: 178.72, height: 236.13 } as const
 
 /**
  * A catalogue-shaped fixture for the grid helpers, added to the main landmark
@@ -20,8 +24,33 @@ export const gridFixture = {
   cardGap: 16,
   sidebarWidth: 224,
   sidebarGap: 24,
-  cardRatio: 178.72 / 236.13,
+  cardRatio: referenceCard.width / referenceCard.height,
 } as const
+
+/**
+ * The Sass of a game grid with the real column breakpoints: two columns,
+ * then three, four and five from `grid-3-columns`, `grid-4-columns` and
+ * `grid-5-columns`, with cards in the reference proportions.
+ */
+export function gameGridSass(gridSelector: string, cardSelector: string): string {
+  return `${gridSelector} {
+       display: grid;
+       grid-template-columns: repeat(2, minmax(0, 1fr));
+       gap: ${gridFixture.cardGap}px;
+       @include breakpoints.container-up(grid-3-columns) {
+         grid-template-columns: repeat(3, minmax(0, 1fr));
+       }
+       @include breakpoints.container-up(grid-4-columns) {
+         grid-template-columns: repeat(4, minmax(0, 1fr));
+       }
+       @include breakpoints.container-up(grid-5-columns) {
+         grid-template-columns: repeat(5, minmax(0, 1fr));
+       }
+     }
+     ${cardSelector} {
+       aspect-ratio: ${referenceCard.width} / ${referenceCard.height};
+     }`
+}
 
 export const gridFixtureContainers: readonly RequiredContainer[] = [
   { container: 'content', component: gridFixture.frame },
@@ -31,8 +60,8 @@ export const gridFixtureContainers: readonly RequiredContainer[] = [
 let compiledCss: string | undefined
 
 function gridFixtureCss(): string {
-  const { cardGap, sidebarWidth, sidebarGap } = gridFixture
-  compiledCss ??= compileString(
+  const { sidebarWidth, sidebarGap } = gridFixture
+  compiledCss ??= compileSass(
     `@use 'breakpoints';
      [data-fixture='section'] {
        min-block-size: 150vh;
@@ -56,26 +85,11 @@ function gridFixtureCss(): string {
      [data-fixture='results'] {
        @include breakpoints.query-container(game-grid);
      }
-     [data-fixture='game-grid'] {
-       display: grid;
-       grid-template-columns: repeat(2, minmax(0, 1fr));
-       gap: ${cardGap}px;
-       @include breakpoints.container-up(grid-3-columns) {
-         grid-template-columns: repeat(3, minmax(0, 1fr));
-       }
-       @include breakpoints.container-up(grid-4-columns) {
-         grid-template-columns: repeat(4, minmax(0, 1fr));
-       }
-       @include breakpoints.container-up(grid-5-columns) {
-         grid-template-columns: repeat(5, minmax(0, 1fr));
-       }
-     }
+     ${gameGridSass("[data-fixture='game-grid']", "[data-fixture='card']")}
      [data-fixture='card'] {
-       aspect-ratio: 178.72 / 236.13;
        background: #3b2a4d;
      }`,
-    { loadPaths: [defaultSassFolder], style: 'expanded' },
-  ).css
+  )
   return compiledCss
 }
 

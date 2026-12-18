@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
-import { scrollerAttribute } from '@/config/scrollers'
+import { scrollerAttribute } from '@/config/layoutAttributes'
+import { joinClassNames } from '@/utils/classNames'
 
 import styles from './Rail.module.scss'
 import { RailBehaviour, type RailControlLabels } from './RailBehaviour'
@@ -51,7 +52,7 @@ export function Rail({
   labelledBy,
 }: RailProps) {
   return (
-    <div className={[styles.rail, className].filter(Boolean).join(' ')} data-fade={fade}>
+    <div className={joinClassNames(styles.rail, className)} data-fade={fade}>
       <ul
         className={styles.track}
         aria-label={label}
@@ -61,10 +62,10 @@ export function Rail({
         {children}
       </ul>
       {fade === 'both' ? (
-        <span className={`${styles.fade} ${styles.fadeStart}`} aria-hidden="true" />
+        <span className={joinClassNames(styles.fade, styles.fadeStart)} aria-hidden="true" />
       ) : null}
       {fade === 'none' ? null : (
-        <span className={`${styles.fade} ${styles.fadeEnd}`} aria-hidden="true" />
+        <span className={joinClassNames(styles.fade, styles.fadeEnd)} aria-hidden="true" />
       )}
       {fade === 'none' && !controls ? null : <RailBehaviour controls={controls} />}
     </div>
@@ -79,5 +80,5 @@ export function RailItem({
   children,
   className,
 }: Readonly<{ children: ReactNode; className?: string }>) {
-  return <li className={[styles.item, className].filter(Boolean).join(' ')}>{children}</li>
+  return <li className={joinClassNames(styles.item, className)}>{children}</li>
 }

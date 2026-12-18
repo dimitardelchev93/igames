@@ -3,8 +3,7 @@ import path from 'node:path'
 
 import type { Page, TestInfo } from '@playwright/test'
 
-import { decorationAttribute } from '../../src/config/decorations'
-import { scrollerAttribute } from '../../src/config/scrollers'
+import { decorationAttribute, scrollerAttribute } from '../../src/config/layoutAttributes'
 import { sweepWindowHeight } from './widths'
 
 export type WidthFault = Readonly<{ width: number; fault: string }>
@@ -188,4 +187,12 @@ export async function sweepWidths(
     }
   }
   return faults
+}
+
+/**
+ * The width of the window without a classic scrollbar: the width that the
+ * page content can use.
+ */
+export async function readClientWidth(page: Page): Promise<number> {
+  return page.evaluate(() => document.documentElement.clientWidth)
 }

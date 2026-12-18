@@ -3,13 +3,14 @@ import { render, screen, within } from '@testing-library/react'
 import { mainContentId } from '@/config/landmarks'
 
 import GlobalNotFound, { generateMetadata } from '../global-not-found'
+import type * as SiteFooterStandIn from './SiteFooterStandIn'
 
 const mockHeaders = jest.fn<Promise<Headers>, []>()
 
 jest.mock('next/headers', () => ({ headers: () => mockHeaders() }))
-jest.mock('@/features/footer/components/SiteFooter', () => ({
-  SiteFooter: ({ language }: { language: string }) => <p>Site footer in {language}</p>,
-}))
+jest.mock('@/features/footer/components/SiteFooter', () =>
+  jest.requireActual<typeof SiteFooterStandIn>('./SiteFooterStandIn'),
+)
 
 function requestIn(language: string | undefined) {
   const headers = new Headers()

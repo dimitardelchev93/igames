@@ -1,5 +1,7 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 
+import { joinClassNames } from '@/utils/classNames'
+
 import styles from './Checkbox.module.scss'
 
 export type CheckboxProps = Omit<ComponentPropsWithRef<'input'>, 'type' | 'children'> &
@@ -14,7 +16,7 @@ export type CheckboxProps = Omit<ComponentPropsWithRef<'input'>, 'type' | 'child
  */
 export function Checkbox({ children, className, ...inputProps }: CheckboxProps) {
   return (
-    <label className={[styles.row, className].filter(Boolean).join(' ')}>
+    <label className={joinClassNames(styles.row, className)}>
       <input {...inputProps} type="checkbox" className={styles.box} />
       <span className={styles.label}>{children}</span>
     </label>

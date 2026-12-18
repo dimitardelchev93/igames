@@ -1,5 +1,6 @@
 import type { GalleryEntry } from './galleryEntry'
 import styles from './GallerySection.module.scss'
+import { GallerySectionFrame } from './GallerySectionFrame'
 import { WidthFrames } from './WidthFrames'
 
 /**
@@ -11,13 +12,8 @@ export function GallerySection({
 }: {
   entry: GalleryEntry
 }) {
-  const titleId = `${id}-title`
   return (
-    <section id={id} aria-labelledby={titleId} className={styles.section}>
-      <h2 id={titleId} className={styles.title}>
-        {title}
-      </h2>
-      <p className={styles.summary}>{summary}</p>
+    <GallerySectionFrame id={id} title={title} summary={summary}>
       <h3 className={styles.subtitle}>Where it appears</h3>
       <ul className={styles.placements}>
         {placements.map(({ variant, uses }) => (
@@ -39,6 +35,6 @@ export function GallerySection({
           />
         </>
       ) : null}
-    </section>
+    </GallerySectionFrame>
   )
 }

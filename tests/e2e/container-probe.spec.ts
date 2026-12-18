@@ -3,13 +3,13 @@ import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 
 import {
-  defaultSassFolder,
   readBreakpointList,
   readBreakpoints,
   type ContainerBreakpoint,
 } from '../helpers/breakpoints'
 import { findContainerCrossings, readQueryContainerWidth } from '../helpers/container-probe'
 import { setWindowWidth } from '../helpers/layout'
+import { projectSassFolder } from '../helpers/sass'
 import { planSweep } from '../helpers/sweep-widths'
 import { fullRunTag, ownViewportTag } from '../helpers/tags'
 
@@ -176,7 +176,7 @@ test.describe('Container probe', { tag: [ownViewportTag, fullRunTag] }, () => {
   })
 
   test('reads the same Sass list as the unit tests', () => {
-    expect(defaultSassFolder).toBe(path.resolve(__dirname, '../../src/sass'))
-    expect(readBreakpoints()).toEqual(readBreakpointList(defaultSassFolder))
+    expect(projectSassFolder).toBe(path.resolve(__dirname, '../../src/sass'))
+    expect(readBreakpoints()).toEqual(readBreakpointList(projectSassFolder))
   })
 })

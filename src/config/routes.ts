@@ -7,6 +7,12 @@ export const homePagePath = '/'
 export const gamesPagePath = '/casino'
 
 /**
+ * The local component gallery. It is a route only in the gallery build, and
+ * the language proxy leaves its addresses as they are.
+ */
+export const galleryPath = '/gallery'
+
+/**
  * The simple pages: the page frame and one level-one heading with the page
  * name. Each key names a destination of the header or the footer, and the
  * page name is the dictionary text `common.pageNames.<key>`. Each path is the

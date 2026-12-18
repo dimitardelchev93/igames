@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 
+import { galleryPath } from '@/config/routes'
+
 import { languageOfPath, pathForLanguage } from './languageAddress'
 import { languageCookieAttributes, languageCookieName, readLanguageCookie } from './languageCookie'
 import { languageRequestHeader } from './languageRequestHeader'
@@ -19,7 +21,6 @@ const rewriteMarkerHeader = 'x-igames-language-rewrite'
 const rewriteMarker = crypto.randomUUID()
 
 const englishSegment = `/${defaultLanguage}`
-const galleryPath = '/gallery'
 
 function isGalleryPath(pathname: string): boolean {
   return pathname === galleryPath || pathname.startsWith(`${galleryPath}/`)

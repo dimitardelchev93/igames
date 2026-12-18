@@ -1,5 +1,7 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 
+import { joinClassNames } from '@/utils/classNames'
+
 import { Badge } from './Badge'
 import styles from './IconButton.module.scss'
 
@@ -41,7 +43,7 @@ export function IconButton({
     <button
       {...buttonProps}
       type={type}
-      className={[styles.button, styles[variant], className].filter(Boolean).join(' ')}
+      className={joinClassNames(styles.button, styles[variant], className)}
     >
       <span className={styles.icon} aria-hidden="true">
         {children}

@@ -49,12 +49,13 @@ The second command downloads the browsers for the browser tests into the user ca
 | `yarn docs:links` | Checks the local links and anchors of `README.md` and of the Markdown files under `docs/` |
 | `yarn docs:check` | Format check of those documents, then `yarn docs:links` |
 | `yarn verify` | Type check, lint, format check, document links, unit tests and build in sequence |
+| `yarn -s account:hash-password` | Asks two times for the password of the seeded demo account, with no echo, and prints only its hash. It also reads a password sent on standard input. See [authentication](docs/auth.md#run-with-accounts-on) |
 
 ### Structure
 
 | Path | Content |
 | --- | --- |
-| `src/app/` | Routes only. `[lang]/` holds the root layout and each page in each language: `[lang]/layout.tsx`, `[lang]/page.tsx` (the home page), `[lang]/casino/page.tsx` (the Games page), `[lang]/[page]/page.tsx` (the simple pages). `global-not-found.tsx` (the 404 page), `gallery/layout.tsx` (the root layout of the gallery), `api/health/route.ts` |
+| `src/app/` | Routes only. `[lang]/` holds the root layout and each page in each language: `[lang]/layout.tsx`, `[lang]/page.tsx` (the home page), `[lang]/casino/page.tsx` (the Games page), `[lang]/[page]/page.tsx` (the simple pages). `global-not-found.tsx` (the 404 page), `gallery/layout.tsx` (the root layout of the gallery), `api/health/route.ts`, and the account routes in `api/account/` |
 | `src/components/layout/` | The page frame, the page heading and the simple page |
 | `src/config/` | Shared constants, such as the id of the main landmark |
 | `src/components/ui/` | The shared UI primitives, each with its SCSS Module and tests |
@@ -62,6 +63,9 @@ The second command downloads the browsers for the browser tests into the user ca
 | `src/assets/icons/` | Icon files that the components and the gallery import |
 | `src/features/<feature>/` | Feature components, hooks, helpers and their tests |
 | `src/features/providers/` | The providers panel of the Games page, its provider tiles and the 18 original logos |
+| `src/lib/server/` | Server-only code of the accounts: settings, password hash, sessions, database, limits and the endpoints that the routes call. Each module starts with `import 'server-only'` |
+| `src/instrumentation.ts` | Starts the accounts one time when the server starts; with accounts off it does nothing |
+| `scripts/` | Command-line scripts, such as the document check and the password hash |
 | `src/i18n/` | Languages, the language of an address, the language cookie, and the dictionary of interface text for each language |
 | `src/content/` | The data access layer of the mock CMS, read on the server: an entry for each section, the catalogue entries (games, suppliers, categories, tile pictures) and the picture files |
 | `src/sass/` | Design tokens, the colour palette, named text styles, reset, fluid functions, breakpoint, layout and focus mixins, global styles |
@@ -107,7 +111,7 @@ The section "Footer and providers foundations" shows the footer and providers to
 4. In Dialog, open "Filters" in a window below 600 px: the form fills the screen and "Show results" stays in view. Widen the window past 1100 px with the form open: the dialog closes and focus moves to the same control in the sidebar.
 5. In "Reference check", compare each control with the 1600 px reference on its reference background.
 
-**Add a component.** Write `src/gallery/entries/<Name>Entry.tsx` that exports a `GalleryEntry` (`src/gallery/galleryEntry.ts`): a title, a summary, where it appears, an `Examples` component with each variant and state, and optionally `FrameExamples` for the container frames, which gets the `frameWidth` of its frame (each frame renders its own copy, so a part with landmarks can name each copy apart). Then add one line to `galleryEntries` in `src/gallery/galleryEntries.ts`. The gallery browser tests check the new section for automated accessibility rules and layout faults at each width.
+**Add a component.** Write `src/gallery/entries/<Name>Entry.tsx` that exports a `GalleryEntry` (`src/gallery/galleryEntry.ts`): a title, a summary, where it appears, an `Examples` component with each variant and state, and optionally `FrameExamples` for the container frames, which gets the `frameWidth` of its frame (each frame renders its own copy, so a part with landmarks can name each copy apart). Then add one line to `galleryEntries` in `src/gallery/utils/galleryEntries.ts`. The gallery browser tests check the new section for automated accessibility rules and layout faults at each width.
 
 ## Responsive rules
 
@@ -115,7 +119,7 @@ The section "Footer and providers foundations" shows the footer and providers to
 - **Breakpoints.** `src/sass/_breakpoints.scss` holds the only list, with `media-up`, `media-down`, `container-up` and `container-down`. To change a breakpoint, edit its entry there; nothing else holds the value. The tests read the compiled list with `readBreakpoints()` from `tests/helpers/breakpoints.ts`, which checks each entry and stops Jest and Playwright with the same message on a fault. The reader is test code, so nothing of the list reaches the browser bundle. A value marked provisional is confirmed by the task that owns the component.
 - **Page grid.** `main` is a grid with the lines `window-start`, `content-start`, `content-end` and `window-end` (`src/sass/_layout.scss`). Each child of `main` is a column section and a `content` query container. A rail that continues to the window edge uses `column-to-window-end`; a band from edge to edge uses `window-wide`. Do not use `100vw` for a width: it includes the scrollbar.
 - **Query containers.** A container is one section, not the whole column. In current Chromium and Firefox, `container-type: inline-size` adds no layout containment. Older engines of the support list can add it, and then a fixed or absolute descendant takes the section as its containing block. So an overlay uses the top layer (a modal `dialog` or a popover), and a part that leaves the column belongs to a section placed with `column-to-window-end` or `window-wide`.
-- **Scrollers.** A part that is designed to scroll sideways has the attribute `data-scroller` (`src/config/scrollers.ts`) and `overflow-x: auto`. The width sweep accepts content outside the window only inside such a part. Never hide a fault with `overflow: hidden`.
+- **Scrollers.** A part that is designed to scroll sideways has the attribute `data-scroller` (`src/config/layoutAttributes.ts`) and `overflow-x: auto`. The width sweep accepts content outside the window only inside such a part. Never hide a fault with `overflow: hidden`.
 
 ## Language, text and content
 

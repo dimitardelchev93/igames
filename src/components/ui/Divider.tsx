@@ -1,5 +1,7 @@
 import type { ComponentPropsWithRef } from 'react'
 
+import { joinClassNames } from '@/utils/classNames'
+
 import styles from './Divider.module.scss'
 
 /**
@@ -19,10 +21,5 @@ export type DividerProps = Omit<ComponentPropsWithRef<'hr'>, 'children'> &
  * border of that box, not a Divider.
  */
 export function Divider({ tone = 'standard', className, ...hrProps }: DividerProps) {
-  return (
-    <hr
-      {...hrProps}
-      className={[styles.divider, styles[tone], className].filter(Boolean).join(' ')}
-    />
-  )
+  return <hr {...hrProps} className={joinClassNames(styles.divider, styles[tone], className)} />
 }

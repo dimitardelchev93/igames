@@ -1,14 +1,14 @@
 import { expect, test } from '@playwright/test'
 
-import { findLayoutFaults, setWindowWidth } from '../../helpers/layout'
+import { pageRegionNames } from '../../../src/config/layoutSlots'
+import { findLayoutFaults, readClientWidth, setWindowWidth } from '../../helpers/layout'
 import {
   findOrderFaults,
   findPageEndFault,
-  measuredRegions,
   openPageLayoutDemo,
-  readClientWidth,
   readSlotBoxes,
 } from '../../helpers/page-layout'
+import { chromiumClassicScrollbarOptions } from '../../helpers/scrollbars'
 import { chromiumOnlyTag } from '../../helpers/tags'
 
 /**
@@ -16,7 +16,7 @@ import { chromiumOnlyTag } from '../../helpers/tags'
  * scrollbar. Here a classic scrollbar takes space, so the page is narrower
  * than the window.
  */
-test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } })
+test.use({ launchOptions: chromiumClassicScrollbarOptions })
 
 test.describe('Page layout with a classic scrollbar', { tag: [chromiumOnlyTag] }, () => {
   test('keeps the order, the centred column and no horizontal scroll', async ({ page }) => {
@@ -29,7 +29,7 @@ test.describe('Page layout with a classic scrollbar', { tag: [chromiumOnlyTag] }
       expect(clientWidth, `scrollbar at ${width}`).toBeLessThan(width)
       const boxes = await readSlotBoxes(page)
       for (const fault of [
-        ...findOrderFaults(boxes, measuredRegions, clientWidth),
+        ...findOrderFaults(boxes, pageRegionNames, clientWidth),
         ...(await findLayoutFaults(page, 'body')),
         ...[await findPageEndFault(page)].filter((fault) => fault !== null),
       ]) {

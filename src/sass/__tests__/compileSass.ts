@@ -1,13 +1,3 @@
-import path from 'node:path'
-
-import { compileString } from 'sass'
-
-const sassFolder = path.resolve(__dirname, '..')
-
-export function compileSass(source: string, loadPaths: readonly string[] = [sassFolder]): string {
-  return compileString(source, { loadPaths: [...loadPaths], style: 'expanded' }).css
-}
-
 /**
  * Reads the declarations of one rule from compiled CSS, for rules that a test
  * writes with a unique class name.

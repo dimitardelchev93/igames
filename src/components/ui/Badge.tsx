@@ -1,3 +1,5 @@
+import { joinClassNames } from '@/utils/classNames'
+
 import styles from './Badge.module.scss'
 
 export const badgeMaxCount = 99
@@ -31,7 +33,7 @@ export function Badge({ count, label, className }: BadgeProps) {
     return null
   }
   return (
-    <span className={[styles.badge, className].filter(Boolean).join(' ')}>
+    <span className={joinClassNames(styles.badge, className)}>
       <span aria-hidden="true">{formatBadgeCount(count)}</span>
       {label ? <span className={styles.label}>{label}</span> : null}
     </span>

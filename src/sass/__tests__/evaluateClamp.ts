@@ -1,4 +1,4 @@
-const rootFontSize = 16
+import { type LengthUnit, lengthInPixels } from './cssLengths'
 
 /**
  * Evaluates a compiled `clamp(min, fixed + slope unit, max)` value in px, for
@@ -11,10 +11,10 @@ export function evaluateClamp(value: string, variableWidth: number): number {
     if (!match?.[1]) {
       throw new Error(`Unexpected term "${term}" in ${value}`)
     }
-    const amount = Number(match[1])
-    if (match[2] === 'rem') return amount * rootFontSize
-    if (match[2] === 'vw' || match[2] === 'cqi') return (amount * variableWidth) / 100
-    return amount
+    return lengthInPixels(Number(match[1]), match[2] as LengthUnit, {
+      windowWidth: variableWidth,
+      containerWidth: variableWidth,
+    })
   }
   const clamp = /^clamp\((.+?), (.+), (.+?)\)$/.exec(value)
   if (!clamp?.[1] || !clamp[2] || !clamp[3]) {

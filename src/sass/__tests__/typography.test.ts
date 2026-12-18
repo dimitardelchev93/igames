@@ -1,42 +1,8 @@
 /** @jest-environment node */
-import { compileSass, readDeclarations } from './compileSass'
+import { typeStyleNames } from '@/gallery/foundations/foundationTokens'
 
-const typeStyleNames = [
-  'page-heading',
-  'action',
-  'action-small',
-  'navigation',
-  'chip',
-  'chip-selected',
-  'avatar',
-  'badge',
-  'label-caps',
-  'level-value',
-  'meter',
-  'promotion-label',
-  'promotion-hero-title',
-  'promotion-title',
-  'promotion-body',
-  'reward-value',
-  'reward-label',
-  'body',
-  'filter-option',
-  'article',
-  'article-intro',
-  'article-heading',
-  'article-card-title',
-  'result-count',
-  'footer-heading',
-  'footer-link',
-  'footer-intro',
-  'footer-option',
-  'footer-mark',
-  'providers-eyebrow',
-  'providers-title',
-  'fine-print',
-  'licence',
-  'dialog-title',
-] as const
+import { compileSass } from '../../../tests/helpers/sass'
+import { readDeclarations } from './compileSass'
 
 describe('type styles', () => {
   it.each(typeStyleNames)(

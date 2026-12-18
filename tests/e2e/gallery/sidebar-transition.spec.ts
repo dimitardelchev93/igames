@@ -1,11 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
-import { compileString } from 'sass'
 
 import { layoutSlotAttribute } from '../../../src/config/layoutSlots'
-import { defaultSassFolder } from '../../helpers/breakpoints'
 import { measureGrid } from '../../helpers/grid'
+import { gameGridSass } from '../../helpers/grid-fixture'
 import { setWindowWidth } from '../../helpers/layout'
 import { openPageLayoutDemo, readSlotBoxes } from '../../helpers/page-layout'
+import { compileSass } from '../../helpers/sass'
 import { checkWithEachScrollbar } from '../../helpers/scrollbars'
 import { ownViewportTag } from '../../helpers/tags'
 
@@ -34,27 +34,10 @@ const resultsCardCount = 10
  * A grid of cards in the results slot with the real column breakpoints of
  * the game grid, until the catalogue task adds the real grid.
  */
-const resultsGridCss = compileString(
+const resultsGridCss = compileSass(
   `@use 'breakpoints';
-   [data-probe='results-grid'] {
-     display: grid;
-     grid-template-columns: repeat(2, minmax(0, 1fr));
-     gap: 16px;
-     @include breakpoints.container-up(grid-3-columns) {
-       grid-template-columns: repeat(3, minmax(0, 1fr));
-     }
-     @include breakpoints.container-up(grid-4-columns) {
-       grid-template-columns: repeat(4, minmax(0, 1fr));
-     }
-     @include breakpoints.container-up(grid-5-columns) {
-       grid-template-columns: repeat(5, minmax(0, 1fr));
-     }
-   }
-   [data-probe='results-card'] {
-     aspect-ratio: 178.72 / 236.13;
-   }`,
-  { loadPaths: [defaultSassFolder], style: 'expanded' },
-).css
+   ${gameGridSass("[data-probe='results-grid']", "[data-probe='results-card']")}`,
+)
 
 async function openFrameWithResultsGrid(page: Page) {
   await openPageLayoutDemo(page)

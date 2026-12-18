@@ -3,6 +3,8 @@
 import type { ComponentPropsWithRef } from 'react'
 import { useId, useState } from 'react'
 
+import { joinClassNames } from '@/utils/classNames'
+
 import { IconButton } from './IconButton'
 import styles from './TextField.module.scss'
 
@@ -70,11 +72,11 @@ export function TextField({
   const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(' ')
 
   return (
-    <div className={[styles.field, className].filter(Boolean).join(' ')}>
+    <div className={joinClassNames(styles.field, className)}>
       <label htmlFor={inputId} className={styles.label}>
         {label}
       </label>
-      <div className={[styles.control, error ? styles.invalid : null].filter(Boolean).join(' ')}>
+      <div className={joinClassNames(styles.control, error ? styles.invalid : null)}>
         <input
           {...inputProps}
           id={inputId}

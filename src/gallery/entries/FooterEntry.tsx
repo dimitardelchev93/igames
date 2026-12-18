@@ -1,4 +1,4 @@
-import { decorationAttribute } from '@/config/decorations'
+import { decorationAttribute } from '@/config/layoutAttributes'
 import { getSectionContent } from '@/content/getSectionContent'
 import { FooterContent } from '@/features/footer/components/FooterContent'
 import { FooterBackdrop } from '@/features/footer/components/FooterBackdrop'

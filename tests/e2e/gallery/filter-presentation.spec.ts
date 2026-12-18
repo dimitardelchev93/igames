@@ -7,8 +7,7 @@ import {
   resizeFilterForm,
   type FilterFormParts,
 } from '../../helpers/filter-presentation'
-import { gallerySection, openGallery } from '../../helpers/gallery'
-import { setWindowSize } from '../../helpers/layout'
+import { galleryFiltersButtonName, gallerySection, openGalleryAt } from '../../helpers/gallery'
 import { representativeSizes } from '../../helpers/representative-sizes'
 import {
   readCheckedValues,
@@ -30,15 +29,14 @@ const demoForm: FilterFormParts = {
   dialogName: 'Filters',
   sidebarName: 'Filters',
   opener: (page) =>
-    gallerySection(page, 'Dialog').getByRole('button', { name: /^Filters \(\d+\)$/ }),
+    gallerySection(page, 'Dialog').getByRole('button', { name: galleryFiltersButtonName }),
 }
 
 const formScope = '[data-filter-form]'
 const supplier3 = { kind: 'input checkbox', label: 'Demo supplier 3' }
 
-async function openGalleryAt(page: Page, size: Readonly<{ width: number; height: number }>) {
-  await setWindowSize(page, size.width, size.height)
-  await openGallery(page)
+async function openFormDemoAt(page: Page, size: Readonly<{ width: number; height: number }>) {
+  await openGalleryAt(page, size)
   await demoForm.opener(page).scrollIntoViewIfNeeded()
 }
 
@@ -46,7 +44,7 @@ test.describe('Filter presentation helpers on the gallery form', { tag: [ownView
   test('follow the form from sheet to drawer to sidebar with focus, scroll and lock', async ({
     page,
   }) => {
-    await openGalleryAt(page, phone)
+    await openFormDemoAt(page, phone)
     const closed = await readFilterFormState(page, demoForm)
     expect(closed).toMatchObject({ presentation: 'closed', scrollLocked: false })
 
@@ -77,7 +75,7 @@ test.describe('Filter presentation helpers on the gallery form', { tag: [ownView
   })
 
   test('close returns focus to the opener and keeps the scroll position', async ({ page }) => {
-    await openGalleryAt(page, tablet)
+    await openFormDemoAt(page, tablet)
     const closed = await readFilterFormState(page, demoForm)
 
     const drawer = await openFilterForm(page, demoForm)
@@ -94,7 +92,7 @@ test.describe('Filter presentation helpers on the gallery form', { tag: [ownView
   test('a resize across a presentation change keeps the selections, the sort and the focus', async ({
     page,
   }) => {
-    await openGalleryAt(page, phone)
+    await openFormDemoAt(page, phone)
     await openFilterForm(page, demoForm)
     const dialog = page.getByRole('dialog', { name: 'Filters' })
     await dialog.getByRole('combobox', { name: 'Sort' }).selectOption('Newest')

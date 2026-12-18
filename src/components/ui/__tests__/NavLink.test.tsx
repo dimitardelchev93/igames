@@ -1,9 +1,7 @@
 import { render, screen } from '@testing-library/react'
 
 import { NavLink } from '../NavLink'
-import { localizedRoute } from '@/i18n/languageAddress'
-
-const gamesPageRoute = localizedRoute('/casino', 'en')
+import { gamesPageRoute } from '@/gallery/utils/galleryRoutes'
 
 describe('NavLink', () => {
   it('marks only the current link with aria-current', () => {

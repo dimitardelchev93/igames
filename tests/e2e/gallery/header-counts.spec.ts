@@ -1,7 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
-import { gallerySection, openGallery } from '../../helpers/gallery'
-import { setWindowSize } from '../../helpers/layout'
+import { gallerySection, openGallery, openGalleryAt } from '../../helpers/gallery'
 import { ownViewportTag } from '../../helpers/tags'
 import { setRootFontSize } from '../../helpers/text-size'
 
@@ -143,8 +142,7 @@ test.describe('Header counts and initials', { tag: [ownViewportTag] }, () => {
       test(`stay in their boxes and clear of the next control at ${width} px with the text at ${rootFontSize}`, async ({
         page,
       }) => {
-        await setWindowSize(page, width, 900)
-        await openGallery(page)
+        await openGalleryAt(page, { width, height: 900 })
         await setRootFontSize(page, rootFontSize)
         const faults: string[] = []
         for (const row of rows) {

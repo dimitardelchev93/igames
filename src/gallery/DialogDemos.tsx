@@ -13,9 +13,9 @@ import { TextField } from '@/components/ui/TextField'
 
 import styles from './DialogDemos.module.scss'
 import { GalleryIcon } from './GalleryIcon'
-import { demoFilterOptions, longFinnishLabels } from './galleryContent'
+import { demoFilterOptions, longFinnishLabels } from './utils/galleryContent'
 import { Specimen, SpecimenGroup } from './Specimen'
-import { gamesPageRoute } from '@/gallery/galleryRoutes'
+import { gamesPageRoute } from '@/gallery/utils/galleryRoutes'
 
 type OpenDialog = 'details' | 'menu' | 'filters' | 'finnish' | null
 type DetailsView = 'details' | 'sign-in'

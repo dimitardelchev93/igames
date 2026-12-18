@@ -1,7 +1,7 @@
 import { IconButton } from '@/components/ui/IconButton'
 
 import { GalleryIcon } from '../GalleryIcon'
-import { longFinnishLabels } from '../galleryContent'
+import { longFinnishLabels } from '../utils/galleryContent'
 import type { GalleryEntry } from '../galleryEntry'
 import { HeaderCountsDemo } from '../HeaderCountsDemo'
 import { Specimen, SpecimenGroup } from '../Specimen'

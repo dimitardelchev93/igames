@@ -1,9 +1,16 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
-import { gallerySection, openGallery } from '../../helpers/gallery'
+import { scrollLockAttribute } from '../../../src/components/ui/scrollLock'
+import {
+  gallerySection,
+  openGallery,
+  openGalleryAt,
+  openGalleryDialog,
+} from '../../helpers/gallery'
 import { setWindowSize } from '../../helpers/layout'
 import { ownViewportTag } from '../../helpers/tags'
 import { setRootFontSize } from '../../helpers/text-size'
+import type { WindowShape } from '../../helpers/window-shapes'
 
 type SignInCase = Readonly<{
   opener: string
@@ -34,19 +41,12 @@ const signInCases: readonly SignInCase[] = [
   },
 ]
 
-type WindowCase = Readonly<{
-  name: string
-  width: number
-  height: number
-  rootFontSize?: '200%'
-}>
-
 /**
  * Short windows with the root text at 200%, as a larger default font size
  * in the browser settings gives: a phone on its side, a phone with its
  * keyboard open and a narrow window.
  */
-const largeTextWindows: readonly WindowCase[] = [
+const largeTextWindows: readonly WindowShape[] = [
   { name: 'short landscape', width: 568, height: 280, rootFontSize: '200%' },
   { name: 'phone with its keyboard open', width: 402, height: 300, rootFontSize: '200%' },
   { name: 'phone on its side', width: 874, height: 402, rootFontSize: '200%' },
@@ -59,22 +59,22 @@ const largeTextWindows: readonly WindowCase[] = [
  * device px. A 1280 x 720 window at 200%, 300% and 400%, and a phone on its
  * side at 200%.
  */
-const zoomedWindows: readonly WindowCase[] = [
+const zoomedWindows: readonly WindowShape[] = [
   { name: '1280 x 720 at 200% zoom', width: 640, height: 360 },
   { name: '1280 x 720 at 300% zoom', width: 427, height: 240 },
   { name: '1280 x 720 at 400% zoom', width: 320, height: 180 },
   { name: '874 x 402 at 200% zoom', width: 437, height: 201 },
 ]
 
-const shortWindows: readonly WindowCase[] = [...largeTextWindows, ...zoomedWindows]
+const shortWindows: readonly WindowShape[] = [...largeTextWindows, ...zoomedWindows]
 
-function describeWindow({ name, width, height, rootFontSize }: WindowCase): string {
+function describeWindow({ name, width, height, rootFontSize }: WindowShape): string {
   return `${name} (${width} x ${height}${rootFontSize ? `, text at ${rootFontSize}` : ''})`
 }
 
-async function openGalleryInWindow(page: Page, { width, height, rootFontSize }: WindowCase) {
-  await setWindowSize(page, width, height)
-  await openGallery(page)
+async function openGalleryInWindow(page: Page, shape: WindowShape) {
+  await openGalleryAt(page, shape)
+  const { rootFontSize } = shape
   if (rootFontSize) {
     await setRootFontSize(page, rootFontSize)
   }
@@ -200,11 +200,8 @@ async function scrollIntoSightByWheel(page: Page, control: Locator) {
   }
 }
 
-async function openSignIn(page: Page, signIn: SignInCase): Promise<Locator> {
-  await gallerySection(page, 'Dialog').getByRole('button', { name: signIn.opener }).click()
-  const dialog = page.getByRole('dialog', { name: signIn.title })
-  await expect(dialog).toBeVisible()
-  return dialog
+function openSignIn(page: Page, signIn: SignInCase): Promise<Locator> {
+  return openGalleryDialog(page, signIn.opener, signIn.title)
 }
 
 type NamedControl = Readonly<{ name: string; control: Locator }>
@@ -333,7 +330,7 @@ test.describe('Dialog in a short window with large text or zoom', { tag: [ownVie
       await expectReachableByWheel(page, dialog, signIn)
       await expectReachableByKeyboard(page, dialog, signIn)
     }
-    await expect(page.locator('html')).toHaveAttribute('data-scroll-locked')
+    await expect(page.locator('html')).toHaveAttribute(scrollLockAttribute)
   })
 
   test('keeps the title, the close button and the action in sight while the view scrolls at the default text size', async ({

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 
-import { scrollerAttribute } from '@/config/scrollers'
+import { scrollerAttribute } from '@/config/layoutAttributes'
 
 import { Rail, RailItem } from '../Rail'
 import { distanceToClear } from '../RailBehaviour'
