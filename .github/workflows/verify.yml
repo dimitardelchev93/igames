@@ -3,11 +3,11 @@ name: Verify pull request
 # The checks of a pull request. They never deploy and they hold no secret.
 # The first job plans the run. A pull request with code runs checks.yml: one
 # release package, tested by the container test and by each browser job, and
-# the critical set of the browser tests. A pull request that changes only
+# the critical set of the browser tests in Chromium. A pull request that changes only
 # documents runs the documents job in place of that. The release workflow can
 # send the release package of a passed run to production unchanged, so this
 # file and the job names are part of the release contract (infra/README.md).
-# A manual run of this workflow can ask for the full set.
+# A manual run of this workflow can ask for the full set in the three engines.
 on:
   pull_request:
     branches: [main]

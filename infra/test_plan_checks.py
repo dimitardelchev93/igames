@@ -137,15 +137,22 @@ class Names(unittest.TestCase):
 
 
 class BrowserJobs(unittest.TestCase):
-    def test_each_engine_has_each_of_its_parts_one_time(self):
+    def test_each_engine_of_a_scope_has_each_of_its_parts_one_time(self):
         for scope in release_candidate.SCOPES:
             jobs = browser_jobs(scope)
             for engine in release_candidate.ENGINES:
                 parts = [job for job in jobs if job['engine'] == engine]
-                total = release_candidate.BROWSER_PARTS[scope][engine]
+                total = release_candidate.BROWSER_PARTS[scope].get(engine, 0)
                 self.assertEqual([job['part'] for job in parts], list(range(1, total + 1)))
-                self.assertEqual({job['of'] for job in parts}, {total})
+                self.assertEqual({job['of'] for job in parts}, {total} if total else set())
+                self.assertEqual({job['workers'] for job in parts},
+                                 {release_candidate.BROWSER_WORKERS[engine]} if total else set())
             self.assertEqual(len(jobs), sum(release_candidate.BROWSER_PARTS[scope].values()))
+
+    def test_a_pull_request_runs_chromium_only_and_the_full_set_runs_each_engine(self):
+        self.assertEqual({job['engine'] for job in browser_jobs('critical')}, {'chromium'})
+        self.assertEqual({job['engine'] for job in browser_jobs('full')}, set(release_candidate.ENGINES))
+        self.assertEqual(browser_jobs('critical')[0], {'engine': 'chromium', 'part': 1, 'of': 8, 'workers': 2})
 
     def test_the_plan_gives_the_jobs_as_one_line_of_json(self):
         outputs, _ = plan('critical', '', '', 1, 'd' * 40)
