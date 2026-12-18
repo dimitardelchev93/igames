@@ -2,7 +2,7 @@
 
 A responsive Games page with a mobile header and an account demo in one Next.js application. The first view is the complete catalogue. Visitors can explore it without an account.
 
-**Status on 17 December 2026** — Application scaffold. The page shell shows the background and the Casino Games heading, and the checks below pass. The page sections, the account demo and a production endpoint are not built yet. No credentials are included.
+**Status on 18 December 2026** — The Games page is built and live at https://igames.livingthreadstudios.com/casino, in English and in Finnish (`/fi/casino`): the header with the phone menu, the category strip, the promotions, the catalogue with filters, sort and Load More, the article, the providers and the footer. The account demo is built. Accounts are off on the live site, so a visitor sees the guest preview there; [Authentication and storage](docs/auth.md) tells how to run it with accounts on. No credentials are included.
 
 ## Start here
 
