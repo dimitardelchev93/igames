@@ -67,6 +67,7 @@
   @include layout.window-wide;
 
   padding-block-start: var(--layout-footer-padding-block-start);
+  background-color: var(--surface-footer);
 
   &:not(:first-child) {
     margin-block-start: var(--layout-footer-providers-gap);

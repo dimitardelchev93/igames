@@ -46,6 +46,7 @@ describe('dictionaries', () => {
       'footer',
       'header',
       'promotions',
+      'providers',
     ])
     expect(groupNames(finnishDictionary)).toEqual(groupNames(englishDictionary))
   })

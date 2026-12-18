@@ -1,0 +1,23 @@
+/* The plum surface of the footer area, under the ink band and the brush. */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  background-color: var(--surface-footer);
+}
+
+/* The ink band at the top of the footer area, as tall as its inline padding. */
+.ink {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  background-color: var(--surface-footer-area);
+}
+
+/* The brush keeps the proportions of the art at each width. */
+.brush {
+  position: absolute;
+  inset-block-start: 0;
+  display: block;
+  block-size: auto;
+  max-inline-size: none;
+}

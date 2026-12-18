@@ -1,0 +1,121 @@
+@use 'sass/focus';
+@use 'sass/typography';
+
+/**
+ * The panel of the reference: a violet outline, a violet glow at the top
+ * start corner on the panel surface, and fluid padding that keeps the
+ * 1600 px values and narrows on a phone.
+ */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-providers-stack);
+  min-inline-size: 0;
+  padding: var(--space-providers-panel-block-start) var(--space-providers-panel-inline-end)
+    var(--space-providers-panel-block-end) var(--space-providers-panel-inline-start);
+  background:
+    linear-gradient(154.66deg, var(--color-providers-panel-glow) 8.49%, transparent 43.36%),
+    var(--surface-panel);
+  border: var(--stroke-standard) solid var(--color-providers-border);
+  border-radius: var(--radius-lg);
+}
+
+.intro {
+  display: flex;
+  gap: var(--space-providers-star-gap);
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.star {
+  position: relative;
+  flex: none;
+  inline-size: var(--size-providers-star);
+  block-size: var(--size-providers-star);
+
+  img {
+    position: absolute;
+    display: block;
+  }
+}
+
+.titles {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.eyebrow {
+  @include typography.type-style(providers-eyebrow);
+
+  margin: 0;
+  color: var(--color-providers-eyebrow);
+}
+
+.heading {
+  @include typography.type-style(providers-title);
+
+  padding-block-start: var(--space-providers-title-gap);
+  margin: 0;
+  color: var(--color-providers-title);
+}
+
+/* The rail of the reference: 14.4 px gaps, 3.2 px of room at the top and the start, 14.4 px below. */
+.rail {
+  --rail-gap: var(--space-provider-rail-gap);
+  --rail-padding-block-start: var(--space-provider-rail-inset-start);
+  --rail-padding-block-end: var(--space-provider-rail-inset-end);
+  --rail-padding-inline-start: var(--space-provider-rail-inset-start);
+  --rail-padding-inline-end: var(--space-provider-rail-inset-start);
+  --rail-fade-size: var(--size-rail-fade);
+  --rail-fade-colour: var(--color-provider-rail-fade);
+}
+
+.item {
+  display: flex;
+  inline-size: var(--size-provider-tile-inline);
+  min-block-size: var(--size-provider-tile-block);
+}
+
+/* A tile: the whole 112 by 58 px box is the link. */
+.tile {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  background: var(--surface-provider-mark);
+  border: var(--stroke-provider-tile) solid var(--color-provider-mark-border);
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--color-provider-mark-border-hover);
+    }
+
+    &:hover .logo {
+      opacity: 1;
+    }
+  }
+
+  /* The rail clips anything outside a tile, so the ring is drawn over the tile's border. */
+  &:focus-visible {
+    @include focus.focus-ring;
+
+    outline-offset: calc(-1 * var(--focus-ring-width));
+  }
+
+  &:focus-visible .logo {
+    opacity: 1;
+  }
+}
+
+.logo {
+  display: block;
+  inline-size: var(--size-provider-logo-inline);
+  block-size: var(--size-provider-logo-block);
+  object-fit: contain;
+  opacity: var(--opacity-provider-logo);
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: opacity var(--motion-duration-fast) var(--motion-easing-standard);
+  }
+}

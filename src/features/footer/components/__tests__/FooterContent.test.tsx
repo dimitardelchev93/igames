@@ -66,7 +66,7 @@ describe('FooterContent', () => {
     renderFooter(englishDictionary.footer, {
       ...englishContent,
       intro: 'Edited intro',
-      marks: ['One mark'],
+      marks: [{ kind: 'text', name: 'One mark' }],
       linkGroups: [{ group: 'support', links: ['terms'] }],
     })
 
@@ -80,7 +80,7 @@ describe('FooterContent', () => {
     expect(screen.getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '#terms')
   })
 
-  it('shows the intro, the marks as plain labels and the language slot', () => {
+  it('shows the intro, the marks in reference order and the language slot', () => {
     renderFooter()
 
     expect(screen.getByText(englishContent.intro)).toBeInTheDocument()
@@ -89,9 +89,14 @@ describe('FooterContent', () => {
       within(marks)
         .getAllByRole('listitem')
         .map((mark) => mark.textContent),
-    ).toEqual(['GCB', '18+', 'Peluuri.fi'])
+    ).toEqual(['', '', 'Peluuri.fi'])
+    expect(
+      within(marks)
+        .getAllByRole('img')
+        .map((image) => image.getAttribute('alt')),
+    ).toEqual(['GCB', '18+'])
     expect(within(marks).queryByRole('link')).toBeNull()
-    expect(within(marks).queryByRole('img')).toBeNull()
+    expect(within(marks).queryByRole('button')).toBeNull()
     expect(screen.getByText('language column')).toBeInTheDocument()
   })
 

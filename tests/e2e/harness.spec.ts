@@ -27,6 +27,33 @@ test.describe('Test harness', { tag: [chromiumOnlyTag, ownViewportTag, fullRunTa
     ])
   })
 
+  test('the sweep reports a wide scroller on its own, and accepts one inside a scroller', async ({
+    page,
+  }) => {
+    await page.goto(gamesPagePath)
+    await waitForHydration(page)
+    await page.evaluate(() => {
+      const scroller = (width: string) => {
+        const element = document.createElement('div')
+        element.setAttribute('data-scroller', '')
+        element.style.cssText = `width: ${width}; height: 10px; overflow-x: auto;`
+        return element
+      }
+      const outer = scroller('100%')
+      const inner = scroller('2000px')
+      inner.id = 'nested'
+      outer.append(inner)
+      const alone = scroller('2000px')
+      alone.id = 'alone'
+      document.querySelector('main')?.append(outer, alone)
+    })
+
+    const faults = await findLayoutFaults(page, 'body')
+
+    expect(faults).toContain('<div#alone> spans x 160 to 2160 in a 1600 px window')
+    expect(faults.filter((fault) => fault.includes('#nested'))).toEqual([])
+  })
+
   test('the sweep reports an overflow rule that hides the wide element', async ({ page }) => {
     await page.goto(gamesPagePath)
     await waitForHydration(page)

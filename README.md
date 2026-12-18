@@ -63,6 +63,7 @@ The second command downloads the browsers for the browser tests into the user ca
 | `src/gallery/` | The component gallery: one entry file per component in `entries/` |
 | `src/assets/icons/` | Icon files that the components and the gallery import |
 | `src/features/<feature>/` | Feature components, hooks, helpers and their tests |
+| `src/features/providers/` | The providers panel of the Games page, its provider tiles and the 18 original logos |
 | `src/lib/server/` | Server-only code of the accounts: settings, password hash, sessions, database, limits and the endpoints that the routes call. Each module starts with `import 'server-only'` |
 | `src/instrumentation.ts` | Starts the accounts one time when the server starts; with accounts off it does nothing |
 | `scripts/` | Command-line scripts, such as the document check and the password hash |
@@ -89,6 +90,7 @@ The gallery shows each primitive of `src/components/ui/` with each variant and s
 | `ProgressBar` | The XP bar of the level strip, desktop and phone |
 | `NavLink` | Header navigation and the phone menu, with the current-page dot |
 | `CarouselDots` | Promotion rail and article panel |
+| `Rail` | The providers panel: one row that scrolls inside itself, with an optional fade and, for a fine pointer, previous and next controls |
 | `Chip` | Category chips: a link with `aria-current` or a toggle with `aria-pressed` |
 | `FilterChip` | An active filter above the results, with a separate remove button |
 | `Checkbox` | Supplier filter rows |
@@ -100,7 +102,7 @@ The gallery shows each primitive of `src/components/ui/` with each variant and s
 
 The first five sections draw the foundations: every text style with an English and a Finnish specimen, every spacing value and size, every colour, line width, radius and shadow, and every icon file. All colour values live in one palette, `src/sass/_colors.scss`; a part takes a named text style and a spacing, colour, radius, line or shadow name, and a unit test fails on a literal value in a part.
 
-The section "Footer and providers foundations" shows the footer and providers tokens, type styles and icons. The "Footer" section shows the footer composites of `src/features/footer/` in English and Finnish, which read their content through `src/content/` as a page does.
+The section "Footer and providers foundations" shows the footer and providers tokens, type styles and icons. The "Footer" section shows the footer composites of `src/features/footer/` in English and Finnish, which read their content through `src/content/` as a page does. The "Providers panel" section shows `src/features/providers/` in English and Finnish, and the "Footer" section also shows the footer backdrop and the image marks.
 
 **Walkthrough, two minutes.**
 

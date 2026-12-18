@@ -127,6 +127,15 @@ $palette: (
     --color-providers-eyebrow: var(--color-brand-violet);
     --color-providers-title: var(--color-brand-mist);
 
+    /**
+     * Providers panel: a violet glow at the top start corner of the panel
+     * surface, a full violet tile outline on hover, and the rail fade, which
+     * ends in the footer surface as in the reference.
+     */
+    --color-providers-panel-glow: #{palette(violet, 8%)};
+    --color-provider-mark-border-hover: var(--color-brand-violet);
+    --color-provider-rail-fade: var(--surface-footer);
+
     /* Surfaces */
     --surface-page-top: #{palette(plum)};
     --surface-page-bottom: #{palette(ink)};
@@ -137,6 +146,7 @@ $palette: (
     --surface-panel: #{palette(panel)};
     --surface-card: #{palette(aubergine)};
     --surface-footer: #{palette(plum)};
+    --surface-footer-area: #{palette(ink)};
     --surface-sidebar: #{palette(white, 4%)};
     --surface-select: #{palette(grape)};
     --surface-tile: #{palette(charcoal)};

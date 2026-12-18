@@ -9,6 +9,10 @@ jest.mock('@/features/footer/components/SiteFooter', () =>
   jest.requireActual<typeof SiteFooterStandIn>('./SiteFooterStandIn'),
 )
 
+jest.mock('@/features/providers/components/ProvidersPanel', () => ({
+  ProvidersPanel: ({ language }: { language: string }) => <p>Providers panel in {language}</p>,
+}))
+
 describe('Games page route', () => {
   it.each([
     ['en', 'Casino Games'],
@@ -27,5 +31,15 @@ describe('Games page route', () => {
     render(await GamesPage(pageProps({ lang: 'en' })))
 
     expect(screen.getByRole('contentinfo')).toHaveTextContent('Site footer')
+  })
+
+  it.each(['en', 'fi'])('puts the providers panel in %s above the site footer', async (lang) => {
+    render(await GamesPage(pageProps({ lang })))
+
+    const footer = screen.getByRole('contentinfo')
+    expect(footer).toHaveTextContent(`Providers panel in ${lang}`)
+    expect(footer.textContent?.indexOf('Providers panel')).toBeLessThan(
+      footer.textContent?.indexOf('Site footer') ?? 0,
+    )
   })
 })
