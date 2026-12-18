@@ -7,10 +7,8 @@
  */
 .page {
   display: grid;
-  grid-template-rows: auto 1fr auto;
   grid-template-columns: minmax(0, 1fr);
   isolation: isolate;
-  min-height: 100dvh;
   background: linear-gradient(
     to bottom,
     var(--surface-page-phone-top),
@@ -22,8 +20,15 @@
   }
 }
 
+/**
+ * Main fills at least one window height, so the footer always starts below
+ * the first screen and its size or late HTML cannot move what is painted.
+ * The small viewport unit does not change when a phone browser bar moves.
+ */
 .main {
   @include layout.page-grid;
+
+  min-block-size: 100svh;
 
   &:focus {
     outline: none;
@@ -31,8 +36,8 @@
 }
 
 /**
- * A simple page centres its few lines in the space between the header and
- * the footer.
+ * A simple page centres its few lines in main, which fills at least one
+ * window height.
  */
 .centered {
   align-content: center;

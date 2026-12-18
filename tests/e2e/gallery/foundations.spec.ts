@@ -3,7 +3,11 @@ import { expect, test, type Page } from '@playwright/test'
 import { gallerySection, openGallery } from '../../helpers/gallery'
 import { setWindowWidth } from '../../helpers/layout'
 
-type LoadedFace = Readonly<{ family: string; weight: number; ranges: readonly [number, number][] }>
+type LoadedFace = Readonly<{
+  family: string
+  weights: readonly [number, number]
+  ranges: readonly [number, number][]
+}>
 
 /**
  * The family and weight of each named text style with the full header,
@@ -49,8 +53,9 @@ const typeStyleFaces: Readonly<Record<string, readonly [string, number]>> = {
 const finnishCharacters = ['ä', 'ö', 'å', 'Ä', 'Ö', 'Å', 'ç', '©', '·'] as const
 
 /**
- * The web font faces that the browser loaded, with their weight and the
- * code point ranges that each one covers.
+ * The web font faces that the browser loaded, with their lowest and highest
+ * weight and the code point ranges that each one covers. A face of a variable
+ * font has a weight range, such as "400 900"; one number is both ends.
  */
 async function readLoadedFaces(page: Page): Promise<LoadedFace[]> {
   await page.evaluate(() => document.fonts.ready)
@@ -59,13 +64,27 @@ async function readLoadedFaces(page: Page): Promise<LoadedFace[]> {
       .filter((face) => face.status === 'loaded')
       .map((face) => ({
         family: face.family.replace(/^["']|["']$/g, ''),
-        weight: Number.parseInt(face.weight, 10),
+        weights: ((): [number, number] => {
+          const [lowest = 0, highest = lowest] = face.weight
+            .trim()
+            .split(/\s+/)
+            .map((weight) => Number.parseInt(weight, 10))
+          return [lowest, highest]
+        })(),
         ranges: face.unicodeRange.split(',').map((range) => {
           const [start = '0', end = start] = range.trim().replace(/^U\+/i, '').split('-')
           return [Number.parseInt(start, 16), Number.parseInt(end, 16)] as [number, number]
         }),
       })),
   )
+}
+
+/**
+ * Whether a loaded face draws a family at a weight: the family is the same
+ * and the weight is inside the face's weight range.
+ */
+function drawsFace(face: LoadedFace, family: string, weight: number): boolean {
+  return face.family === family && weight >= face.weights[0] && weight <= face.weights[1]
 }
 
 test.describe('Gallery foundations', () => {
@@ -93,7 +112,7 @@ test.describe('Gallery foundations', () => {
       expect([name, family, weight]).toEqual([name, ...(typeStyleFaces[name] ?? [])])
       expect(synthesis).toBe('none')
       expect(
-        faces.some((face) => face.family === family && face.weight === weight),
+        faces.some((face) => drawsFace(face, family, weight)),
         `${name}: ${weight} ${family} is loaded`,
       ).toBe(true)
     }
@@ -103,11 +122,14 @@ test.describe('Gallery foundations', () => {
     await openGallery(page)
     await gallerySection(page, 'Type').scrollIntoViewIfNeeded()
     const faces = await readLoadedFaces(page)
-    const usedFaces = new Set(
-      Object.values(typeStyleFaces).map(([family, weight]) => `${family} ${weight}`),
+    const usedFaces = new Map(
+      Object.values(typeStyleFaces).map(([family, weight]) => [
+        `${family} ${weight}`,
+        { family, weight },
+      ]),
     )
-    const missing = [...usedFaces].flatMap((usedFace) => {
-      const covering = faces.filter((face) => `${face.family} ${face.weight}` === usedFace)
+    const missing = [...usedFaces].flatMap(([usedFace, { family, weight }]) => {
+      const covering = faces.filter((face) => drawsFace(face, family, weight))
       return finnishCharacters
         .filter((character) => {
           const codePoint = character.codePointAt(0) ?? 0
