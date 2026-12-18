@@ -52,7 +52,8 @@ The second command downloads the browsers for the browser tests into the user ca
 
 | Path | Content |
 | --- | --- |
-| `src/app/` | Routes only: `layout.tsx`, `page.tsx`, `not-found.tsx`, `api/health/route.ts` |
+| `src/app/` | Routes only: `layout.tsx`, `page.tsx` (the home page), `casino/page.tsx` (the Games page), `[page]/page.tsx` (the simple pages), `not-found.tsx`, `api/health/route.ts` |
+| `src/components/layout/` | The page frame, the page heading and the simple page |
 | `src/config/` | Shared constants, such as the id of the main landmark |
 | `src/components/ui/` | The shared UI primitives, each with its SCSS Module and tests |
 | `src/gallery/` | The component gallery: one entry file per component in `entries/` |
@@ -68,7 +69,7 @@ Unit and component tests sit beside the code in `__tests__/` folders. Jest uses 
 
 ## Component gallery
 
-The gallery shows each primitive of `src/components/ui/` with each variant and state, where it appears on the Games page, and the same component in containers of 280, 402, 768 and 1280 px. It is a route of this app, `src/app/gallery/page.gallery.tsx`. Only a build with `IGAMES_GALLERY=1` reads the `.gallery.tsx` extension, and that build writes to `.next-gallery/`, so the production build and its container have no gallery route and no gallery code.
+The gallery shows each primitive of `src/components/ui/` with each variant and state, where it appears on the Games page, and the same component in containers of 280, 402, 768 and 1280 px. It is a route of this app, `src/app/gallery/page.gallery.tsx`. Only a build with `IGAMES_GALLERY=1` reads the `.gallery.tsx` extension, and that build writes to `.next-gallery/`, so the production build and its container have no gallery route and no gallery code. The page `/gallery/page-layout` shows the page frame with a placeholder of the reference height in each slot.
 
 | Primitive | Uses on the page |
 | --- | --- |

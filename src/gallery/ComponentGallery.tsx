@@ -4,7 +4,7 @@ import styles from './ComponentGallery.module.scss'
 import { FocusRingTokenDemo } from './FocusRingTokenDemo'
 import { galleryFoundations } from './foundations/galleryFoundations'
 import { galleryEntries } from './galleryEntries'
-import { galleryMarker } from './galleryContent'
+import { galleryMarker, galleryPageLayoutPath } from './galleryContent'
 import { GallerySection } from './GallerySection'
 import { ReferenceCheck } from './ReferenceCheck'
 
@@ -21,6 +21,10 @@ export function ComponentGallery() {
         <p>
           The shared components of the Games page, built from the real components and tokens. This
           page exists only in the local gallery build.
+        </p>
+        <p>
+          <a href={galleryPageLayoutPath}>Page layout</a>: the page frame of the Games page with a
+          placeholder block in each slot.
         </p>
         <nav aria-label="Gallery sections">
           <ul className={styles.contents}>

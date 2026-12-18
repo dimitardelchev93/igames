@@ -1,0 +1,47 @@
+@use 'sass/breakpoints';
+@use 'sass/layout';
+
+.placeholder {
+  display: grid;
+  block-size: var(--placeholder-block-size);
+  color: var(--color-text-primary);
+  background-color: var(--surface-panel);
+  outline: var(--stroke-standard) dashed var(--color-border-accent);
+  outline-offset: calc(-1 * var(--stroke-standard));
+}
+
+.label {
+  padding: var(--space-sm);
+}
+
+/**
+ * The inner column of a window-wide region, outlined so a test and the eye
+ * can find it.
+ */
+.insetColumn,
+.insetColumnStart {
+  padding-block: var(--space-sm);
+  background-clip: content-box;
+  outline: var(--stroke-standard) dashed var(--color-border-light);
+  outline-offset: calc(-1 * var(--stroke-standard));
+}
+
+.insetColumn {
+  @include layout.column-inset;
+}
+
+.insetColumnStart {
+  @include layout.column-inset-start;
+}
+
+.withSidebar {
+  @include breakpoints.container-down(filters-sidebar) {
+    display: none;
+  }
+}
+
+.withoutSidebar {
+  @include breakpoints.container-up(filters-sidebar) {
+    display: none;
+  }
+}

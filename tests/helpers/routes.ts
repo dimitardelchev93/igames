@@ -3,12 +3,13 @@
  * catalogue uses this constant, never a literal path, so a route change is
  * one edit here.
  */
-export const gamesPagePath = '/'
+export const gamesPagePath = '/casino'
 
 /**
  * The release checks read the server HTML of this address and look for the
  * words in `releaseCheckedText` (infra/verify-site.sh). The shell test keeps
  * the same check, so a change that breaks the release fails a test first.
+ * The home page holds these words in its link to the Games page.
  */
 export const releaseCheckedPath = '/'
 export const releaseCheckedText = 'Casino Games'
@@ -76,7 +77,19 @@ function siteRoute({ path, heading, ...rest }: SiteRouteInput): SiteRoute {
  * code.
  */
 export const siteRoutes: readonly SiteRoute[] = [
+  siteRoute({ name: 'Home page', path: '/', heading: 'Homepage' }),
   siteRoute({ name: 'Games page', path: gamesPagePath, heading: 'Casino Games' }),
+  siteRoute({ path: '/sports', heading: 'Sports' }),
+  siteRoute({ path: '/live-casino', heading: 'Live casino' }),
+  siteRoute({ path: '/rewards', heading: 'Rewards' }),
+  siteRoute({ path: '/info', heading: 'Info centre' }),
+  siteRoute({ path: '/deposit', heading: 'Deposit' }),
+  siteRoute({ path: '/banking', heading: 'Banking' }),
+  siteRoute({ path: '/profile', heading: 'Profile' }),
+  siteRoute({ path: '/faq', heading: 'FAQ' }),
+  siteRoute({ path: '/responsible-gaming', heading: 'Responsible gaming' }),
+  siteRoute({ path: '/terms', heading: 'Terms' }),
+  siteRoute({ path: '/support', heading: 'Customer support' }),
   siteRoute({
     name: 'Not found page',
     path: '/missing-page',

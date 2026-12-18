@@ -23,4 +23,16 @@ describe('layout mixins', () => {
       container: 'none',
     })
   })
+
+  it('gives a window-wide region the lines of the content column as inline padding', () => {
+    const css = compileSass(`
+      @use 'layout';
+      .inset { @include layout.column-inset; }
+      .inset-start { @include layout.column-inset-start; }
+    `)
+    const columnInset = 'max(var(--layout-gutter), (100% - var(--layout-content-max-width)) / 2)'
+
+    expect(readDeclarations(css, '.inset')).toEqual({ 'padding-inline': columnInset })
+    expect(readDeclarations(css, '.inset-start')).toEqual({ 'padding-inline-start': columnInset })
+  })
 })

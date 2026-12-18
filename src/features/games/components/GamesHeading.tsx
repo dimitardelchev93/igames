@@ -1,5 +1,6 @@
-import styles from './GamesHeading.module.scss'
+import { PageHeading } from '@/components/layout/PageHeading'
+import { catalogueHeadingId } from '@/config/landmarks'
 
 export function GamesHeading() {
-  return <h1 className={styles.heading}>Casino Games</h1>
+  return <PageHeading id={catalogueHeadingId}>Casino Games</PageHeading>
 }

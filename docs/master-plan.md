@@ -17,7 +17,8 @@ Use a maintained patched release of Next.js App Router with compatible React, st
 
 | Area | Responsibility |
 | --- | --- |
-| `src/app/layout.tsx`, `src/app/page.tsx` | Accessible document shell, metadata, thin route at / and initial data composition |
+| `src/app/layout.tsx`, `src/app/page.tsx` | Accessible document shell, metadata, thin routes (the home page at /, the Games page at /casino and the simple pages) and initial data composition |
+| `src/components/layout/` | The page frame with a named slot for each region, the page heading and the simple page |
 | `src/app/api/` | Auth library route, private reads and mutations when useful, minimal /api/health |
 | `src/features/header/`, `games/`, `promotions/`, `footer/`, `account/` under `src/features/` | Feature UI, state, helpers, fixtures, styles and focused tests |
 | `src/components/ui/` | Shared primitives with demonstrated reuse, e.g. dialog or rail |
@@ -93,7 +94,7 @@ Target a prerendered public catalogue. Record the pinned Next.js version, whethe
 
 | Resource | First load | Reuse and freshness |
 | --- | --- | --- |
-| Public catalogue | Render the header, first slide, filters, count, first 20 tiles and remaining static sections into the initial HTML from local fixtures. Prerender both languages, English at `/` and Finnish at `/fi`. Keep session checks off the critical path. | Rebuild when fixtures change. No polling, timed regeneration or extra API round trip for bundled data. Revisit revalidation only if the source becomes live. |
+| Public catalogue | Render the header, first slide, filters, count, first 20 tiles and remaining static sections into the initial HTML from local fixtures. Prerender both languages, English at `/casino` and Finnish at `/fi/casino`. Keep session checks off the critical path. | Rebuild when fixtures change. No polling, timed regeneration or extra API round trip for bundled data. Revisit revalidation only if the source becomes live. |
 | Filters and pagination | Hydrate controls only where needed. Use compact public metadata for filtering and append tiles on demand. Keep existing results visible. | Restore shareable choices on deep links and Back/Forward. Isolate any [useSearchParams](https://nextjs.org/docs/app/api-reference/functions/use-search-params) reader behind a narrow Suspense boundary so the initial grid remains in HTML. |
 | Artwork and fonts | Reserve space, set responsive image sizes and load critical fonts early. Identify the LCP element separately on phone and desktop. Load visible hero art eagerly and prioritize only the measured critical resource. Lazy-load offscreen images. | Prefer content-hashed assets. Change the URL when replacing cacheable art. Verify [image delivery](https://nextjs.org/docs/app/api-reference/components/image) and avoid blanket immutable caching of mutable URLs. |
 | Account and saved games | Request private data on demand through [authorized handlers](https://nextjs.org/docs/app/guides/authentication). Show local progress and retry controls. Keep the public catalogue usable on slow or failed responses. | Verify each request. Send [Cache-Control: private, no-store](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control) on private responses including errors. Bypass shared caches. Update after save/remove, clear private UI on logout, expiry or user change, and discard late responses from the previous session. |
@@ -103,7 +104,7 @@ Use [localized Suspense fallbacks](https://nextjs.org/docs/app/getting-started/f
 ## 3. Complete the reference page
 
 1. Complete the responsive foundation first: fluid tokens, the list of real breakpoints, the width sweep, the accessibility tree check and the three browser engines. Then implement the desktop and phone headers and level strip, then the main content width, background texture, typography and spacing. Compare both header crops immediately.
-2. Build the promotion and category rails, heading, sidebar, catalogue, first 20 games, result total, Load More, divider, editorial panel, providers and entire footer. Compare desktop full height before adding extra states.
+2. Build the promotion and category rails, heading, sidebar, catalogue, first 20 games, result total, Load More, divider, editorial panel, providers and entire footer. Compare desktop full height before adding extra states. Each section fills its named slot of the page frame and takes its spacing from the `--layout-` names. The gallery page "Page layout" and its browser tests hold the reference position of each slot.
 3. Wire every interaction in the [behavior table](design-reference.md). Keep keyboard order, URL history for shareable choices, touch and narrow layouts coherent. Test loading, error, empty and reset paths. Never display transaction success or claim live data.
 4. Sweep each section from 280 px to 3840 px when it lands, not at the end of the work. Compare the first broken width before and after each fix. Capture the precise issue, correction and regression check.
 

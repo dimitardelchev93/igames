@@ -43,3 +43,24 @@
   grid-column: window-start / window-end;
   container: none;
 }
+
+/**
+ * The inner column of a window-wide region, such as the header or the
+ * footer: the same lines as the content column of the page grid, made with
+ * inline padding, so the region keeps its full-width background.
+ */
+@mixin column-inset {
+  padding-inline: -column-inset();
+}
+
+/**
+ * The inner start of a window-wide region whose content continues to the
+ * right window edge, such as the promotion rail.
+ */
+@mixin column-inset-start {
+  padding-inline-start: -column-inset();
+}
+
+@function -column-inset() {
+  @return max(var(--layout-gutter), calc((100% - var(--layout-content-max-width)) / 2));
+}
