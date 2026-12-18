@@ -1,0 +1,99 @@
+'use client'
+
+import { Button } from '@/components/ui/Button'
+import { IconButton } from '@/components/ui/IconButton'
+import { Popover, PopoverPanel, usePopover } from '@/components/ui/Popover'
+import { headerAddresses } from '@/features/header/headerNavigation'
+
+import { GalleryIcon } from './GalleryIcon'
+import styles from './PopoverDemo.module.scss'
+import { Specimen, SpecimenGroup } from './Specimen'
+
+/**
+ * A row of triggers with `usePopover`, and their panels after the row, as
+ * the header keeps them: the visible row stays short in the HTML.
+ */
+function SplitRowExample() {
+  const wheel = usePopover()
+  const bell = usePopover()
+  return (
+    <>
+      <div className={styles.row}>
+        <IconButton {...wheel.trigger} variant="quiet" label="Wheel example">
+          <GalleryIcon name="wheel" />
+        </IconButton>
+        <IconButton {...bell.trigger} variant="quiet" label="Notifications example">
+          <GalleryIcon name="bell" />
+        </IconButton>
+      </div>
+      <PopoverPanel {...wheel.panel} title="Daily wheel">
+        <p className={styles.body}>The wheel is a preview with no prizes.</p>
+      </PopoverPanel>
+      <PopoverPanel {...bell.panel} title="Notifications">
+        <p className={styles.body}>No new messages.</p>
+      </PopoverPanel>
+    </>
+  )
+}
+
+/**
+ * Popovers with a trigger in the gallery. The trigger is drawn by a function,
+ * so the examples are a client component.
+ */
+export function PopoverDemo() {
+  return (
+    <>
+      <SpecimenGroup title="panel below its trigger">
+        <Specimen state="Short content; Escape or a click outside closes it">
+          <div className={styles.end}>
+            <Popover
+              title="Rewards"
+              renderTrigger={(trigger) => (
+                <IconButton {...trigger} variant="quiet" label="Rewards example" badge={2}>
+                  <GalleryIcon name="gift" />
+                </IconButton>
+              )}
+            >
+              <p className={styles.body}>Two rewards wait for you.</p>
+              <Button variant="secondary" href={headerAddresses('en').rewards}>
+                Open Rewards
+              </Button>
+            </Popover>
+          </div>
+        </Specimen>
+        <Specimen state="Long content: the panel scrolls inside itself on a short window">
+          <div className={styles.start}>
+            <Popover
+              title="Info centre"
+              renderTrigger={(trigger) => (
+                <IconButton {...trigger} variant="quiet" label="Info centre example">
+                  <GalleryIcon name="bell" />
+                </IconButton>
+              )}
+            >
+              {Array.from({ length: 8 }, (_, index) => (
+                <p key={index} className={styles.body}>
+                  Notification {index + 1}: new games are in the catalogue. Look for them under
+                  Recommended.
+                </p>
+              ))}
+            </Popover>
+          </div>
+        </Specimen>
+      </SpecimenGroup>
+      <SpecimenGroup title="usePopover and PopoverPanel: the panels after the row">
+        <Specimen state="Two triggers in a row; their panels follow the row in the HTML">
+          <SplitRowExample />
+        </Specimen>
+      </SpecimenGroup>
+      <SpecimenGroup title="before hydration and with scripts off">
+        <Specimen state="The server HTML holds popover and popovertarget: the button opens the panel, Escape and a click outside close it; the panel shows in the middle of the window until script places it">
+          <p className={styles.body}>
+            Each example above works this way when scripts are off. An engine without the popover
+            API needs script.
+          </p>
+        </Specimen>
+      </SpecimenGroup>
+    </>
+  )
+}

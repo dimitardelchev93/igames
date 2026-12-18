@@ -1,0 +1,74 @@
+@use 'sass/typography';
+
+.stack {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.body {
+  @include typography.type-style(body);
+
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.note {
+  @include typography.type-style(body);
+
+  color: var(--color-text-tertiary);
+  overflow-wrap: anywhere;
+}
+
+.items {
+  display: grid;
+  gap: var(--space-md);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.itemTitle {
+  @include typography.type-style(action);
+
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.summary {
+  display: flex;
+  gap: var(--space-md);
+  align-items: center;
+}
+
+.summaryText {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.progress {
+  display: flex;
+  gap: var(--space-md);
+  align-items: center;
+}
+
+.meter {
+  @include typography.type-style(meter);
+
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.pageLink {
+  justify-self: start;
+}

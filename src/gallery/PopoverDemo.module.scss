@@ -1,0 +1,23 @@
+@use 'sass/typography';
+
+.end {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.start {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.body {
+  @include typography.type-style(body);
+
+  margin: 0 0 var(--space-md);
+  color: var(--color-text-secondary);
+}
+
+.row {
+  display: flex;
+  gap: var(--space-header-action-gap);
+}

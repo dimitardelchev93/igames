@@ -81,6 +81,11 @@
   --space-reward-inline-end: 10px;
   --space-reward-text-gap: 3px;
   --space-level-row-block: 7.4px;
+  /**
+   * On a phone the level strip starts 75 px down the 92 px navigation row and
+   * covers its last 17 px, as in the 402 px frame.
+   */
+  --space-header-strip-overlap: 17px;
 
   /* Promotion panels */
   --space-promotion-heading-gap: calc(5px * var(--scale-promotion));
@@ -199,6 +204,22 @@
   --size-dialog-center: 560px;
   --size-dialog-drawer: 400px;
   --size-dialog-view-min: 4rem;
+  /**
+   * Header, from the reference: the 76 by 35 px wordmark in a link at least
+   * 44 px high, the 24 px menu icon, and the 86 by 34 px reward box with its
+   * 18 px icon. The least width of the level track before the reward box
+   * moves to the next line, and the width of a header panel, are project
+   * decisions.
+   */
+  --size-wordmark-inline: 76px;
+  --size-wordmark-block: 35px;
+  --size-header-target: 44px;
+  --size-menu-icon: 24px;
+  --size-reward-box-inline: 86px;
+  --size-reward-box-block: 34px;
+  --size-reward-icon: 18px;
+  --size-level-track-min: 40px;
+  --size-header-panel: 320px;
 
   /**
    * Footer, from the reference at 1600 px: a link column is 246.96 px wide

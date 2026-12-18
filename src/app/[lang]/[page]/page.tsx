@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { SimplePage } from '@/components/layout/SimplePage'
 import { findSimplePageKey, simplePages, type SimplePageKey } from '@/config/routes'
 import { SiteFooter } from '@/features/footer/components/SiteFooter'
+import { SiteNavigation } from '@/features/header/components/SiteNavigation'
 import { getDictionary } from '@/i18n/dictionaryLoader'
 import { readRouteLanguage } from '@/i18n/routeLanguage'
 
@@ -33,6 +34,7 @@ export default async function SimplePageRoute({ params }: PageProps<'/[lang]/[pa
   return (
     <SimplePage
       name={name}
+      header={<SiteNavigation language={language} pagePath={simplePages[key].path} />}
       footer={<SiteFooter language={language} pagePath={simplePages[key].path} />}
     />
   )

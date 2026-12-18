@@ -96,6 +96,8 @@ const spacingTokensWithoutReferenceValue = {
   '--space-badge-inset-inline':
     'the badge offset from the start of its button, from the box positions',
   '--space-icon-baseline': 'the error icon to the first text line, 0.1em',
+  '--space-header-strip-overlap':
+    'the phone level strip over the navigation row: the strip starts at 75 px in the 92 px row, from the box positions',
   '--space-providers-panel-block-start':
     'the providers panel padding, fluid from 20 px on a phone to --space-3xl at 1600 px',
   '--space-providers-panel-block-end':

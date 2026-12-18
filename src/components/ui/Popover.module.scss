@@ -1,0 +1,53 @@
+@use 'sass/typography';
+
+/**
+ * A panel in the top layer, or fixed above the page in an engine without the
+ * popover API. Until the component places it below its trigger, it shows in
+ * the middle of the window, as the engine places a popover. It is never
+ * wider than the window less a gutter at each side, and never taller than
+ * the room below its trigger: its content scrolls inside it.
+ */
+.panel {
+  --popover-room-block: calc(100dvh - 2 * var(--layout-gutter));
+
+  position: fixed;
+  inset: 0;
+  display: none;
+  inline-size: min(var(--size-header-panel), 100% - 2 * var(--layout-gutter));
+  block-size: fit-content;
+  max-block-size: var(--popover-room-block);
+  padding: var(--space-lg);
+  margin: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--color-text-primary);
+  background-color: var(--surface-dialog);
+  border: var(--stroke-standard) solid var(--color-border-accent);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-dialog);
+
+  &[data-placed] {
+    --popover-room-block: calc(100dvh - var(--popover-block-start) - var(--layout-gutter));
+
+    inset: var(--popover-block-start) var(--popover-inline-end) auto auto;
+    margin: 0;
+  }
+}
+
+/* An engine without the popover API reads this rule alone. */
+.panel[data-open] {
+  z-index: 100;
+  display: block;
+}
+
+/* Separate from the rule above: an engine that does not know the class skips this rule. */
+.panel:popover-open {
+  display: block;
+}
+
+.title {
+  @include typography.type-style(action);
+
+  margin-block-end: var(--space-md);
+  overflow-wrap: anywhere;
+}

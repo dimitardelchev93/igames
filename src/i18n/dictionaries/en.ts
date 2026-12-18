@@ -50,7 +50,58 @@ export const englishDictionary = {
     previous: 'Previous providers',
     next: 'Next providers',
   },
-  header: {},
+  header: {
+    homeLink: '{brand}, home page',
+    primaryNavigation: 'Primary',
+    casino: 'Casino',
+    menu: 'Menu',
+    closeMenu: 'Close menu',
+    backToMenu: 'Back to menu',
+    actionsLabel: 'Account actions',
+    wheel: 'Wheel',
+    rewards: 'Rewards',
+    infoCentre: 'Info centre',
+    /** The name of a control with a count: {label} is its name, {count} the number. */
+    unreadCount: '{label}, {count} new',
+    myAccount: 'My account',
+    /** The name of the level link: {level} is the level, {percent} the progress. */
+    levelLink: 'Rewards, level {level}, {percent}% to the next level',
+    level: 'Level',
+    progressLabel: 'Progress to the next level',
+    percent: '{percent}%',
+    nextReward: 'Next',
+    /** The next reward: {count} free spins. */
+    freeSpins: '{count} FS',
+    noReward: 'No reward yet',
+    loading: 'Checking your account',
+    wheelTitle: 'Daily wheel',
+    wheelPreview:
+      'The wheel is a preview. It gives no prizes and takes no money. A spin comes in a later version.',
+    rewardsTitle: 'Rewards',
+    rewardsEmpty: 'No rewards yet.',
+    openRewards: 'Open Rewards',
+    infoCentreTitle: 'Info centre',
+    infoCentreEmpty: 'No new messages.',
+    openInfoCentre: 'Open Info centre',
+    items: {
+      'welcome-free-spins': {
+        title: 'Welcome free spins',
+        body: '10 free spins on a game of the week. Sample only, with no real value.',
+      },
+      'level-up-bonus': {
+        title: 'Level-up bonus',
+        body: 'A bonus when you reach the next level. Sample only, with no real value.',
+      },
+      'new-games': {
+        title: 'New games',
+        body: 'New games are in the catalogue. Look for them under Recommended.',
+      },
+      'favourites-tip': {
+        title: 'Favourites',
+        body: 'Soon you can save the games that you like to your favourites.',
+      },
+    },
+  },
   catalogue: {
     heading: 'Casino Games',
     categoriesLabel: 'Game categories',
@@ -85,5 +136,12 @@ export const englishDictionary = {
     closeDetails: 'Close',
   },
   promotions: {},
-  account: {},
+  account: {
+    guestPreview: 'Guest preview',
+    title: 'My account',
+    previewNote:
+      'This is a preview. The sample level, progress and rewards have no real value. With an account you can save games to your favourites.',
+    profile: 'Profile',
+    nextRewardLabel: 'Next reward',
+  },
 } as const
