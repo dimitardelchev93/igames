@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { gamesPagePath } from '@/config/routes'
-import { getDictionary } from '@/i18n/getDictionary'
+import { getDictionary } from '@/i18n/dictionaryLoader'
 import type { Language } from '@/i18n/languages'
 
 import { guestAccountDisplay, type AccountDisplay } from '../accountDisplay'

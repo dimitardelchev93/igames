@@ -1,4 +1,4 @@
-import { getDictionary } from '@/i18n/getDictionary'
+import { getDictionary } from '@/i18n/dictionaryLoader'
 
 import { guestAccountValues } from '../accountDisplay'
 import { newAccountDisplay, wideAccountDisplay } from '../fixtures/accountDisplayFixtures'

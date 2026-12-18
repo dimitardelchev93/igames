@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 
-import { getDictionary } from '@/i18n/getDictionary'
+import { getDictionary } from '@/i18n/dictionaryLoader'
 
 import { guestAccountDisplay } from '../../accountDisplay'
 import { headerAddresses } from '../../headerNavigation'

@@ -7,8 +7,8 @@ import { GamesHeading } from '@/features/games/components/GamesHeading'
 import { GamesPageShell } from '@/features/games/components/GamesPageShell'
 import { GamesPageHeader } from '@/features/header/components/GamesPageHeader'
 import { ProvidersPanel } from '@/features/providers/components/ProvidersPanel'
-import { getDictionary } from '@/i18n/getDictionary'
-import { readRouteLanguage } from '@/i18n/readRouteLanguage'
+import { getDictionary } from '@/i18n/dictionaryLoader'
+import { readRouteLanguage } from '@/i18n/routeLanguage'
 
 export async function generateMetadata({ params }: PageProps<'/[lang]/casino'>): Promise<Metadata> {
   const language = await readRouteLanguage(params)

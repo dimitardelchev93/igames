@@ -1,5 +1,5 @@
-import { getSectionContent } from '@/content/getSectionContent'
-import { getDictionary } from '@/i18n/getDictionary'
+import { getSectionContent } from '@/content/sectionContent'
+import { getDictionary } from '@/i18n/dictionaryLoader'
 import { localizedRoute } from '@/i18n/languageAddress'
 import type { Language } from '@/i18n/languages'
 

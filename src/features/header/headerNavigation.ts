@@ -1,7 +1,7 @@
 import type { Route } from 'next'
 
 import { gamesPagePath, homePagePath, simplePages } from '@/config/routes'
-import { getDictionary } from '@/i18n/getDictionary'
+import { getDictionary } from '@/i18n/dictionaryLoader'
 import { localizedRoute } from '@/i18n/languageAddress'
 import type { Language } from '@/i18n/languages'
 

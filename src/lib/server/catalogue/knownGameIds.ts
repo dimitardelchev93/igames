@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { getGameIds } from '@/content/getCatalogue'
+import { getGameIds } from '@/content/catalogueLoader'
 
 /**
  * The one connection between the accounts and the catalogue data. The

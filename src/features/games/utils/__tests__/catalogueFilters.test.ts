@@ -1,5 +1,5 @@
 import { fixtureCatalogue } from '@/features/games/fixtures/catalogueFixtures'
-import { getCatalogue } from '@/content/getCatalogue'
+import { getCatalogue } from '@/content/catalogueLoader'
 import type { CatalogueFilters } from '@/features/games/types/catalogue'
 
 import {

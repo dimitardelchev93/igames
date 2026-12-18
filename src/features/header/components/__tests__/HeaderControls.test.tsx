@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { getDictionary } from '@/i18n/getDictionary'
+import { getDictionary } from '@/i18n/dictionaryLoader'
 
 import { guestAccountDisplay, type AccountDisplay } from '../../accountDisplay'
 import {

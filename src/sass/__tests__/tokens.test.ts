@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { knownNonTextContrastCases } from '../../../tests/helpers/non-text-contrast'
-import { readMediaTokens, readRootTokens, resolvePixels, substituteTokens } from './readTokens'
+import { readMediaTokens, readRootTokens, resolvePixels, substituteTokens } from './cssTokens'
 
 type Rgb = readonly [number, number, number]
 

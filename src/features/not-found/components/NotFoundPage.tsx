@@ -4,7 +4,7 @@ import { PageFrame } from '@/components/layout/PageFrame'
 import { gamesPagePath, homePagePath } from '@/config/routes'
 import { SiteFooter } from '@/features/footer/components/SiteFooter'
 import { SiteNavigation } from '@/features/header/components/SiteNavigation'
-import { getDictionary } from '@/i18n/getDictionary'
+import { getDictionary } from '@/i18n/dictionaryLoader'
 import { localizedRoute } from '@/i18n/languageAddress'
 import type { Language } from '@/i18n/languages'
 
