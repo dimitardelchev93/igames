@@ -532,6 +532,25 @@ describe('6. unread counts', () => {
     await waitFor(() => expect(screen.getByTestId('unread')).toHaveTextContent('1 1'))
   })
 
+  it('shows the guest when a read mark answers unauthenticated', async () => {
+    jest
+      .mocked(markRewardRead)
+      .mockResolvedValueOnce({ ok: true, data: undefined })
+      .mockResolvedValueOnce({
+        ok: false,
+        error: { code: 'unauthenticated', message: 'no session', status: 401 },
+      })
+    const user = userEvent.setup()
+    renderAccount()
+    await waitFor(() => expect(screen.getByTestId('unread')).toHaveTextContent('2 2'))
+
+    await user.click(screen.getByRole('button', { name: 'Open rewards' }))
+
+    await waitForSession(/^guest idle\s*$/)
+    expect(screen.getByTestId('unread')).toHaveTextContent('-')
+    expect(markRewardRead).toHaveBeenCalledTimes(2)
+  })
+
   it('keeps the whole count when each read mark fails', async () => {
     jest.mocked(markRewardRead).mockResolvedValue(lost)
     const user = userEvent.setup()

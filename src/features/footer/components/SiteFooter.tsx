@@ -13,6 +13,8 @@ export type SiteFooterProps = Readonly<{
   pagePath: string
   /** How the language switch loads the other language; see `LanguageSwitch`. */
   switchNavigation?: LanguageSwitchProps['navigation']
+  /** The query string that the language links keep; see `LanguageSwitch`. */
+  switchSearch?: LanguageSwitchProps['serverSearch']
 }>
 
 /**
@@ -20,7 +22,12 @@ export type SiteFooterProps = Readonly<{
  * footer content on the server and passes the client switch only its own
  * strings.
  */
-export async function SiteFooter({ language, pagePath, switchNavigation }: SiteFooterProps) {
+export async function SiteFooter({
+  language,
+  pagePath,
+  switchNavigation,
+  switchSearch,
+}: SiteFooterProps) {
   const text = getDictionary(language).footer
   const content = await getSectionContent('footer', language)
 
@@ -36,6 +43,7 @@ export async function SiteFooter({ language, pagePath, switchNavigation }: SiteF
             localizedRoute(pagePath, optionLanguage),
           )}
           navigation={switchNavigation}
+          serverSearch={switchSearch}
         />
       }
     />

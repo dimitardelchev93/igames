@@ -270,6 +270,45 @@ describe('the account provider', () => {
     expect(within(accountDialog()).getByText(text.haveAccount)).toBeInTheDocument()
   })
 
+  it('clears the alias and the password when the dialog closes after a failed sign-in', async () => {
+    jest.mocked(signInAccount).mockResolvedValue(accountRefused('invalid_credentials', 401))
+    const user = userEvent.setup()
+    renderAccount()
+    await waitForSession('guest')
+    await user.click(screen.getByRole('button', { name: text.logIn }))
+    await fillCredentials('mika-k', VALID_PASSWORD)
+    await user.click(within(accountDialog()).getByRole('button', { name: text.logIn }))
+    expect(await within(accountDialog()).findByText(text.errors.invalidCredentials)).toBeVisible()
+
+    await user.click(within(accountDialog()).getByRole('button', { name: text.close }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await user.click(screen.getByRole('button', { name: text.logIn }))
+
+    expect(within(accountDialog()).getByLabelText(text.alias)).toHaveValue('')
+    expect(within(accountDialog()).getByLabelText(text.password)).toHaveValue('')
+    expect(
+      within(accountDialog()).queryByText(text.errors.invalidCredentials),
+    ).not.toBeInTheDocument()
+  })
+
+  it('opens Create account with empty fields after a registration and a sign-out', async () => {
+    const user = userEvent.setup()
+    renderAccount()
+    await waitForSession('guest')
+    await user.click(screen.getByRole('button', { name: text.createAccount }))
+    await fillCredentials('mika-k', VALID_PASSWORD)
+    await user.click(within(accountDialog()).getByRole('button', { name: text.createAccount }))
+    await user.click(await within(accountDialog()).findByRole('button', { name: text.continue }))
+    await waitForSession('account')
+
+    await user.click(screen.getByRole('button', { name: text.logOut }))
+    await waitForSession('guest')
+    await user.click(screen.getByRole('button', { name: text.createAccount }))
+
+    expect(within(accountDialog()).getByLabelText(text.alias)).toHaveValue('')
+    expect(within(accountDialog()).getByLabelText(text.password)).toHaveValue('')
+  })
+
   it('shows Account created with the alias after a registration', async () => {
     const user = userEvent.setup()
     renderAccount()

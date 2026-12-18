@@ -20,6 +20,8 @@ import spribe from '@/features/providers/logos/spribe.png'
 import threeOaksGaming from '@/features/providers/logos/3-oaks-gaming.png'
 import tomHorn from '@/features/providers/logos/tom-horn.png'
 
+import { requirePlainHttpsAddress } from '@/utils/httpsAddress'
+
 import type { ContentEntry } from '../contentEntry'
 
 /**
@@ -49,16 +51,8 @@ export type ProvidersText = Readonly<{
   heading: string
 }>
 
-/**
- * The boundary check of a provider address: a CMS value becomes a link only
- * when it is an absolute https address. Anything else stops the build.
- */
 function website(address: string): ProviderLink {
-  const url = new URL(address)
-  if (url.protocol !== 'https:' || url.username || url.password) {
-    throw new Error(`A provider address must be a plain https address, got "${address}".`)
-  }
-  return { kind: 'website', address: url.href }
+  return { kind: 'website', address: requirePlainHttpsAddress(address, 'A provider address') }
 }
 
 /**

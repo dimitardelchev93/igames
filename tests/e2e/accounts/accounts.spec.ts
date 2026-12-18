@@ -137,6 +137,28 @@ async function logInFromHeader(page: Page, testInfo: TestInfo, alias: string, pa
   await expect(dialog).toBeHidden()
 }
 
+/**
+ * Whether the browser itself filled the field, which is outside the page
+ * state. A fresh test context has no saved password, so a value without
+ * this mark comes from the page.
+ */
+function isFilledByBrowser(field: Locator): Promise<boolean> {
+  return field.evaluate((input) =>
+    CSS.supports('selector(:autofill)')
+      ? input.matches(':autofill')
+      : input.matches(':-webkit-autofill'),
+  )
+}
+
+/** Expects an alias field and a password field with nothing typed and nothing filled. */
+async function expectEmptyCredentials(dialog: Locator) {
+  for (const label of [text.alias, text.password]) {
+    const field = dialog.getByLabel(label, { exact: true })
+    await expect(field).toHaveValue('')
+    expect(await isFilledByBrowser(field)).toBe(false)
+  }
+}
+
 test.describe('Accounts on', () => {
   test('a guest creates an account, sees Account created, and the header shows Level 0', async ({
     page,
@@ -275,6 +297,49 @@ test.describe('Accounts on', () => {
     await expect(panel.getByRole('button', { name: text.logIn, exact: true })).toBeVisible()
     await expect(levelProgress(otherTab)).toHaveAttribute('value', '82')
     await expect(levelProgress(page)).toHaveAttribute('value', '82')
+  })
+
+  test('a sign-out and a closed dialog leave no alias and no password in the form', async ({
+    page,
+  }, testInfo) => {
+    await page.goto(gamesPagePath)
+    await createAccountFromHeader(page, testInfo)
+    const panel = await openAccountPanel(page, testInfo)
+    await panel.getByRole('button', { name: text.logOut }).click()
+    await expect(panel).toHaveAccessibleName(text.guestPreview)
+
+    await panel.getByRole('button', { name: text.createAccount, exact: true }).click()
+    await expectEmptyCredentials(accountDialog(page, text.createAccount))
+
+    await accountDialog(page, text.createAccount)
+      .getByRole('button', { name: text.logIn, exact: true })
+      .click()
+    const logIn = accountDialog(page, text.logIn)
+    await fillCredentials(logIn, accountsTestDemo.alias, 'not-the-right-password')
+    await logIn.getByRole('button', { name: text.logIn, exact: true }).click()
+    await expect(logIn.getByText(text.errors.invalidCredentials)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(logIn).toBeHidden()
+
+    const guestPanel = await openAccountPanel(page, testInfo)
+    await guestPanel.getByRole('button', { name: text.logIn, exact: true }).click()
+    await expectEmptyCredentials(logIn)
+    await expect(logIn.getByText(text.errors.invalidCredentials)).toBeHidden()
+  })
+
+  test('Escape back to the game details leaves no alias and no password for the next Save', async ({
+    page,
+  }) => {
+    const details = await openGame(page, 'reactoonz', 'Reactoonz')
+    const signIn = accountDialog(page, text.signInToSave.replace('{game}', 'Reactoonz'))
+
+    await details.getByRole('button', { name: text.saveToFavourites }).click()
+    await fillCredentials(signIn, 'typed-alias', PASSWORD)
+    await page.keyboard.press('Escape')
+    await expect(details).toHaveAccessibleName('Reactoonz')
+
+    await details.getByRole('button', { name: text.saveToFavourites }).click()
+    await expectEmptyCredentials(signIn)
   })
 
   test('an expired session shows the guest preview at the next check', async ({
