@@ -156,7 +156,7 @@ const referenceTextStyles: readonly ReferenceTextStyle[] = [
     family: 'Inter',
     weight: 700,
     size: 12,
-    lineHeight: 'normal',
+    lineHeight: 15,
     tracking: 1.44,
     upper: true,
     style: 'label-caps',

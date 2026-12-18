@@ -97,3 +97,79 @@ export async function measureLayoutShift(
   }, quietPeriodMs)
   return { total: entries.reduce((sum, entry) => sum + entry.value, 0), entries }
 }
+
+export type Box = Readonly<{ x: number; y: number; width: number; height: number }>
+
+/**
+ * A place where the browser may stop parsing the HTML and paint: right after
+ * the first end tag `endTag` that follows the `after` text, or each text of
+ * an `after` list in turn. `painted` selects the element that is on screen
+ * at that moment.
+ */
+export type HtmlCut = Readonly<{
+  after: string | readonly string[]
+  endTag: string
+  painted: string
+}>
+
+/**
+ * The index just after the cut in the HTML, or an error that names the
+ * missing text, so a changed page fails with a clear message.
+ */
+export function findCutIndex(html: string, { after, endTag }: HtmlCut): number {
+  let start = 0
+  for (const text of typeof after === 'string' ? [after] : after) {
+    start = html.indexOf(text, start)
+    if (start < 0) {
+      throw new Error(`The HTML holds no "${text}" at the expected place.`)
+    }
+  }
+  const end = html.indexOf(endTag, start)
+  if (end < 0) {
+    throw new Error(`The HTML holds no "${endTag}" after "${String(after)}".`)
+  }
+  return end + endTag.length
+}
+
+async function readPaintedBox(page: Page, selector: string): Promise<Box> {
+  await page.evaluate(() => document.fonts.ready)
+  return page
+    .locator(selector)
+    .first()
+    .evaluate((element) => {
+      const { x, y, width, height } = element.getBoundingClientRect()
+      return { x, y, width, height }
+    })
+}
+
+/**
+ * The box of the painted element when the HTML ends at the cut, and its box
+ * in the full page. The browser parses the HTML in parts and can paint after
+ * any part, so the two must be equal. The cut document comes from the server
+ * HTML through a route, and the scripts are blocked in both loads, so only
+ * the HTML and the styles place the element. A first full load puts the fonts
+ * and styles in the cache, so both measured loads use the same fonts.
+ */
+export async function readBoxAtCutAndAtEnd(
+  page: Page,
+  path: string,
+  cut: HtmlCut,
+): Promise<{ atCut: Box; atEnd: Box }> {
+  const html = await (await page.request.get(path)).text()
+  const cutIndex = findCutIndex(html, cut)
+  await page.route('**/*.js', (route) => route.abort())
+  await page.goto(path)
+  await page.evaluate(() => document.fonts.ready)
+
+  const isDocument = (url: URL) => url.pathname === path
+  await page.route(isDocument, (route) =>
+    route.fulfill({ status: 200, contentType: 'text/html', body: html.slice(0, cutIndex) }),
+  )
+  await page.goto(path)
+  const atCut = await readPaintedBox(page, cut.painted)
+
+  await page.unroute(isDocument)
+  await page.goto(path)
+  const atEnd = await readPaintedBox(page, cut.painted)
+  return { atCut, atEnd }
+}

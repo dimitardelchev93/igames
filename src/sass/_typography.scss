@@ -1,4 +1,6 @@
 @use 'sass:map';
+@use 'sass:math';
+@use 'sass:meta';
 @use 'fluid';
 
 /**
@@ -61,11 +63,16 @@ $type-styles: (
     size: 0.62rem,
     line-height: 1,
   ),
+  /**
+   * The line height is a number, so a box can reserve the line before the
+   * label is parsed: 1.25 gives the 15 px of `normal` at the default size in
+   * each engine, also with the fallback face.
+   */
   label-caps: (
     family: var(--font-family-interface),
     weight: var(--font-weight-bold),
     size: 0.75rem,
-    line-height: normal,
+    line-height: 1.25,
     tracking: 0.12em,
     case: uppercase,
   ),
@@ -250,6 +257,22 @@ $type-styles: (
     @error 'Unknown type style "#{$name}". Known: #{map.keys($type-styles)}.';
   }
   @include write-type-style($style);
+}
+
+/**
+ * The block size of one line of a named type style whose line height is a
+ * number. A box uses it to reserve the line of a text that follows it.
+ */
+@function line-block-size($name) {
+  $style: map.get($type-styles, $name);
+  @if not $style {
+    @error 'Unknown type style "#{$name}". Known: #{map.keys($type-styles)}.';
+  }
+  $line-height: map.get($style, line-height);
+  @if meta.type-of($line-height) != number or not math.is-unitless($line-height) {
+    @error 'Type style "#{$name}" has no number line height.';
+  }
+  @return map.get($style, size) * $line-height;
 }
 
 /**

@@ -1,4 +1,5 @@
 @use 'sass/breakpoints';
+@use 'sass/typography';
 
 /**
  * Where the sidebar is absent: the Filters button and the sort order in one
@@ -18,12 +19,20 @@
   }
 }
 
+/**
+ * The row is as high as the sort field, its label line, gap and box, before
+ * the field is parsed. So the Filters button, at the end of the row, is at
+ * its final place in a first paint that holds only the button.
+ */
 .row {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-md);
   align-items: end;
   justify-content: space-between;
+  min-block-size: calc(
+    #{typography.line-block-size(label-caps)} + var(--space-md) + var(--size-field)
+  );
 }
 
 /**
@@ -37,6 +46,20 @@
   min-block-size: var(--size-field);
 }
 
+/**
+ * A select is as wide as its widest option, and the options are parsed
+ * after the box is painted. So the field is at least as wide as the widest
+ * option of the language with the padding, arrow and border of the select
+ * box, and never wider than the row. A larger text can still widen it. The
+ * field also fills the height of the row from its top, so its label is at
+ * its final place before the select box is parsed.
+ */
 .sort {
-  min-inline-size: 0;
+  align-content: start;
+  align-self: stretch;
+  min-inline-size: min(
+    100%,
+    var(--size-sort-option-text) + 2 * var(--space-lg) + var(--space-sm) +
+      var(--size-select-arrow) + 3 * var(--stroke-standard)
+  );
 }

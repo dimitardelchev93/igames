@@ -203,6 +203,12 @@ export const sizeTokens = [
   '--size-article-rule-share',
   '--size-article-intro',
   '--size-footer-marks-row',
+  '--size-header-navigation-text',
+  '--size-header-deposit-text',
+  '--size-sort-option-text',
+  '--size-reward-label-text',
+  '--size-header-controls',
+  '--size-header-navigation-offset',
 ] as const
 
 export const colourTokens = [

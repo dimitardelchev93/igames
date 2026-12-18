@@ -12,6 +12,18 @@
   align-items: center;
 }
 
+/**
+ * The controls sit at the end of the row and the account button comes last
+ * in the HTML. Until the browser has parsed it, the controls keep their
+ * final width, so the buttons that are on screen do not move to the start
+ * when the next one arrives.
+ */
+.controls:not(:has(.accountButton)) {
+  @include breakpoints.media-up(header-full) {
+    min-inline-size: var(--size-header-controls);
+  }
+}
+
 .panelActions {
   display: flex;
   gap: var(--space-header-action-gap);

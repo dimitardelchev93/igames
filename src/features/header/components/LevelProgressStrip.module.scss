@@ -3,6 +3,11 @@
 @use 'sass/layout';
 @use 'sass/typography';
 
+$reward-text-block: calc(
+  #{typography.line-block-size(reward-label)} + var(--space-reward-text-gap) +
+    #{typography.line-block-size(reward-value)}
+);
+
 /**
  * Below the full header the strip covers the last part of the navigation
  * row, as in the 402 px frame, and spans the window with square corners.
@@ -42,6 +47,38 @@
   flex-wrap: wrap;
   gap: var(--space-md);
   align-items: center;
+}
+
+/**
+ * The final size of the reward box: the reference box, or the label with the
+ * padding, icon and gap, and the two lines with the padding.
+ */
+$reward-box-inline: max(
+  var(--size-reward-box-inline),
+  var(--space-sm) + var(--size-reward-icon) + var(--space-reward-gap) +
+    var(--size-reward-label-text) + var(--space-reward-inline-end)
+);
+$reward-box-block: max(
+  var(--size-reward-box-block),
+  #{$reward-text-block} + 2 * var(--space-xs) + 2 * var(--stroke-standard)
+);
+
+/**
+ * The reward box comes after the level link in the HTML. Until the browser
+ * has parsed it, an empty box of its final size holds its place, so the
+ * level link does not take the whole row first and shrink later. Until its
+ * value is parsed, the box itself keeps that width, so a label that is wider
+ * than the reference box does not widen it later.
+ */
+.row:not(:has(> .reward))::after {
+  flex: none;
+  inline-size: $reward-box-inline;
+  block-size: $reward-box-block;
+  content: '';
+}
+
+.reward:not(:has(.rewardValue)) {
+  min-inline-size: $reward-box-inline;
 }
 
 .levelLink {
@@ -134,8 +171,13 @@
   }
 }
 
+/**
+ * The label and the value lines, so the label keeps its place when the
+ * value arrives.
+ */
 .rewardText {
   display: grid;
+  min-block-size: $reward-text-block;
 }
 
 .rewardLabel {
