@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 
 import { pushPotsPagePath } from '@/config/routes'
 import { AccountActions } from '@/features/account/components/AccountActions'
+import { SignInActions } from '@/features/account/components/SignInActions'
 import { SiteFooter } from '@/features/footer/components/SiteFooter'
 import { SiteNavigation } from '@/features/header/components/SiteNavigation'
 import { PromotionDetailsPage } from '@/features/promotions/components/PromotionDetailsPage'
@@ -28,6 +29,7 @@ export default async function PushPotsRoute({ params }: PageProps<'/[lang]/promo
           language={language}
           pagePath={pushPotsPagePath}
           accountActions={<AccountActions />}
+          signInActions={<SignInActions />}
         />
       }
       footer={<SiteFooter language={language} pagePath={pushPotsPagePath} />}

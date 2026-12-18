@@ -39,11 +39,13 @@ const placeholderValues: AccountValues = {
 
 /**
  * The level strip of the Games page, below the navigation row: the level,
- * the progress to the next level and the next reward. The level and the
- * progress are one link to the Rewards page. While a session check runs,
- * each part keeps its size and shows no value, so nothing moves when the
- * values come. It is a client part because the values change with the
- * account state of the page; its HTML on the server is the same.
+ * the progress to the next level and the next reward of a signed-in
+ * account. The level and the progress are one link to the Rewards page.
+ * While a session check runs, each part keeps its size and shows no value,
+ * so nothing moves when the values come. A visitor with no account has no
+ * strip and no space for it. The server HTML holds the hidden strip with no
+ * value; before the first paint of a visitor with the session hint, the root
+ * attribute shows it in the checking state.
  */
 export function LevelProgressStrip({
   account: accountFallback,
@@ -52,6 +54,7 @@ export function LevelProgressStrip({
 }: LevelProgressStripProps) {
   const { display: account } = useAccountDisplay(accountFallback)
   const values = readAccountValues(account)
+  const showsStrip = account.status === 'account' || account.status === 'checking'
   const shown = values ?? placeholderValues
   const percent = fillTemplate(text.percent, { percent: shown.progressPercent })
   const reward = describeNextReward(text, shown)
@@ -73,7 +76,7 @@ export function LevelProgressStrip({
   )
 
   return (
-    <div className={styles.band}>
+    <div className={styles.band} hidden={!showsStrip}>
       <div
         className={joinClassNames(styles.strip, values === null && styles.checking)}
         aria-busy={values === null ? true : undefined}

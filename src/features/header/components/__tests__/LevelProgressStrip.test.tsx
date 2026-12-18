@@ -5,8 +5,11 @@ import { getDictionary } from '@/i18n/dictionaryLoader'
 import { guestAccountDisplay } from '../../accountDisplay'
 import { headerAddresses } from '../../headerNavigation'
 import {
+  accountsOffDisplay,
   checkingAccountDisplay,
   newAccountDisplay,
+  seededAccountDisplay,
+  unavailableAccountDisplay,
   wideAccountDisplay,
 } from '../../fixtures/accountDisplayFixtures'
 import { LevelProgressStrip } from '../LevelProgressStrip'
@@ -15,9 +18,13 @@ const english = getDictionary('en').header
 const rewardsHref = headerAddresses('en').rewards
 
 describe('LevelProgressStrip', () => {
-  it('shows the guest values: one link for the level and the progress, and the reward', () => {
+  it('shows the values of an account: one link for the level and the progress, and the reward', () => {
     const { container } = render(
-      <LevelProgressStrip account={guestAccountDisplay} text={english} rewardsHref={rewardsHref} />,
+      <LevelProgressStrip
+        account={seededAccountDisplay}
+        text={english}
+        rewardsHref={rewardsHref}
+      />,
     )
 
     const link = screen.getByRole('link', { name: 'Rewards, level 7, 82% to the next level' })
@@ -69,5 +76,17 @@ describe('LevelProgressStrip', () => {
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
     expect(screen.getByText(english.loading)).toBeInTheDocument()
     expect(screen.getByRole('progressbar', { hidden: true })).toHaveAttribute('value', '0')
+  })
+
+  it.each([
+    ['a guest', guestAccountDisplay],
+    ['an outage', unavailableAccountDisplay],
+    ['accounts off', accountsOffDisplay],
+  ])('shows no strip for %s', (_state, account) => {
+    render(<LevelProgressStrip account={account} text={english} rewardsHref={rewardsHref} />)
+
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+    expect(screen.queryByText(english.loading)).not.toBeVisible()
   })
 })

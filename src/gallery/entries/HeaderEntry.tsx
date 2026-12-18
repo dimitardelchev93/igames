@@ -6,11 +6,15 @@ import {
   ItemListPanelContent,
   WheelPanelContent,
 } from '@/features/header/components/HeaderPanels'
+import { Button } from '@/components/ui/Button'
 import { guestAccountDisplay, type AccountDisplay } from '@/features/header/accountDisplay'
 import {
+  accountsOffDisplay,
   checkingAccountDisplay,
   newAccountDisplay,
+  referenceAccountValues,
   seededAccountDisplay,
+  unavailableAccountDisplay,
   wideAccountDisplay,
 } from '@/features/header/fixtures/accountDisplayFixtures'
 import { headerAddresses } from '@/features/header/headerNavigation'
@@ -24,9 +28,28 @@ import styles from './HeaderEntry.module.scss'
 const english = englishDictionary.header
 const englishAddresses = headerAddresses('en')
 
+const englishAccount = englishDictionary.account
+
+/**
+ * The sign-in actions of the row as the gallery shows them: the page fills
+ * the slot with the actions of the accounts feature, which need its state.
+ */
+const exampleSignInActions = (
+  <>
+    <Button variant="primary">{englishAccount.logIn}</Button>
+    <Button variant="secondary">{englishAccount.createAccount}</Button>
+  </>
+)
+
+const rowCases: readonly (readonly [string, AccountDisplay])[] = [
+  ['Signed out: Log in and Create account, no avatar and no counts', guestAccountDisplay],
+  ['Signed in: the avatar of the seeded demo account and its counts', seededAccountDisplay],
+  ['Session check: the avatar keeps its size and shows no initials', checkingAccountDisplay],
+  ['Outage: a short note and Retry in the place of Log in', unavailableAccountDisplay],
+]
+
 const stripCases: readonly (readonly [string, AccountDisplay, 'en' | 'fi'])[] = [
-  ['Guest preview: the reference values', guestAccountDisplay, 'en'],
-  ['Seeded demo account: the same values', seededAccountDisplay, 'en'],
+  ['Seeded demo account: the reference values', seededAccountDisplay, 'en'],
   ['New account: level 0, no progress, no reward', newAccountDisplay, 'en'],
   ['Session check: each part keeps its size, no value', checkingAccountDisplay, 'en'],
   ['Widest values, Finnish', wideAccountDisplay, 'fi'],
@@ -43,7 +66,6 @@ function accountListReadText(list: 'rewards' | 'notifications') {
 }
 
 const accountCases: readonly (readonly [string, AccountDisplay])[] = [
-  ['Guest preview', guestAccountDisplay],
   ['Seeded demo account', seededAccountDisplay],
   ['New account', newAccountDisplay],
   ['Session check', checkingAccountDisplay],
@@ -65,15 +87,39 @@ function HeaderExamples() {
   return (
     <>
       <SpecimenGroup title="navigation row: the layout follows the window width">
-        <Specimen
-          state="Full row from 1100 px; Deposit, account and menu from 600 px; wordmark and menu below"
-          wide
-        >
+        {rowCases.map(([state, account], index) => (
+          <Specimen
+            key={state}
+            state={`${state}. Full row from 1100 px; Deposit and the account part with the menu from 600 px; wordmark and menu below`}
+            wide
+          >
+            <div className={styles.row}>
+              <SiteNavigation
+                language="en"
+                pagePath="/casino"
+                account={account}
+                signInActions={
+                  account.status === 'unavailable' ? (
+                    <>
+                      <p>{englishAccount.unavailableShort}</p>
+                      <Button variant="secondary">{englishAccount.retry}</Button>
+                    </>
+                  ) : (
+                    exampleSignInActions
+                  )
+                }
+                navigationLabel={`Primary, gallery example ${index + 1}`}
+              />
+            </div>
+          </Specimen>
+        ))}
+        <Specimen state="Accounts off: no account part" wide>
           <div className={styles.row}>
             <SiteNavigation
               language="en"
               pagePath="/casino"
-              navigationLabel="Primary, gallery example"
+              account={accountsOffDisplay}
+              navigationLabel="Primary, gallery example with accounts off"
             />
           </div>
         </Specimen>
@@ -104,9 +150,7 @@ function HeaderExamples() {
           <PanelSurface title={english.rewardsTitle}>
             <ItemListPanelContent
               text={english}
-              items={
-                guestAccountDisplay.status === 'guest' ? guestAccountDisplay.values.rewardItems : []
-              }
+              items={referenceAccountValues.rewardItems}
               emptyText={english.rewardsEmpty}
               linkText={english.openRewards}
               href={englishAddresses.rewards}
@@ -165,12 +209,18 @@ function HeaderExamples() {
         </Specimen>
         {accountCases.map(([state, account]) => (
           <Specimen key={state} state={`Account: ${state}`}>
-            <PanelSurface title={accountPanelTitle(account, englishDictionary.account)}>
+            <PanelSurface title={accountPanelTitle(englishAccount)}>
               <AccountPanelContent
                 account={account}
                 text={english}
-                accountText={englishDictionary.account}
+                accountText={englishAccount}
                 profileHref={englishAddresses.profile}
+                accountActions={
+                  <>
+                    <Button variant="secondary">{englishAccount.favourites}</Button>
+                    <Button variant="primary">{englishAccount.logOut}</Button>
+                  </>
+                }
               />
             </PanelSurface>
           </Specimen>
@@ -184,7 +234,7 @@ export const headerGalleryEntry: GalleryEntry = {
   id: 'header',
   title: 'Header',
   summary:
-    'The navigation row of each page and the level strip of the Games page. One set of account values drives both: the guest preview, a signed-in account and the session check, where each part keeps its size. From 1100 px the row holds the links, the wheel, rewards and info centre panels, Deposit and the account panel; below, the menu button opens the phone menu, where each panel is a view of the same drawer. Opening a list sets its count to 0 for the page.',
+    'The navigation row of each page and the level strip of the Games page. One account state drives both: a visitor with no account gets Log in and Create account and no strip; a signed-in account gets its avatar, its counts and its strip; during the session check each part keeps its size. From 1100 px the row holds the links, the wheel, rewards and info centre panels, Deposit and the account part; below, the menu button opens the phone menu, where each panel is a view of the same drawer. Opening a list sets its count to 0 for the page.',
   placements: [
     { variant: 'navigation row', uses: ['Each page'] },
     { variant: 'navigation row and level strip', uses: ['Games page'] },

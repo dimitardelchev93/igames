@@ -3,7 +3,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { expect, test, type BrowserContext, type Page, type TestInfo } from '@playwright/test'
 
 import { englishDictionary } from '../../../src/i18n/dictionaries/en'
-import { openAccountPanel } from '../../helpers/accountPanel'
+import { openAccountPanel, pressSignInAction } from '../../helpers/accountPanel'
 import { gamesPagePath } from '../../helpers/routes'
 
 const text = englishDictionary.account
@@ -104,8 +104,7 @@ async function switchAccountInPage(page: Page, testInfo: TestInfo) {
   const panel = await openAccountPanel(page, testInfo)
   await panel.getByRole('button', { name: text.logOut }).click()
   await expect(page.getByText(text.loggedOut)).toBeAttached()
-  await expect(panel).toHaveAccessibleName(text.guestPreview)
-  await panel.getByRole('button', { name: text.createAccount, exact: true }).click()
+  await pressSignInAction(page, testInfo, text.createAccount)
   const dialog = page.getByRole('dialog', { name: text.createAccount, exact: true })
   await dialog
     .getByLabel(text.alias, { exact: true })

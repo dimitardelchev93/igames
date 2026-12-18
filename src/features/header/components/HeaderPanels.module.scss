@@ -12,13 +12,6 @@
   overflow-wrap: anywhere;
 }
 
-.note {
-  @include typography.type-style(body);
-
-  color: var(--color-text-tertiary);
-  overflow-wrap: anywhere;
-}
-
 .items {
   display: grid;
   gap: var(--space-md);
@@ -67,11 +60,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-sm);
-
-  /* The slot is there, but its content shows nothing in this account state. */
-  &:empty {
-    display: none;
-  }
 }
 
 .pageLink,

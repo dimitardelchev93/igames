@@ -28,7 +28,7 @@ A production build: `yarn build`, then `yarn start --port <n>`. The release buil
 2. Press Load More two times: 60 results show, and the first 20 stay in place. Open a tile: the details dialog opens, and Escape returns focus to the tile.
 3. Make the window narrower than 1100 px: the sidebar becomes a Filters button, and the form opens as a drawer or, on a phone width, as a full-screen sheet. The selections stay.
 4. In the footer, choose Suomi: the page opens at `/fi/casino` with the same filters, sort order and loaded results.
-5. Open Rewards or Info centre in the header: a panel with two sample items opens, and its count goes to 0.
+5. Open Rewards or Info centre in the header: its panel opens. A visitor with no account sees Log in and Create account in the header and an empty list; for a signed-in account the list holds its items, and the count goes to 0.
 
 **The component gallery, two minutes.**
 

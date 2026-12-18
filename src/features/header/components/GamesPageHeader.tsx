@@ -11,10 +11,12 @@ import { SiteNavigation } from './SiteNavigation'
 
 type GamesPageHeaderProps = Readonly<{
   language: Language
-  /** What the header shows for the visitor. Default: the guest preview. */
+  /** What the header shows for the visitor. Default: a visitor with no account. */
   account?: AccountDisplay
-  /** The slot for the sign-in actions of the account panel. */
+  /** The slot for the actions of a signed-in account in its panel. */
   accountActions?: ReactNode
+  /** The slot for Log in and Create account, in the row and the phone menu. */
+  signInActions?: ReactNode
 }>
 
 /**
@@ -26,6 +28,7 @@ export function GamesPageHeader({
   language,
   account = guestAccountDisplay,
   accountActions,
+  signInActions,
 }: GamesPageHeaderProps) {
   return (
     <>
@@ -34,6 +37,7 @@ export function GamesPageHeader({
         pagePath={gamesPagePath}
         account={account}
         accountActions={accountActions}
+        signInActions={signInActions}
       />
       <LevelProgressStrip
         account={account}

@@ -157,7 +157,7 @@ export async function measureHeaderLayout(page: Page): Promise<HeaderLayout> {
       throw new Error('No header row on the page')
     }
     const rowBox = row.getBoundingClientRect()
-    const bandBox = band?.getBoundingClientRect()
+    const bandBox = band && band.getClientRects().length > 0 ? band.getBoundingClientRect() : null
     const innerElement = row.firstElementChild
     const innerBox = innerElement?.getBoundingClientRect()
     const innerStyle = innerElement ? getComputedStyle(innerElement) : null
@@ -171,7 +171,8 @@ export async function measureHeaderLayout(page: Page): Promise<HeaderLayout> {
     const controls = [...header.querySelectorAll('a[href], button')]
       .filter(
         (control) =>
-          control.getClientRects().length > 0 && control.closest('[popover], dialog') === null,
+          control.getClientRects().length > 0 &&
+          control.closest('[popover], dialog, [inert], [aria-hidden="true"]') === null,
       )
       .map(readName)
     return {
@@ -187,27 +188,25 @@ export async function measureHeaderLayout(page: Page): Promise<HeaderLayout> {
   }, column)
 }
 
+/**
+ * The header of the page server, where accounts are off: no account control
+ * and no level strip. The place of Log in and Create account stays empty.
+ */
 const phoneHeader: HeaderLayout = {
   row: 92,
-  strip: [75, 56.8],
+  strip: null,
   alignsWithColumn: true,
-  controls: ['Test, home page', 'Menu', 'Rewards, level 7, 82% to the next level'],
+  controls: ['Test, home page', 'Menu'],
 }
 
 const compactHeader: HeaderLayout = {
   ...phoneHeader,
-  controls: [
-    'Test, home page',
-    'Deposit',
-    'My account',
-    'Menu',
-    'Rewards, level 7, 82% to the next level',
-  ],
+  controls: ['Test, home page', 'Deposit', 'Menu'],
 }
 
 const fullHeader: HeaderLayout = {
   row: 76,
-  strip: [76, 56.8],
+  strip: null,
   alignsWithColumn: true,
   controls: [
     'Test, home page',
@@ -216,11 +215,9 @@ const fullHeader: HeaderLayout = {
     'Live casino',
     'Rewards',
     'Wheel',
-    'Rewards, 2 new',
-    'Info centre, 2 new',
+    'Rewards',
+    'Info centre',
     'Deposit',
-    'My account',
-    'Rewards, level 7, 82% to the next level',
   ],
 }
 
@@ -284,7 +281,7 @@ export async function measurePageTexture(
  */
 export const expectedLayouts: readonly LayoutExpectation[] = [
   layoutExpectation({
-    name: 'header: phone row and strip below 600 px, Deposit and account from 600 px, full row from 1100 px',
+    name: 'header: phone row below 600 px, Deposit from 600 px, full row from 1100 px; no account part with accounts off',
     server: 'page',
     path: gamesPagePath,
     measure: measureHeaderLayout,

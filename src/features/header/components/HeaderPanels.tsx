@@ -5,7 +5,6 @@ import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
 import { Divider } from '@/components/ui/Divider'
 import { Notice } from '@/components/ui/Notice'
-import { hasSlotContent } from '@/components/layout/slots'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { fillTemplate } from '@/utils/textTemplate'
 
@@ -91,23 +90,22 @@ type AccountPanelContentProps = Readonly<{
   accountText: AccountText
   profileHref: Route
   /**
-   * The slot for the sign-in actions. The accounts task fills it; the
-   * header shows no sign-in action of its own.
+   * The slot for the actions of a signed-in account. The accounts feature
+   * fills it with Favourites and Log out; the header adds Profile.
    */
   accountActions?: ReactNode
 }>
 
-/**
- * The title of the account panel: the guest preview label for a guest.
- */
-export function accountPanelTitle(account: AccountDisplay, accountText: AccountText): string {
-  return account.status === 'guest' ? accountText.guestPreview : accountText.title
+/** The title of the account panel. */
+export function accountPanelTitle(accountText: AccountText): string {
+  return accountText.title
 }
 
 /**
- * The account panel: the initials, the level, the progress and the next
- * reward. A guest sees that the values are a sample with no real value. The
- * panel links to the Profile page.
+ * The account panel of a signed-in account: the initials, the alias, the
+ * level, the progress and the next reward, then Profile, Favourites and Log
+ * out. While the session check runs it says so. A visitor with no account
+ * has no account panel.
  */
 export function AccountPanelContent({
   account,
@@ -123,6 +121,9 @@ export function AccountPanelContent({
       </p>
     )
   }
+  if (account.status !== 'account') {
+    return null
+  }
   const { values } = account
   const percent = fillTemplate(text.percent, { percent: values.progressPercent })
   const reward = describeNextReward(text, values)
@@ -131,9 +132,7 @@ export function AccountPanelContent({
       <div className={styles.summary}>
         <Avatar initials={values.initials} />
         <div className={styles.summaryText}>
-          {account.status === 'account' ? (
-            <p className={styles.itemTitle}>{account.alias}</p>
-          ) : null}
+          <p className={styles.itemTitle}>{account.alias}</p>
           <p className={styles.body}>
             {text.level} {values.level}
           </p>
@@ -150,18 +149,13 @@ export function AccountPanelContent({
       <p className={styles.body}>
         {accountText.nextRewardLabel}: {reward ?? text.noReward}
       </p>
-      {account.status === 'guest' ? (
-        <>
-          <Divider tone="subtle" />
-          <p className={styles.note}>{accountText.previewNote}</p>
-        </>
-      ) : null}
-      {hasSlotContent(accountActions) ? (
-        <div className={styles.actions}>{accountActions}</div>
-      ) : null}
-      <Button variant="secondary" href={profileHref} className={styles.pageLink}>
-        {accountText.profile}
-      </Button>
+      <Divider tone="subtle" />
+      <div className={styles.actions}>
+        <Button variant="secondary" href={profileHref}>
+          {accountText.profile}
+        </Button>
+        {accountActions}
+      </div>
     </div>
   )
 }

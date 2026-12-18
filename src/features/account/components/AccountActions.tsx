@@ -1,10 +1,8 @@
 'use client'
 
 import type { Route } from 'next'
-import { useState } from 'react'
 
 import { Button } from '@/components/ui/Button'
-import { Notice } from '@/components/ui/Notice'
 import { gamesPagePath } from '@/config/routes'
 import { localizedRoute } from '@/i18n/languageAddress'
 
@@ -15,67 +13,15 @@ import styles from './AccountActions.module.scss'
 export const favouritesFragment = 'favourites'
 
 /**
- * The account actions of the header panel: "Log in" and "Create account"
- * for a guest, "Favourites" and "Log out" for an account, and nothing while
- * accounts are off or the state is not known. During an outage the panel
- * says so and offers Retry; after a sign-out that the server did not
- * confirm, it offers to log out again. A page with no catalogue leads
- * Favourites to the Games page, which opens the view.
+ * The actions of a signed-in account in the account panel and the phone
+ * "My account" view: Favourites, and Log out as a full-width button of its
+ * own. A page with no catalogue leads Favourites to the Games page, which
+ * opens the view. Each other state gets nothing here: a visitor with no
+ * account finds Log in and Create account in the header row and the menu.
  */
 export function AccountActions() {
-  const {
-    text,
-    language,
-    session,
-    signOutState,
-    favouritesCatalogue,
-    openDialog,
-    signOut,
-    retrySessionCheck,
-  } = useAccount()
-  const [retrying, setRetrying] = useState(false)
+  const { text, language, session, favouritesCatalogue, openDialog, signOut } = useAccount()
 
-  if (session.status === 'unavailable') {
-    return (
-      <>
-        <Notice tone="info" className={styles.notice}>
-          {text.unavailable}
-        </Notice>
-        <Button variant="secondary" onClick={retrySessionCheck}>
-          {text.retry}
-        </Button>
-      </>
-    )
-  }
-  if (session.status === 'guest') {
-    return (
-      <>
-        {signOutState === 'unconfirmed' || (retrying && signOutState === 'pending') ? (
-          <>
-            <Notice tone="error" className={styles.notice}>
-              {text.signOutUnconfirmed}
-            </Notice>
-            <Button
-              variant="secondary"
-              pending={signOutState === 'pending'}
-              onClick={() => {
-                setRetrying(true)
-                void signOut()
-              }}
-            >
-              {text.retryLogOut}
-            </Button>
-          </>
-        ) : null}
-        <Button variant="primary" onClick={() => openDialog('log-in')}>
-          {text.logIn}
-        </Button>
-        <Button variant="secondary" onClick={() => openDialog('create-account')}>
-          {text.createAccount}
-        </Button>
-      </>
-    )
-  }
   if (session.status !== 'account') {
     return null
   }
@@ -93,7 +39,7 @@ export function AccountActions() {
           {text.favourites}
         </Button>
       )}
-      <Button variant="secondary" onClick={() => void signOut()}>
+      <Button variant="primary" onClick={() => void signOut()} className={styles.logOut}>
         {text.logOut}
       </Button>
     </>

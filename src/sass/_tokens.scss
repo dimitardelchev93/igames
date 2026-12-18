@@ -328,29 +328,47 @@
    * would move takes its final size from these values. Each `-text` value is
    * a measured text width at the default text size, in rem, so it grows with
    * the text: the four primary navigation labels together (Inter 500), the
-   * Deposit label (Inter 700), the widest sort option (Poppins 400) and the
-   * label of the reward box (Cousine 700 here, Inter 700 in the compact
-   * header). The Finnish values follow the `:root` rule. The header controls
-   * are the three panel buttons, Deposit and the account button of the full
-   * header; the navigation offset is half of the wordmark, the navigation and
-   * the controls, so the navigation starts where an equal space on each side
-   * puts it, and no later control moves it. The browser test "keeps each
+   * Deposit and Log in labels (Inter 700), the Create account label (the
+   * small action style), the widest sort option (Poppins 400) and the label
+   * of the reward box (Cousine 700 here, Inter 700 in the compact header).
+   * The Finnish values follow the `:root` rule. The header controls are the
+   * three panel buttons, Deposit and the account button of the full header;
+   * the guest controls are the three panel buttons, Deposit, Log in and
+   * Create account. The navigation offset is half of the wordmark, the
+   * navigation and the controls, so the navigation starts where an equal
+   * space on each side puts it, and no later control moves it; the guest
+   * offset takes the guest controls. The browser test "keeps each
    * first-paint reservation equal to the box it reserves" in
    * `tests/e2e/layout-stability.spec.ts` fails when a text changes its width.
    */
   --size-header-navigation-text: 15.75rem;
   --size-header-deposit-text: 3.875rem;
+  --size-header-log-in-text: 3.2531rem;
+  --size-header-create-account-text: 6.7471rem;
   --size-sort-option-text: 7.625rem;
   --size-reward-label-text: 1.4043rem;
   --size-header-controls: calc(
     4 * var(--size-action) + 4 * var(--space-header-action-gap) + 2 * var(--space-3xl) + 2 *
       var(--stroke-standard) + var(--size-header-deposit-text)
   );
+  --size-header-guest-controls: calc(
+    3 * var(--size-action) + 5 * var(--space-header-action-gap) + 4 * var(--space-3xl) + 4 *
+      var(--stroke-standard) + 2 * var(--space-xl) + var(--size-header-deposit-text) +
+      var(--size-header-log-in-text) + var(--size-header-create-account-text)
+  );
   --size-header-navigation-offset: calc(
     (
         var(--size-wordmark-inline) + 4 * var(--space-5xl) + 4 *
           (var(--size-navigation-dot) + var(--space-navigation-dot-gap)) +
           var(--size-header-navigation-text) + var(--size-header-controls)
+      ) /
+      2
+  );
+  --size-header-guest-navigation-offset: calc(
+    (
+        var(--size-wordmark-inline) + 4 * var(--space-5xl) + 4 *
+          (var(--size-navigation-dot) + var(--space-navigation-dot-gap)) +
+          var(--size-header-navigation-text) + var(--size-header-guest-controls)
       ) /
       2
   );
@@ -439,6 +457,8 @@
 :root:lang(fi) {
   --size-header-navigation-text: 16.3125rem;
   --size-header-deposit-text: 4.0625rem;
+  --size-header-log-in-text: 7.6588rem;
+  --size-header-create-account-text: 2.9025rem;
   --size-sort-option-text: 5rem;
   --size-reward-label-text: 2.8076rem;
 }

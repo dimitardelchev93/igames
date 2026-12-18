@@ -66,8 +66,8 @@ test.describe('Layout stability', { tag: [chromiumOnlyTag, ownViewportTag] }, ()
    * the first dot of a rail before the other dots, the Filters button before
    * the sort field, the label of the sort field before its select, the
    * primary navigation and the first controls before the
-   * account button, the level link before the reward box and before its
-   * text, and the reward label before the reward value.
+   * account button. The server HTML holds no level link: the strip shows
+   * only for a signed-in account, after the session check.
    */
   const finnishGamesPagePath = `/fi${gamesPagePath}`
   const htmlCuts: readonly {
@@ -109,14 +109,9 @@ test.describe('Layout stability', { tag: [chromiumOnlyTag, ownViewportTag] }, ()
       sides: ['x', 'y'] as const,
     },
     ...[
-      { path: gamesPagePath, deposit: '/deposit', level: 'Rewards, level', reward: 'Next' },
-      {
-        path: finnishGamesPagePath,
-        deposit: '/fi/deposit',
-        level: 'Palkinnot, taso',
-        reward: 'Seuraava',
-      },
-    ].flatMap(({ path, deposit, level, reward }) => [
+      { path: gamesPagePath, deposit: '/deposit' },
+      { path: finnishGamesPagePath, deposit: '/fi/deposit' },
+    ].flatMap(({ path, deposit }) => [
       {
         name: `the primary navigation on ${path}`,
         path,
@@ -129,39 +124,6 @@ test.describe('Layout stability', { tag: [chromiumOnlyTag, ownViewportTag] }, ()
         width: 1600,
         cut: { after: `href="${deposit}"`, endTag: '</a>', painted: 'header nav + div button' },
       },
-      ...[402, 1600].flatMap((width) => [
-        {
-          name: `the level link at ${width} px on ${path}`,
-          path,
-          width,
-          cut: {
-            after: `aria-label="${level}`,
-            endTag: '</a>',
-            painted: `a[aria-label^="${level}"]`,
-          },
-        },
-        {
-          name: `the level link beside a reward box without text at ${width} px on ${path}`,
-          path,
-          width,
-          cut: {
-            after: [`aria-label="${level}`, '</a>'],
-            endTag: '</span></span>',
-            painted: `a[aria-label^="${level}"]`,
-          },
-        },
-        {
-          name: `the reward label at ${width} px on ${path}`,
-          path,
-          width,
-          cut: {
-            after: `>${reward}<`,
-            endTag: '</span>',
-            painted: `a[aria-label^="${level}"] + p > :last-child > :first-child`,
-          },
-          sides: ['x', 'y'] as const,
-        },
-      ]),
     ]),
   ]
 
@@ -368,8 +330,11 @@ function readReservationDifferences({ filterToolbar, fullHeader }: ReservedParts
   const rewardText = reward?.lastElementChild
   const rewardLabel = rewardText?.firstElementChild
   const rewardValue = rewardText?.lastElementChild
+  const stripShows = document.querySelector('header progress')?.checkVisibility() === true
   if (!levelLink || !levelRow || !reward || !rewardText || !rewardLabel || !rewardValue) {
-    differences.push('no level row')
+    if (stripShows) {
+      differences.push('no level row')
+    }
   } else {
     const linkWidth = box(levelLink).width
     const rowHeight = box(levelRow).height

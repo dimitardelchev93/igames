@@ -35,6 +35,8 @@ export type PhoneMenuProps = Readonly<{
   account: AccountDisplay
   text: HeaderText
   accountText: AccountText
+  /** Log in and Create account, for a visitor with no account. */
+  signInActions?: ReactNode
   links: readonly NavigationLink[]
   addresses: HeaderAddresses
   depositLabel: string
@@ -47,11 +49,13 @@ function isRendered(element: HTMLElement | null): element is HTMLElement {
 }
 
 /**
- * The phone menu: a modal drawer at the end side with the primary links,
- * the wheel, rewards and info centre actions with their counts, Deposit, and
- * My account. An action shows its panel as a view of the same drawer, so
- * only one dialog is open. The menu closes when a resize shows the full
- * header row, and focus then goes to a control of that row.
+ * The phone menu: a modal drawer at the end side. A visitor with no account
+ * finds Log in and Create account at its top; then come the primary links,
+ * the wheel, rewards and info centre actions with their counts, Deposit,
+ * and, for a signed-in account, My account. An action shows its panel as a
+ * view of the same drawer, so only one dialog is open. The menu closes when
+ * a resize shows the full header row, and focus then goes to a control of
+ * that row.
  */
 export function PhoneMenu({
   view,
@@ -62,6 +66,7 @@ export function PhoneMenu({
   account,
   text,
   accountText,
+  signInActions,
   links,
   addresses,
   depositLabel,
@@ -88,9 +93,11 @@ export function PhoneMenu({
     wheel: text.wheelTitle,
     rewards: text.rewardsTitle,
     infoCentre: text.infoCentreTitle,
-    account: accountPanelTitle(account, accountText),
+    account: accountPanelTitle(accountText),
   }
   const values = readAccountValues(account)
+  const showsSignIn = account.status === 'guest' || account.status === 'unavailable'
+  const showsAccount = account.status === 'account' || account.status === 'checking'
 
   return (
     <Dialog
@@ -106,6 +113,7 @@ export function PhoneMenu({
     >
       {view === null || view === 'menu' ? (
         <div className={styles.menu}>
+          {showsSignIn ? <div className={styles.signIn}>{signInActions}</div> : null}
           <nav aria-label={text.primaryNavigation}>
             <ul className={styles.list}>
               {links.map((link) => (
@@ -163,15 +171,17 @@ export function PhoneMenu({
           <Button variant="primary" href={addresses.deposit} className={styles.deposit}>
             {depositLabel}
           </Button>
-          <button
-            type="button"
-            className={styles.action}
-            aria-busy={values === null ? true : undefined}
-            onClick={() => onViewChange('account')}
-          >
-            <Avatar initials={values?.initials} />
-            <span className={styles.actionLabel}>{text.myAccount}</span>
-          </button>
+          {showsAccount ? (
+            <button
+              type="button"
+              className={styles.action}
+              aria-busy={values === null ? true : undefined}
+              onClick={() => onViewChange('account')}
+            >
+              <Avatar initials={values?.initials} />
+              <span className={styles.actionLabel}>{text.myAccount}</span>
+            </button>
+          ) : null}
         </div>
       ) : (
         <div className={styles.view}>

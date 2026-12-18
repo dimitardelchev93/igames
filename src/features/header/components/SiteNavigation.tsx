@@ -18,10 +18,12 @@ export type SiteNavigationProps = Readonly<{
   language: Language
   /** The English address of the page, such as `/casino`. */
   pagePath: string
-  /** What the header shows for the visitor. Default: the guest preview. */
+  /** What the header shows for the visitor. Default: a visitor with no account. */
   account?: AccountDisplay
-  /** The slot for the sign-in actions of the account panel. */
+  /** The slot for the actions of a signed-in account in its panel. */
   accountActions?: ReactNode
+  /** The slot for Log in and Create account, in the row and the phone menu. */
+  signInActions?: ReactNode
   /**
    * The name of the primary navigation landmark. Default: the dictionary
    * name. A page with more than one copy, such as the gallery, gives each
@@ -40,6 +42,7 @@ export function SiteNavigation({
   pagePath,
   account = guestAccountDisplay,
   accountActions,
+  signInActions,
   navigationLabel,
 }: SiteNavigationProps) {
   const { header, account: accountText, common } = getDictionary(language)
@@ -72,6 +75,7 @@ export function SiteNavigation({
           addresses={addresses}
           depositLabel={common.pageNames.deposit}
           accountActions={accountActions}
+          signInActions={signInActions}
         />
       </div>
     </div>

@@ -32,14 +32,20 @@ export type AccountListsStatus = Readonly<{
 
 /**
  * What the header shows for the visitor:
- * - checking: a session check runs; each part keeps its size and shows no value.
- * - guest: the sample values, marked as a preview in the account panel.
+ * - guest: nobody is signed in, or the first session check has not answered
+ *   for a visitor with no session hint. The header offers Log in and Create
+ *   account and shows no account value.
+ * - checking: the first session check of a visitor with the session hint
+ *   runs; the avatar and the level strip keep their size and show no value.
  * - account: the values of a signed-in account, and the read state of its
  *   lists; with no `lists`, both lists are ready.
+ * - unavailable: the session check failed; the header says so in the place
+ *   of Log in and offers Retry.
+ * - off: the server has accounts off; the header keeps the place of Log in
+ *   empty and shows no account control.
  */
 export type AccountDisplay =
-  | Readonly<{ status: 'checking' }>
-  | Readonly<{ status: 'guest'; values: AccountValues }>
+  | Readonly<{ status: 'guest' | 'checking' | 'unavailable' | 'off' }>
   | Readonly<{
       status: 'account'
       alias: string
@@ -47,31 +53,15 @@ export type AccountDisplay =
       lists?: AccountListsStatus
     }>
 
-/**
- * The reference values: AP, Level 7, 82%, NEXT 10 FS, and two unread
- * rewards and two unread notifications.
- */
-export const guestAccountValues: AccountValues = Object.freeze({
-  initials: 'AP',
-  level: 7,
-  progressPercent: 82,
-  nextRewardFreeSpins: 10,
-  unreadRewards: 2,
-  unreadNotifications: 2,
-  rewardItems: Object.freeze(['welcome-free-spins', 'level-up-bonus'] as const),
-  notificationItems: Object.freeze(['new-games', 'favourites-tip'] as const),
-})
-
-export const guestAccountDisplay: AccountDisplay = Object.freeze({
-  status: 'guest',
-  values: guestAccountValues,
-})
+/** The display of a visitor with no account: the server HTML holds it. */
+export const guestAccountDisplay: AccountDisplay = Object.freeze({ status: 'guest' })
 
 /**
- * The values of the display, or null while the session check runs.
+ * The values of a signed-in account, or null in each other state: no other
+ * state has account values to show.
  */
 export function readAccountValues(display: AccountDisplay): AccountValues | null {
-  return display.status === 'checking' ? null : display.values
+  return display.status === 'account' ? display.values : null
 }
 
 /**

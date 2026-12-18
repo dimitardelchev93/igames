@@ -205,10 +205,14 @@ export const sizeTokens = [
   '--size-footer-marks-row',
   '--size-header-navigation-text',
   '--size-header-deposit-text',
+  '--size-header-log-in-text',
+  '--size-header-create-account-text',
   '--size-sort-option-text',
   '--size-reward-label-text',
   '--size-header-controls',
+  '--size-header-guest-controls',
   '--size-header-navigation-offset',
+  '--size-header-guest-navigation-offset',
 ] as const
 
 export const colourTokens = [

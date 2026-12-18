@@ -11,6 +11,7 @@ import {
   SaveFavouriteControl,
   type SaveFavouriteState,
 } from '@/features/account/components/SaveFavouriteControl'
+import { SignInActions } from '@/features/account/components/SignInActions'
 import { SignInToSave } from '@/features/account/components/SignInToSave'
 import {
   accountError,
@@ -295,41 +296,60 @@ export function AccountDemos({ text }: Readonly<{ text: AccountText }>) {
           <SignInToSaveSpecimen text={text} />
         </Specimen>
       </SpecimenGroup>
-      <SpecimenGroup title="account actions of the header panel">
-        <Specimen state="Guest">
+      <SpecimenGroup title="sign-in actions of the header row and the phone menu">
+        <Specimen state="Signed out: Log in and Create account">
           <div className={styles.actions}>
-            <StaticAccount text={text}>
-              <AccountActions />
+            <StaticAccount text={text} overrides={{ session: { status: 'guest' } }}>
+              <SignInActions />
             </StaticAccount>
           </div>
         </Specimen>
-        <Specimen state="Signed in, on a page with no catalogue: Favourites is a link">
+        <Specimen state="Service not reached (outage, not accounts off): a short note and Retry">
+          <div className={styles.actions}>
+            <StaticAccount text={text} overrides={{ session: { status: 'unavailable' } }}>
+              <SignInActions />
+            </StaticAccount>
+          </div>
+        </Specimen>
+        <Specimen state="Log out not confirmed: Log out again in the place of Log in">
+          <div className={styles.actions}>
+            <StaticAccount
+              text={text}
+              overrides={{ session: { status: 'guest' }, signOutState: 'unconfirmed' }}
+            >
+              <SignInActions />
+            </StaticAccount>
+          </div>
+        </Specimen>
+        <Specimen state="Signed in: nothing">
+          <div className={styles.actions}>
+            <StaticAccount text={text} overrides={{ session: signedIn }}>
+              <SignInActions />
+            </StaticAccount>
+          </div>
+        </Specimen>
+      </SpecimenGroup>
+      <SpecimenGroup title="account actions of the account panel">
+        <Specimen state="Signed in, on a page with no catalogue: Favourites is a link, Log out below">
           <div className={styles.actions}>
             <StaticAccount text={text} overrides={{ session: signedIn }}>
               <AccountActions />
             </StaticAccount>
           </div>
         </Specimen>
-        <Specimen state="Service not reached (outage, not accounts off): Retry">
-          <div className={styles.actions}>
-            <StaticAccount text={text} overrides={{ session: { status: 'unavailable' } }}>
-              <AccountActions />
-            </StaticAccount>
-          </div>
-        </Specimen>
-        <Specimen state="Log out not confirmed: the guest values show, with Log out again">
+        <Specimen state="Signed in, on the Games page: Favourites opens the list">
           <div className={styles.actions}>
             <StaticAccount
               text={text}
-              overrides={{ session: { status: 'guest' }, signOutState: 'unconfirmed' }}
+              overrides={{ session: signedIn, favouritesCatalogue: demoCatalogue }}
             >
               <AccountActions />
             </StaticAccount>
           </div>
         </Specimen>
-        <Specimen state="Accounts off or state not known: nothing">
+        <Specimen state="Signed out, outage or accounts off: nothing">
           <div className={styles.actions}>
-            <StaticAccount text={text} overrides={{ session: { status: 'off' } }}>
+            <StaticAccount text={text} overrides={{ session: { status: 'guest' } }}>
               <AccountActions />
             </StaticAccount>
           </div>

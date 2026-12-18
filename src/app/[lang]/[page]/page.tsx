@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { SimplePage } from '@/components/layout/SimplePage'
 import { findSimplePageKey, simplePages, type SimplePageKey } from '@/config/routes'
 import { AccountActions } from '@/features/account/components/AccountActions'
+import { SignInActions } from '@/features/account/components/SignInActions'
 import { AccountGate } from '@/features/account/components/AccountGate'
 import { SiteFooter } from '@/features/footer/components/SiteFooter'
 import { SiteNavigation } from '@/features/header/components/SiteNavigation'
@@ -49,6 +50,7 @@ export default async function SimplePageRoute({ params }: PageProps<'/[lang]/[pa
           language={language}
           pagePath={simplePages[key].path}
           accountActions={<AccountActions />}
+          signInActions={<SignInActions />}
         />
       }
       footer={<SiteFooter language={language} pagePath={simplePages[key].path} />}

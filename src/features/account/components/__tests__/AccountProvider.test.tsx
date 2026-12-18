@@ -24,6 +24,7 @@ import {
 } from '../../fixtures/accountFixtures'
 import { useAccount } from '../../hooks/useAccount'
 import { AccountActions } from '../AccountActions'
+import { SignInActions } from '../SignInActions'
 import { AccountGate } from '../AccountGate'
 import { AccountProvider } from '../AccountProvider'
 
@@ -98,7 +99,14 @@ function SaveKingdom() {
   )
 }
 
-function renderAccount(children = <AccountActions />) {
+function renderAccount(
+  children = (
+    <>
+      <SignInActions />
+      <AccountActions />
+    </>
+  ),
+) {
   return render(
     <AccountProvider language="en" text={text}>
       <SessionStatus />

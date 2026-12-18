@@ -138,10 +138,7 @@ export const finnishDictionary: Dictionary = {
     slideLabel: 'Artikkeli {index}/{count}',
   },
   account: {
-    guestPreview: 'Vierasesikatselu',
     title: 'Oma tili',
-    previewNote:
-      'Tämä on esikatselu. Esimerkkitasolla, -edistymisellä ja -palkinnoilla ei ole oikeaa arvoa. Tilillä voit tallentaa pelejä suosikkeihin.',
     profile: 'Profiili',
     nextRewardLabel: 'Seuraava palkinto',
     logIn: 'Kirjaudu sisään',
@@ -196,6 +193,7 @@ export const finnishDictionary: Dictionary = {
     sessionEnded: 'Istuntosi päättyi. Kirjaudu uudelleen nähdäksesi suosikkisi.',
     gateNotice: 'Tämä sivu vaatii tilin. Kirjaudu sisään tai luo tili nähdäksesi sen.',
     unavailable: 'Tilipalveluun ei saada yhteyttä. Voit silti selata pelejä.',
+    unavailableShort: 'Tili ei käytettävissä',
     loggedOut: 'Olet kirjautunut ulos.',
     signOutUnconfirmedTitle: 'Uloskirjautumista ei vahvistettu',
     signOutUnconfirmed:

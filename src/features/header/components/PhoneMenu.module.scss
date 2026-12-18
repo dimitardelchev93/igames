@@ -72,3 +72,22 @@
   background: transparent;
   border: 0;
 }
+
+/**
+ * Log in and Create account at the top of the menu, side by side and as
+ * wide as the menu, so a visitor with no account finds them first. A note of
+ * an outage takes the whole row above its Retry.
+ */
+.signIn {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+
+  > * {
+    flex: 1 1 auto;
+  }
+
+  > p {
+    flex-basis: 100%;
+  }
+}
