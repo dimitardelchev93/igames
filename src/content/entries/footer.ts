@@ -1,3 +1,8 @@
+import type { StaticImageData } from 'next/image'
+
+import ageLimitMark from '@/features/footer/marks/age-limit-18.png'
+import gcbMark from '@/features/footer/marks/gcb.jpg'
+
 import type { ContentEntry } from '../contentEntry'
 
 export const footerLinkKeys = [
@@ -15,11 +20,23 @@ export type FooterLinkKey = (typeof footerLinkKeys)[number]
 
 export type FooterLinkGroupKey = 'casino' | 'support'
 
+/**
+ * A mark below the footer intro: outlined text, or an image with its display
+ * size in px. `name` is the one accessible name of the mark. A mark is never
+ * a link.
+ */
+export type FooterMark =
+  | Readonly<{ kind: 'text'; name: string }>
+  | Readonly<{ kind: 'image'; name: string; image: StaticImageData; width: number; height: number }>
+
 export type FooterShared = Readonly<{
   /** The link columns and their links, in order. Labels are interface text. */
   linkGroups: readonly Readonly<{ group: FooterLinkGroupKey; links: readonly FooterLinkKey[] }>[]
-  /** Plain labels below the intro: no logo, no link and no claim of a licence. */
-  marks: readonly string[]
+  /**
+   * The marks below the intro, in the order of the reference. They are not
+   * links, and the legal line states that the demo has no licence.
+   */
+  marks: readonly FooterMark[]
   copyrightHolder: string
   copyrightYear: number
 }>
@@ -43,7 +60,11 @@ export const footerEntry: ContentEntry<FooterShared, FooterText> = {
       { group: 'casino', links: ['rewards', 'games', 'banking', 'profile'] },
       { group: 'support', links: ['faq', 'responsibleGaming', 'terms', 'customerSupport'] },
     ],
-    marks: ['GCB', '18+', 'Peluuri.fi'],
+    marks: [
+      { kind: 'image', name: 'GCB', image: gcbMark, width: 48, height: 27.2 },
+      { kind: 'image', name: '18+', image: ageLimitMark, width: 36, height: 36 },
+      { kind: 'text', name: 'Peluuri.fi' },
+    ],
     copyrightHolder: 'Test',
     copyrightYear: 2026,
   },

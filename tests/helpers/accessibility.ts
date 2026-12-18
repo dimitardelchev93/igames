@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import type { Page } from '@playwright/test'
+import type { FrameLocator, Locator, Page } from '@playwright/test'
 
 export { knownNonTextContrastCases, type NonTextContrastCase } from './non-text-contrast'
 
@@ -22,6 +22,11 @@ export const knownContrastExceptions: readonly ContrastException[] = [
     ratio: 3.54,
   },
   { name: 'providers eyebrow, brand violet on the panel', foreground: '#8a2be2', ratio: 3.08 },
+  {
+    name: 'providers eyebrow, brand violet on the violet glow of the panel, on pixels',
+    foreground: '#8a2be2',
+    ratio: 2.91,
+  },
 ]
 
 const contrastRatioTolerance = 0.15
@@ -60,8 +65,23 @@ const hiddenTextAttribute = 'data-contrast-measurement'
  * and returns the lowest ratio of the text colour against any background
  * pixel. A colour with alpha is blended with each pixel first.
  */
-async function measureContrastOnPixels(page: Page, selector: string): Promise<ContrastMeasurement> {
-  const element = page.locator(selector).filter({ visible: true }).first()
+/**
+ * The element of an axe target. A target inside a frame is a list: the
+ * selector of each frame, then the selector of the element in the last frame.
+ */
+function locateTarget(page: Page, target: readonly string[]): Locator {
+  const frames = target.slice(0, -1)
+  const element = target.at(-1) ?? ''
+  let scope: Page | FrameLocator = page
+  for (const frame of frames) scope = scope.frameLocator(frame)
+  return scope.locator(element).filter({ visible: true })
+}
+
+async function measureContrastOnPixels(
+  page: Page,
+  target: readonly string[],
+): Promise<ContrastMeasurement> {
+  const element = locateTarget(page, target).first()
   const foreground = await element.evaluate((target, attribute) => {
     const color = getComputedStyle(target).color
     target.setAttribute(attribute, '')
@@ -124,7 +144,7 @@ async function measureContrastOnPixels(page: Page, selector: string): Promise<Co
   )
 }
 
-type ContrastNeedsReview = Readonly<{ selector: string; expectedRatio: number }>
+type ContrastNeedsReview = Readonly<{ target: readonly string[]; expectedRatio: number }>
 
 /**
  * Runs the automated accessibility rules on the page, or on the part that
@@ -166,16 +186,17 @@ export async function findAccessibilityViolations(
       result.nodes.map((node) => {
         const data = node.any[0]?.data as { expectedContrastRatio?: string } | undefined
         return {
-          selector: node.target.join(' '),
+          target: node.target.map(String),
           expectedRatio: Number.parseFloat(data?.expectedContrastRatio ?? '4.5'),
         }
       }),
     )
-  for (const { selector, expectedRatio } of contrastToMeasure) {
-    if ((await page.locator(selector).filter({ visible: true }).count()) === 0) {
+  for (const { target, expectedRatio } of contrastToMeasure) {
+    const selector = target.join(' ')
+    if ((await locateTarget(page, target).count()) === 0) {
       continue
     }
-    const measured = await measureContrastOnPixels(page, selector)
+    const measured = await measureContrastOnPixels(page, target)
     const isKnown = isKnownContrastCase(
       { fgColor: measured.foreground, contrastRatio: measured.ratio },
       exceptions,

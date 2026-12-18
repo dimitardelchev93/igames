@@ -9,6 +9,12 @@ const galleryCheckWidths = [280, 402, 768, 1280, 1600] as const
 
 test.describe('Component gallery', () => {
   test('passes the automated rules', async ({ page }) => {
+    /**
+     * Text on a gradient, an image or under a rail fade is measured on its
+     * pixels, one screenshot each, and the gallery shows such text in every
+     * width frame, so this check takes longer than the default limit.
+     */
+    test.setTimeout(90_000)
     await openGallery(page)
 
     expect(await findAccessibilityViolations(page)).toEqual([])

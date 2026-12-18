@@ -1,17 +1,29 @@
 @use 'sass/typography';
 
+/* The reference row: 64 px high, the marks centred with a 12 px gap. */
 .marks {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-md);
   align-items: center;
+  min-block-size: var(--size-footer-marks-row);
   padding: 0;
   margin: 0;
   list-style: none;
 }
 
-/* The reference mark: 6.6 by 9.8 px of space with a 1 px stroke inside it. */
-.mark {
+.imageMark {
+  display: flex;
+}
+
+/* An image keeps its box before it loads, and its aspect ratio. */
+.image {
+  display: block;
+  object-fit: contain;
+}
+
+/* The outlined text mark: 6.6 by 9.8 px of space with a 1 px stroke inside it. */
+.textMark {
   @include typography.type-style(footer-mark);
 
   padding: calc(var(--space-mark-block) - var(--stroke-standard))

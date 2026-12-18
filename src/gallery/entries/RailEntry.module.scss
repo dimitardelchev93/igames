@@ -1,0 +1,35 @@
+@use 'sass/focus';
+
+.rail {
+  --rail-gap: var(--space-md);
+  --rail-padding-block-start: var(--space-xs);
+  --rail-padding-block-end: var(--space-xs);
+  --rail-padding-inline-start: var(--space-xs);
+  --rail-padding-inline-end: var(--space-xs);
+  --rail-fade-size: var(--size-rail-fade);
+  --rail-fade-colour: var(--surface-panel);
+
+  inline-size: 100%;
+  background: var(--surface-panel);
+}
+
+.item {
+  display: flex;
+  inline-size: var(--size-provider-tile-inline);
+  min-block-size: var(--size-provider-tile-block);
+}
+
+.link {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  color: var(--color-text-primary);
+  background: var(--surface-provider-mark);
+  border: var(--stroke-standard) solid var(--color-provider-mark-border);
+
+  &:focus-visible {
+    @include focus.focus-ring;
+
+    outline-offset: calc(-1 * var(--focus-ring-width));
+  }
+}

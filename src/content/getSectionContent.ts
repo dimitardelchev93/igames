@@ -1,10 +1,12 @@
 import type { Language } from '@/i18n/languages'
 
-import { resolveEntry, type ResolvedEntry } from './contentEntry'
+import { resolveEntry, type ContentEntry, type ResolvedEntry } from './contentEntry'
 import { footerEntry } from './entries/footer'
+import { providersEntry } from './entries/providers'
 
 const sectionEntries = {
   footer: footerEntry,
+  providers: providersEntry,
 } as const
 
 export type SectionName = keyof typeof sectionEntries
@@ -24,5 +26,6 @@ export function getSectionContent<Section extends SectionName>(
   section: Section,
   language: Language,
 ): Promise<SectionContent<Section>> {
-  return Promise.resolve(resolveEntry(sectionEntries[section], language) as SectionContent<Section>)
+  const entry: ContentEntry<unknown, unknown> = sectionEntries[section]
+  return Promise.resolve(resolveEntry(entry, language) as SectionContent<Section>)
 }

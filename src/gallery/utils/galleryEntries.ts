@@ -12,6 +12,8 @@ import { iconButtonGalleryEntry } from '../entries/IconButtonEntry'
 import { navLinkGalleryEntry } from '../entries/NavLinkEntry'
 import { noticeGalleryEntry } from '../entries/NoticeEntry'
 import { progressBarGalleryEntry } from '../entries/ProgressBarEntry'
+import { providersGalleryEntry } from '../entries/ProvidersEntry'
+import { railGalleryEntry } from '../entries/RailEntry'
 import { selectGalleryEntry } from '../entries/SelectEntry'
 import { textFieldGalleryEntry } from '../entries/TextFieldEntry'
 import type { GalleryEntry } from '../galleryEntry'
@@ -28,6 +30,7 @@ export const galleryEntries: readonly GalleryEntry[] = [
   avatarGalleryEntry,
   progressBarGalleryEntry,
   carouselDotsGalleryEntry,
+  railGalleryEntry,
   chipGalleryEntry,
   checkboxGalleryEntry,
   selectGalleryEntry,
@@ -37,4 +40,5 @@ export const galleryEntries: readonly GalleryEntry[] = [
   dividerGalleryEntry,
   footerFoundationsGalleryEntry,
   footerGalleryEntry,
+  providersGalleryEntry,
 ]
