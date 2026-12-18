@@ -87,7 +87,7 @@ export async function findLayoutFaults(page: Page, rootSelector: string): Promis
             `${describeElement(element)} is a declared scroller but has overflow-x: ${style.overflowX}`,
           )
         }
-        if (!isScroller && element.closest(`[${scrollerAttribute}]`)) {
+        if (element.parentElement?.closest(`[${scrollerAttribute}]`)) {
           continue
         }
         const isDecoration = element.hasAttribute(decorationAttribute)

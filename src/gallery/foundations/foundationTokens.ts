@@ -109,6 +109,10 @@ export const namedSpaceTokens = [
   '--space-provider-rail-inset-end',
   '--space-provider-mark-block',
   '--space-provider-mark-inline',
+  '--space-providers-panel-block-start',
+  '--space-providers-panel-block-end',
+  '--space-providers-panel-inline-start',
+  '--space-providers-panel-inline-end',
   '--space-footer-stack',
   '--space-footer-heading-gap',
   '--space-footer-marks-offset',
@@ -145,6 +149,13 @@ export const sizeTokens = [
   '--size-footer-column',
   '--size-footer-intro',
   '--size-footer-columns-block',
+  '--size-provider-tile-inline',
+  '--size-provider-tile-block',
+  '--size-provider-logo-inline',
+  '--size-provider-logo-block',
+  '--size-rail-fade',
+  '--size-providers-star',
+  '--size-footer-marks-row',
 ] as const
 
 export const colourTokens = [
@@ -169,6 +180,9 @@ export const colourTokens = [
   '--color-footer-copyright',
   '--color-providers-eyebrow',
   '--color-providers-title',
+  '--color-providers-panel-glow',
+  '--color-provider-mark-border-hover',
+  '--color-provider-rail-fade',
   '--color-action-primary',
   '--color-action-primary-hover',
   '--color-action-primary-active',
@@ -236,6 +250,7 @@ export const surfaceTokens = [
   '--surface-panel',
   '--surface-card',
   '--surface-footer',
+  '--surface-footer-area',
   '--surface-sidebar',
   '--surface-select',
   '--surface-tile',
@@ -285,6 +300,7 @@ export const strokeTokens = [
   '--stroke-indicator',
   '--stroke-promotion',
   '--stroke-promotion-arrow',
+  '--stroke-provider-tile',
 ] as const
 
 export const radiusTokens = [

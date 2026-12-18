@@ -3,3 +3,17 @@
   padding-block: var(--space-2xl);
   background-color: var(--surface-footer);
 }
+
+/* The footer area of the page, with a decoration box that crops the backdrop as the page does. */
+.backdropArea {
+  position: relative;
+  inline-size: 100%;
+  block-size: var(--size-footer-columns-block);
+}
+
+.backdropBox {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}

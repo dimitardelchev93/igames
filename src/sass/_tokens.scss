@@ -14,6 +14,7 @@
 :root {
   /* Actions */
   --opacity-action-disabled: 0.45;
+  --opacity-provider-logo: 0.72;
 
   /**
    * The promotion panels of the reference are a component drawn at 150 px
@@ -32,6 +33,7 @@
   --stroke-indicator: 2px;
   --stroke-promotion: calc(var(--stroke-standard) * var(--scale-promotion));
   --stroke-promotion-arrow: 0.8px;
+  --stroke-provider-tile: 2px;
 
   /* Type */
   --font-family-body: var(--font-poppins), sans-serif;
@@ -109,6 +111,10 @@
   --space-provider-rail-inset-end: 14.4px;
   --space-provider-mark-block: 10px;
   --space-provider-mark-inline: 14px;
+  --space-providers-panel-block-start: #{fluid.fluid-length(20px, 32px)};
+  --space-providers-panel-block-end: #{fluid.fluid-length(16px, 25px)};
+  --space-providers-panel-inline-start: #{fluid.fluid-length(16px, 48px)};
+  --space-providers-panel-inline-end: #{fluid.fluid-length(16px, 43px)};
 
   /* Footer columns and marks */
   --space-footer-stack: 11.2px;
@@ -197,6 +203,20 @@
   --size-footer-column: 246.96px;
   --size-footer-intro: 360px;
   --size-footer-columns-block: 207.02px;
+
+  /**
+   * Providers panel: a 112 by 58 px tile holds an 84 by 36 px logo box. The
+   * rail fade covers the 59 px of the tenth tile that shows at 1600 px.
+   */
+  --size-provider-tile-inline: 112px;
+  --size-provider-tile-block: 58px;
+  --size-provider-logo-inline: 84px;
+  --size-provider-logo-block: 36px;
+  --size-rail-fade: 59px;
+  --size-providers-star: 30px;
+
+  /* Footer marks: the height of their row. Each image mark has its size in the content entry. */
+  --size-footer-marks-row: 64px;
 
   /**
    * Layout values in Sass. The sidebar range of the catalogue starts at the filters-sidebar

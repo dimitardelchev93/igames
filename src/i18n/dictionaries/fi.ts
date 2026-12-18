@@ -41,6 +41,11 @@ export const finnishDictionary: Dictionary = {
     customerSupport: 'Asiakastuki',
     marksLabel: 'Esittelymerkit',
   },
+  providers: {
+    opensInNewTab: '{name} (avautuu uuteen välilehteen)',
+    previous: 'Edelliset pelintarjoajat',
+    next: 'Seuraavat pelintarjoajat',
+  },
   header: {},
   catalogue: {
     heading: 'Kasinopelit',

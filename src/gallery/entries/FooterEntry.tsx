@@ -1,5 +1,7 @@
+import { decorationAttribute } from '@/config/decorations'
 import { getSectionContent } from '@/content/getSectionContent'
 import { FooterContent } from '@/features/footer/components/FooterContent'
+import { FooterBackdrop } from '@/features/footer/components/FooterBackdrop'
 import { FooterMarks } from '@/features/footer/components/FooterMarks'
 import { LanguageChoice } from '@/features/footer/components/LanguageChoice'
 import {
@@ -100,8 +102,24 @@ async function FooterExamples() {
           </div>
         </Specimen>
       </SpecimenGroup>
+      <SpecimenGroup title="backdrop">
+        <Specimen
+          state="ink surface and brush, cropped by its box as the footer area crops it"
+          wide
+        >
+          <div className={styles.backdropArea}>
+            <div
+              className={styles.backdropBox}
+              aria-hidden="true"
+              {...{ [decorationAttribute]: '' }}
+            >
+              <FooterBackdrop />
+            </div>
+          </div>
+        </Specimen>
+      </SpecimenGroup>
       <SpecimenGroup title="marks">
-        <Specimen state="plain labels, no link">
+        <Specimen state="GCB and 18+ images, Peluuri.fi outlined text; no mark is a link">
           <div className={styles.surface}>
             <FooterMarks label={englishDictionary.footer.marksLabel} marks={marks} />
           </div>
@@ -124,6 +142,7 @@ export const footerGalleryEntry: GalleryEntry = {
     { variant: 'footer content', uses: ['Footer slot of each page'] },
     { variant: 'language choice', uses: ['Footer: language column'] },
     { variant: 'marks', uses: ['Footer: below the intro'] },
+    { variant: 'backdrop', uses: ['Games page: footer backdrop slot'] },
   ],
   Examples: FooterExamples,
   FrameExamples: FooterFrameExamples,
