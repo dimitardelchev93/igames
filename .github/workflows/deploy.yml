@@ -1,5 +1,24 @@
 name: Verify and deploy igames
 
+# A push to main is a production release. The first job decides the path with
+# infra/select_release.py, with no secret in reach:
+# - promote: the push is the merge of one pull request, and the newest run
+#   and attempt of its pull request check tested the same tree on the same
+#   earlier main revision, passed each required job, and made one release
+#   package that each of its tests checked by SHA-256. That package goes to
+#   production unchanged, under the revision of main. No install, no build and
+#   no test runs again. infra/select_release.py lists each link of the chain.
+# - build: each other case. checks.yml builds main fresh and runs the full
+#   set of the browser tests, and the package of this run goes to production.
+# - superseded: main already holds a newer revision. This run checks and
+#   deploys nothing; the run of the newer revision releases it.
+# A manual run always takes the build path. The deployment job fetches the
+# package by its artifact ID, checks its SHA-256 and sends the bytes; it runs
+# no file of the package.
+# The first job is in no concurrency group, so the run of an older revision
+# cannot cancel the first job of a newer one. A newer revision cancels the
+# checks of an older one when its own checks start, or with the small job
+# below when it needs no checks.
 on:
   push:
     branches: [main]
@@ -9,131 +28,138 @@ permissions:
   contents: read
 
 jobs:
-  verify:
+  select:
+    name: Select the release path
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      pull-requests: read
+    outputs:
+      mode: ${{ steps.decide.outputs.mode }}
+      reason: ${{ steps.decide.outputs.reason }}
+      pull-request: ${{ steps.decide.outputs.pull-request }}
+      run-id: ${{ steps.decide.outputs.run-id }}
+      run-attempt: ${{ steps.decide.outputs.run-attempt }}
+      merge-commit: ${{ steps.decide.outputs.merge-commit }}
+      artifact-id: ${{ steps.decide.outputs.artifact-id }}
+      artifact-name: ${{ steps.decide.outputs.artifact-name }}
+      digest: ${{ steps.decide.outputs.digest }}
+      package: ${{ steps.plan.outputs.package }}
+      gallery: ${{ steps.plan.outputs.gallery }}
+      browser-jobs: ${{ steps.plan.outputs.browser-jobs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Decide between the verified package of the pull request and a fresh build
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B infra/select_release.py
+      - name: Name the build results of a fresh build
+        id: plan
+        run: python3 -B infra/plan_checks.py --scope full
+      - name: Report the decision
+        env:
+          MODE: ${{ steps.decide.outputs.mode }}
+          REASON: ${{ steps.decide.outputs.reason }}
+        run: |
+          echo "Release path of \`$GITHUB_SHA\`: \`$MODE\` ($REASON)." >> "$GITHUB_STEP_SUMMARY"
+
+  checks:
+    name: Checks
+    needs: select
+    if: needs.select.outputs.mode == 'build'
+    permissions:
+      contents: read
+      actions: read
     concurrency:
       group: igames-release-verify
       cancel-in-progress: true
-    env:
-      NEXT_TELEMETRY_DISABLED: '1'
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '22.23.2'
-          package-manager-cache: false
-      - name: Install locked dependencies
-        run: |
-          corepack enable
-          yarn --version
-          yarn install --frozen-lockfile --non-interactive
-      - name: Type checks, lint, formatting, unit tests and build
-        run: yarn verify
-      - name: Build standalone package and validate restricted receiver
-        run: |
-          IGAMES_STANDALONE=1 yarn build
-          bash infra/package.sh "$RUNNER_TEMP/igames"
-          python3 -B infra/test_receiver.py "$RUNNER_TEMP/igames/release.tar.gz"
-      - name: Smoke test container and Compose definition
-        run: |
-          set -euo pipefail
-          IMAGE_TAG="$GITHUB_SHA" docker compose -f infra/compose.yaml config --quiet
-          docker build --network=none -f infra/Dockerfile -t "igames:$GITHUB_SHA" "$RUNNER_TEMP/igames"
-          docker run -d --name smoke --read-only --cap-drop=ALL --security-opt no-new-privileges \
-            --tmpfs /tmp:rw,noexec,nosuid,nodev,size=32m,mode=1777 \
-            --tmpfs /app/.next/cache:rw,nosuid,nodev,size=96m,uid=1000,gid=1000 \
-            -p 127.0.0.1:3214:3000 "igames:$GITHUB_SHA"
-          trap 'docker rm -f smoke >/dev/null' EXIT
-          bash infra/verify-site.sh http://127.0.0.1:3214
-      - name: Keep the verified package for the deployment job
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: igames-release
-          path: ${{ runner.temp }}/igames/release.tar.gz
-          if-no-files-found: error
-          retention-days: 1
-          compression-level: 0
+    uses: ./.github/workflows/checks.yml
+    with:
+      scope: full
+      package: ${{ needs.select.outputs.package }}
+      gallery: ${{ needs.select.outputs.gallery }}
+      browser-jobs: ${{ needs.select.outputs.browser-jobs }}
 
-  browser-tests:
-    name: Browser tests (${{ matrix.engine }}, ${{ matrix.shard }} of 2)
-    if: github.ref == 'refs/heads/main'
+  supersede:
+    name: Cancel the checks of an older revision
+    needs: select
+    if: needs.select.outputs.mode == 'promote'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        engine: [chromium, firefox, webkit]
-        shard: [1, 2]
+    timeout-minutes: 2
     concurrency:
-      group: igames-release-browser-tests-${{ matrix.engine }}-${{ matrix.shard }}
+      group: igames-release-verify
       cancel-in-progress: true
-    env:
-      NEXT_TELEMETRY_DISABLED: '1'
-      E2E_ENGINES: ${{ matrix.engine }}
-      E2E_SCOPE: full
-      E2E_SHARD: ${{ matrix.shard }}/2
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        id: node
-        with:
-          node-version: '22.23.2'
-          package-manager-cache: false
-      - name: Enable Yarn
-        run: |
-          corepack enable
-          yarn --version
-      - name: Restore the installed packages
-        id: packages
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: node_modules
-          key: packages-ubuntu-24.04-node-${{ steps.node.outputs.node-version }}-${{ hashFiles('yarn.lock') }}
-      - name: Install locked dependencies
-        if: steps.packages.outputs.cache-hit != 'true'
-        run: yarn install --frozen-lockfile --non-interactive
-      - name: Read the Playwright version
-        id: playwright
-        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-      - name: Restore the browser download
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-ubuntu-24.04-${{ matrix.engine }}-${{ steps.playwright.outputs.version }}
-      - name: Install the browser and its system packages
-        run: yarn playwright install --with-deps "$E2E_ENGINES"
-      - name: Run production browser tests
-        run: yarn test:e2e --shard="$E2E_SHARD"
+      - run: echo "This revision needs no checks of its own. The checks of an older revision stop here."
 
   deploy:
-    needs: [verify, browser-tests]
-    if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    needs: [select, checks]
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+      && needs.select.result == 'success'
+      && ((needs.select.outputs.mode == 'promote' && needs.checks.result == 'skipped')
+      || (needs.select.outputs.mode == 'build' && needs.checks.result == 'success')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
     concurrency:
       group: igames-production
       cancel-in-progress: false
     env:
       SITE: https://igames.livingthreadstudios.com
+      MODE: ${{ needs.select.outputs.mode }}
+      PACKAGE: ${{ needs.select.outputs.mode == 'promote' && needs.select.outputs.artifact-name || needs.select.outputs.package }}
+      DIGEST: ${{ needs.select.outputs.mode == 'promote' && needs.select.outputs.digest || needs.checks.outputs.package-digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Fetch the verified package
+      - name: Fetch the package of this run by its artifact ID
+        if: needs.select.outputs.mode == 'build'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: igames-release
-          path: ${{ runner.temp }}/igames
+          artifact-ids: ${{ needs.checks.outputs.package-artifact-id }}
+          path: ${{ runner.temp }}/release
+          merge-multiple: true
+      - name: Fetch the package of the pull request check by its artifact ID
+        if: needs.select.outputs.mode == 'promote'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.select.outputs.artifact-id }}
+          run-id: ${{ needs.select.outputs.run-id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/release
+          merge-multiple: true
+      - name: Check the package against the digest that GitHub recorded
+        run: |
+          set -euo pipefail
+          case "$DIGEST" in *[!0-9a-f]*) exit 1 ;; esac
+          test "${#DIGEST}" = 64
+          # The SHA-256 says which file this is. Its name after the download says nothing.
+          mapfile -t files < <(find "$RUNNER_TEMP/release" -type f)
+          test "${#files[@]}" = 1
+          printf '%s  %s\n' "$DIGEST" "${files[0]}" | sha256sum --check --strict
+          mv "${files[0]}" "$RUNNER_TEMP/release.tar.gz"
       - name: Confirm this is still the current main revision
         env:
           GH_TOKEN: ${{ github.token }}
-        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+        run: |
+          current="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          if [ "$current" != "$GITHUB_SHA" ]; then
+            echo "::error::main moved to $current. This revision is not sent; the run of the newer revision releases it."
+            exit 1
+          fi
       - name: Deploy verified standalone package
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -148,9 +174,8 @@ jobs:
           printf '%s\n' "$VPS_SSH_KEY" > "$ssh_dir/key"
           printf '%s\n' "$VPS_KNOWN_HOSTS" > "$ssh_dir/hosts"
           unset VPS_SSH_KEY VPS_KNOWN_HOSTS
-          archive="$RUNNER_TEMP/igames/release.tar.gz"
-          sha="$(sha256sum "$archive" | cut -d' ' -f1)"
-          { printf '%s %s\n' "$GITHUB_SHA" "$sha"; cat "$archive"; } | \
+          archive="$RUNNER_TEMP/release.tar.gz"
+          { printf '%s %s\n' "$GITHUB_SHA" "$DIGEST"; cat "$archive"; } | \
             ssh -T -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes \
               -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/hosts" \
               -o ServerAliveInterval=20 -o ConnectTimeout=15 "$VPS_USER@$VPS_HOST" deploy
@@ -158,3 +183,18 @@ jobs:
         run: |
           bash infra/verify-site.sh "$SITE" "$GITHUB_SHA"
           test "$(curl -sS --max-time 10 -o /dev/null -w '%{redirect_url}' http://igames.livingthreadstudios.com/)" = "$SITE/"
+      - name: Report the release path
+        if: ${{ always() }}
+        env:
+          REASON: ${{ needs.select.outputs.reason }}
+          PULL_REQUEST: ${{ needs.select.outputs.pull-request }}
+          CHECK_RUN: ${{ needs.select.outputs.run-id }}
+          CHECK_ATTEMPT: ${{ needs.select.outputs.run-attempt }}
+          TESTED_COMMIT: ${{ needs.select.outputs.merge-commit }}
+        run: |
+          {
+            echo "Release path: \`$MODE\` ($REASON). Package \`$PACKAGE\`, sha256 \`$DIGEST\`."
+            if [ "$MODE" = promote ]; then
+              echo "Pull request #$PULL_REQUEST, check run $CHECK_RUN, attempt $CHECK_ATTEMPT, tested merge commit \`$TESTED_COMMIT\`. No install, build or test ran again."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -21,6 +21,13 @@ import { freshAddress, createAccountApiDriver } from './accountApiDriver'
  */
 const TEN_MINUTES_MS = 10 * MILLISECONDS_PER_MINUTE
 const api = createAccountApiDriver()
+
+/**
+ * Each registration and each sign-in computes a password hash at the cost of
+ * production. One test makes up to seven of them, and a busy machine needs
+ * more than the default five seconds for that.
+ */
+jest.setTimeout(30_000)
 const { clock, register, signIn, registeredCookie } = api
 
 beforeAll(api.start)
