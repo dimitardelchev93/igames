@@ -14,6 +14,9 @@ type SampleRailProps = Readonly<{
   mouseDrag?: boolean
   withDots?: boolean
   snap?: 'start'
+  keepCurrentClear?: boolean
+  /** The index of the item that holds `aria-current`. */
+  currentItem?: number
 }>
 
 function SampleRail({
@@ -24,6 +27,8 @@ function SampleRail({
   mouseDrag,
   withDots = false,
   snap,
+  keepCurrentClear,
+  currentItem,
 }: SampleRailProps) {
   return (
     <Rail
@@ -34,6 +39,7 @@ function SampleRail({
       controlsReveal={controlsReveal}
       mouseDrag={mouseDrag}
       snap={snap}
+      keepCurrentClear={keepCurrentClear}
       pagination={
         withDots
           ? {
@@ -46,9 +52,13 @@ function SampleRail({
           : undefined
       }
     >
-      {sampleItems.map((item) => (
+      {sampleItems.map((item, index) => (
         <RailItem key={item} className={styles.item}>
-          <a className={styles.link} href={`#${item.replace(' ', '-').toLowerCase()}`}>
+          <a
+            className={styles.link}
+            href={`#${item.replace(' ', '-').toLowerCase()}`}
+            aria-current={index === currentItem ? 'page' : undefined}
+          >
             {item}
           </a>
         </RailItem>
@@ -91,6 +101,15 @@ function RailExamples() {
       <Specimen state="no fade, no controls" wide>
         <SampleRail name="sample rail with no fade" fade="none" withControls={false} />
       </Specimen>
+      <Specimen state="the current item, far along the row, is kept in view" wide>
+        <SampleRail
+          name="sample rail with a current item"
+          fade="none"
+          withControls={false}
+          keepCurrentClear
+          currentItem={10}
+        />
+      </Specimen>
     </SpecimenGroup>
   )
 }
@@ -109,7 +128,7 @@ export const railGalleryEntry: GalleryEntry = {
       variant: 'end fade, controls on hover, mouse drag',
       uses: ['Providers panel'],
     },
-    { variant: 'end fade with controls', uses: ['Category strip'] },
+    { variant: 'end fade with controls, current item kept clear', uses: ['Category strip'] },
   ],
   Examples: RailExamples,
   FrameExamples: RailFrameExamples,

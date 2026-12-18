@@ -51,6 +51,15 @@ export type RailProps = RailName &
      */
     mouseDrag?: boolean
     /**
+     * Keeps the item that holds `aria-current`, such as the chip of the
+     * current category, clear of the fades: when the rail loads, when the
+     * current item changes and when the width changes. It moves the row
+     * only, at once. It never moves the row while an item of the row has
+     * keyboard focus, during a press or a drag, or after the visitor has
+     * moved the row, until the current item changes.
+     */
+    keepCurrentClear?: boolean
+    /**
      * The caller's class. It sets the item gap, the padding and the fade
      * through the custom properties `--rail-gap`, `--rail-padding-block-start`,
      * `--rail-padding-block-end`, `--rail-padding-inline-start`,
@@ -78,6 +87,7 @@ export function Rail({
   pagination,
   snap,
   mouseDrag = false,
+  keepCurrentClear = false,
   className,
   label,
   labelledBy,
@@ -115,8 +125,9 @@ export function Rail({
     pagination,
     snap: snap === 'start',
     mouseDrag,
+    keepCurrentClear,
   }
-  const hasBehaviour = fade !== 'none' || controls || pagination || mouseDrag
+  const hasBehaviour = fade !== 'none' || controls || pagination || mouseDrag || keepCurrentClear
   return (
     <div
       className={joinClassNames(styles.rail, className)}
