@@ -1,6 +1,6 @@
 # Publishing igames
 
-The repository runs the release workflow (`deploy.yml`) on pushes to main and manual dispatches on main. The owner authorized automatic publication of verified main updates on 17 December 2026. A local commit alone does not publish. Keep sensitive input, Figma originals and private coordination outside Git. Only push assets cleared for the site.
+The repository runs the release workflow (`deploy.yml`) on pushes to main and manual dispatches on main. The owner authorized automatic publication of verified main updates on 17 December 2026. A local commit alone does not publish. Keep sensitive input, reference originals and private coordination outside Git. Only push assets cleared for the site.
 
 ## Release path
 
