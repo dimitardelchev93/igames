@@ -189,6 +189,10 @@ test.describe('Language switch', () => {
   /**
    * An address without a hash: the router keeps the position for an address
    * with a hash by itself, so only this case shows that the switch keeps it.
+   * The Finnish column above the switch is taller, so an engine keeps either
+   * the same scroll offset (Chromium, Firefox) or the chosen link at the same
+   * place on the screen (WebKit). Each keeps the reader at the switch; a page
+   * that goes back to the top fails both.
    */
   test('keeps the scroll position', { tag: [ownViewportTag] }, async ({ page }) => {
     await page.setViewportSize({ width: 402, height: 600 })
@@ -196,13 +200,24 @@ test.describe('Language switch', () => {
     const suomi = switchRegion(page, 'Language').getByRole('link', { name: 'Suomi' })
     await suomi.scrollIntoViewIfNeeded()
     const scrollBefore = await page.evaluate(() => window.scrollY)
+    const linkTopBefore = (await suomi.boundingBox())?.y ?? Number.NaN
     expect(scrollBefore).toBeGreaterThan(0)
 
     await suomi.click()
 
     await expect(page.locator('html')).toHaveAttribute('lang', 'fi')
     await expect(page).toHaveURL(/\/fi\/faq\?sort=new$/)
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(scrollBefore, 0)
+    const chosen = switchRegion(page, 'Kieli').getByRole('link', { name: 'Suomi' })
+    await expect(chosen).toBeInViewport()
+    await expect
+      .poll(async () => {
+        const scrollAfter = await page.evaluate(() => window.scrollY)
+        const linkTopAfter = (await chosen.boundingBox())?.y ?? Number.NaN
+        return (
+          Math.abs(scrollAfter - scrollBefore) <= 1 || Math.abs(linkTopAfter - linkTopBefore) <= 1
+        )
+      })
+      .toBe(true)
   })
 
   test('sends a later typed visit to / to the remembered Finnish page', async ({ page }) => {
