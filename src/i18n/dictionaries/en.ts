@@ -47,8 +47,6 @@ export const englishDictionary = {
   providers: {
     /** The name of a provider link: {name} is the provider. */
     opensInNewTab: '{name} (opens in a new tab)',
-    previous: 'Previous providers',
-    next: 'Next providers',
   },
   header: {
     homeLink: '{brand}, home page',

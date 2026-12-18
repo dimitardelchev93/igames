@@ -11,22 +11,20 @@ export type ProvidersContentProps = Readonly<{
   eyebrow: string
   heading: string
   providers: readonly Readonly<{ provider: ProviderEntry; target: ProviderLinkTarget }>[]
-  controls: Readonly<{ previous: string; next: string }>
   /** The id of the h2, which names the providers region. */
   headingId?: string
 }>
 
 /**
  * The providers panel: the star, the eyebrow and the heading, then one rail
- * of provider tiles with a fade over its end. The rail scrolls inside the
- * panel, and a mouse can drag it. A fine pointer also gets step controls,
- * which show only while the mouse is over the rail.
+ * of provider tiles. A fade shows at each edge only while a tile is beyond
+ * that edge. The rail scrolls inside the panel and has no step controls: a mouse can drag it, and touch, a wheel, a
+ * trackpad and keyboard focus scroll it.
  */
 export function ProvidersContent({
   eyebrow,
   heading,
   providers,
-  controls,
   headingId = providersHeadingId,
 }: ProvidersContentProps) {
   return (
@@ -40,14 +38,7 @@ export function ProvidersContent({
           </h2>
         </hgroup>
       </div>
-      <Rail
-        labelledBy={headingId}
-        fade="end"
-        controls={controls}
-        controlsReveal="hover"
-        mouseDrag
-        className={styles.rail}
-      >
+      <Rail labelledBy={headingId} fade="overflow" mouseDrag className={styles.rail}>
         {providers.map(({ provider, target }) => (
           <RailItem key={provider.supplier} className={styles.item}>
             <ProviderTile
