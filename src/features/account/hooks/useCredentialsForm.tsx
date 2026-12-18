@@ -83,10 +83,24 @@ export function useCredentialsForm({
   const submissionRef = useRef(0)
   const activeRef = useRef(active)
   const [seenActive, setSeenActive] = useState(active)
+  /**
+   * The form clears what the visitor typed when it stops being shown, so the
+   * next person at a shared computer never sees an alias or a password. The
+   * clear is here, where the values live, and not at sign-out: `active` is
+   * false in every state that hides the form (a closed dialog, Escape or
+   * Cancel, Back to the game details, "Account created", Favourites), so one
+   * rule covers each path, also a failed sign-in that never reaches a
+   * sign-out. A change between Log in and Create account keeps the form
+   * shown, so its values stay.
+   */
   if (active !== seenActive) {
     setSeenActive(active)
     if (!active) {
       setPending(false)
+      setAlias('')
+      setPassword('')
+      setFieldMessages({})
+      setFormMessage(null)
     }
   }
 
