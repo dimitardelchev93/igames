@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation'
 
 import { SimplePage } from '@/components/layout/SimplePage'
 import { findSimplePageKey, simplePages, type SimplePageKey } from '@/config/routes'
+import { AccountActions } from '@/features/account/components/AccountActions'
+import { AccountGate } from '@/features/account/components/AccountGate'
 import { SiteFooter } from '@/features/footer/components/SiteFooter'
 import { SiteNavigation } from '@/features/header/components/SiteNavigation'
 import { getDictionary } from '@/i18n/dictionaryLoader'
@@ -13,6 +15,13 @@ import { readRouteLanguage } from '@/i18n/routeLanguage'
  * address is not a route, so the global not-found page answers it with 404.
  */
 export const dynamicParams = false
+
+/**
+ * The simple pages that show the account gate to a guest while accounts are
+ * on. Each stays a simple page: the gate adds one notice and one Log in
+ * button below the heading.
+ */
+const pagesThatNeedAnAccount: readonly SimplePageKey[] = ['deposit', 'banking', 'profile']
 
 export function generateStaticParams() {
   return Object.values(simplePages).map(({ path }) => ({ page: path.slice(1) }))
@@ -34,8 +43,16 @@ export default async function SimplePageRoute({ params }: PageProps<'/[lang]/[pa
   return (
     <SimplePage
       name={name}
-      header={<SiteNavigation language={language} pagePath={simplePages[key].path} />}
+      header={
+        <SiteNavigation
+          language={language}
+          pagePath={simplePages[key].path}
+          accountActions={<AccountActions />}
+        />
+      }
       footer={<SiteFooter language={language} pagePath={simplePages[key].path} />}
-    />
+    >
+      {pagesThatNeedAnAccount.includes(key) ? <AccountGate /> : null}
+    </SimplePage>
   )
 }

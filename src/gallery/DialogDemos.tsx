@@ -46,7 +46,7 @@ export function DialogDemos() {
   return (
     <>
       <SpecimenGroup title="placements">
-        <Specimen state="center, with a view change">
+        <Specimen state="center, with a view change; Escape in the sign-in view goes back (onEscape)">
           <Button variant="primary" onClick={openDetails}>
             Open game details
           </Button>
@@ -80,6 +80,7 @@ export function DialogDemos() {
         closeLabel="Close"
         placement="center"
         closeOnBackdropClick={detailsView === 'details'}
+        onEscape={detailsView === 'sign-in' ? () => setDetailsView('details') : undefined}
       >
         {detailsView === 'details' ? (
           <div className={styles.view}>
@@ -93,7 +94,10 @@ export function DialogDemos() {
           </div>
         ) : (
           <form className={styles.view} onSubmit={signIn}>
-            <p>Sign in to save this game. A click outside does not close this view.</p>
+            <p>
+              Sign in to save this game. A click outside does not close this view, and Escape goes
+              back to the details.
+            </p>
             <TextField
               label="Alias"
               name="alias"

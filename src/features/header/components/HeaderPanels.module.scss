@@ -67,8 +67,14 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-sm);
+
+  /* The slot is there, but its content shows nothing in this account state. */
+  &:empty {
+    display: none;
+  }
 }
 
-.pageLink {
+.pageLink,
+.retry {
   justify-self: start;
 }

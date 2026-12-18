@@ -20,15 +20,32 @@ export type AccountValues = Readonly<
 >
 
 /**
+ * The read state of the rewards or the notifications list of an account:
+ * a failed read is not an empty list, and its panel offers Retry.
+ */
+export type AccountListStatus = 'loading' | 'ready' | 'failed'
+
+export type AccountListsStatus = Readonly<{
+  rewards: AccountListStatus
+  notifications: AccountListStatus
+}>
+
+/**
  * What the header shows for the visitor:
  * - checking: a session check runs; each part keeps its size and shows no value.
  * - guest: the sample values, marked as a preview in the account panel.
- * - account: the values of a signed-in account.
+ * - account: the values of a signed-in account, and the read state of its
+ *   lists; with no `lists`, both lists are ready.
  */
 export type AccountDisplay =
   | Readonly<{ status: 'checking' }>
   | Readonly<{ status: 'guest'; values: AccountValues }>
-  | Readonly<{ status: 'account'; alias: string; values: AccountValues }>
+  | Readonly<{
+      status: 'account'
+      alias: string
+      values: AccountValues
+      lists?: AccountListsStatus
+    }>
 
 /**
  * The reference values: AP, Level 7, 82%, NEXT 10 FS, and two unread
@@ -55,4 +72,43 @@ export const guestAccountDisplay: AccountDisplay = Object.freeze({
  */
 export function readAccountValues(display: AccountDisplay): AccountValues | null {
   return display.status === 'checking' ? null : display.values
+}
+
+/**
+ * Each item code that the dictionary has a text for. The type makes the list
+ * match the dictionary keys, with no dictionary text in the browser bundle.
+ */
+const knownAccountItemIds = Object.freeze({
+  'welcome-free-spins': true,
+  'level-up-bonus': true,
+  'new-games': true,
+  'favourites-tip': true,
+} as const satisfies Record<AccountItemId, true>)
+
+/** True for an item code that the dictionary has a text for. */
+export function isAccountItemId(id: string): id is AccountItemId {
+  return Object.hasOwn(knownAccountItemIds, id)
+}
+
+/**
+ * The display of a signed-in account: the values of its summary and the
+ * codes of its items. A code with no text in the dictionary is left out.
+ */
+export function displaySignedInAccount(
+  summary: AccountSummary,
+  rewardIds: readonly string[],
+  notificationIds: readonly string[],
+  lists?: AccountListsStatus,
+): AccountDisplay {
+  const { alias, ...values } = summary
+  return {
+    status: 'account',
+    alias,
+    ...(lists ? { lists } : {}),
+    values: {
+      ...values,
+      rewardItems: rewardIds.filter(isAccountItemId),
+      notificationItems: notificationIds.filter(isAccountItemId),
+    },
+  }
 }

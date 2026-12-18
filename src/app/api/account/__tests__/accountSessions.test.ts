@@ -192,6 +192,20 @@ describe('the end of a session', () => {
     expect(await readJson(await readSession(cookie))).toEqual({ accounts: 'on', account: null })
     expect((await listFavourites(cookie)).status).toBe(401)
   })
+
+  it('refuses private access to an expired token that the browser still sends, and a new sign-in works', async () => {
+    const cookie = await registeredCookie('expired-returns', 'expired-returns-password')
+    expect((await putFavourite(cookie, 'kings-jackpots')).status).toBe(204)
+    clock.advance(SEVEN_DAYS_MS)
+
+    expect((await putFavourite(cookie, 'sweet-bonanza-1000')).status).toBe(401)
+    expect((await listFavourites(cookie)).status).toBe(401)
+    const fresh = cookieHeaderFrom(await signIn('expired-returns', 'expired-returns-password'))
+
+    expect(fresh).not.toBe(cookie)
+    expect(await readJson(await listFavourites(fresh))).toEqual({ gameIds: ['kings-jackpots'] })
+    expect((await listFavourites(cookie)).status).toBe(401)
+  })
 })
 
 describe('account deletion', () => {

@@ -1,0 +1,5 @@
+@use 'sass/accessibility';
+
+.announcement {
+  @include accessibility.visually-hidden;
+}

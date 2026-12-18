@@ -1,4 +1,5 @@
 import { gamesPagePath } from '@/config/routes'
+import { AccountActions } from '@/features/account/components/AccountActions'
 import { FooterBackdrop } from '@/features/footer/components/FooterBackdrop'
 import { SiteFooter } from '@/features/footer/components/SiteFooter'
 import type { Catalogue } from '@/features/games/types/catalogue'
@@ -11,6 +12,7 @@ import type { Language } from '@/i18n/languages'
 import { CatalogueProvider } from './CatalogueProvider'
 import { CatalogueSection } from './CatalogueSection'
 import { CategoryStrip } from './CategoryStrip'
+import { GameDetailsWithFavourites } from './GameDetailsWithFavourites'
 import { GamesHeading } from './GamesHeading'
 import { GamesPageShell } from './GamesPageShell'
 
@@ -41,11 +43,12 @@ export function GamesPage({ language, catalogue, initialState }: GamesPageProps)
       initialState={initialState}
     >
       <GamesPageShell
-        header={<GamesPageHeader language={language} />}
+        header={<GamesPageHeader language={language} accountActions={<AccountActions />} />}
         categories={{ label: dictionary.catalogue.categoriesLabel, content: <CategoryStrip /> }}
         catalogue={
           <CatalogueSection
             heading={<GamesHeading>{dictionary.common.pageNames.games}</GamesHeading>}
+            gameDetails={<GameDetailsWithFavourites />}
           />
         }
         providers={<ProvidersPanel language={language} />}

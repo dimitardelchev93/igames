@@ -1,3 +1,5 @@
+'use client'
+
 import type { Route } from 'next'
 import Link from 'next/link'
 
@@ -6,10 +8,14 @@ import { ReferenceIcon } from '@/components/ui/ReferenceIcon'
 import { joinClassNames } from '@/utils/classNames'
 
 import { readAccountValues, type AccountDisplay, type AccountValues } from '../accountDisplay'
-import { describeLevel, describeNextReward, fillTemplate, type HeaderText } from '../headerText'
+import { fillTemplate } from '@/utils/textTemplate'
+
+import { describeLevel, describeNextReward, type HeaderText } from '../headerText'
+import { useAccountDisplay } from '../hooks/useAccountDisplay'
 import styles from './LevelProgressStrip.module.scss'
 
 export type LevelProgressStripProps = Readonly<{
+  /** What the strip shows when no account provider is above it. */
   account: AccountDisplay
   text: HeaderText
   /** The address of the Rewards page in the language of the page. */
@@ -36,9 +42,15 @@ const placeholderValues: AccountValues = {
  * the progress to the next level and the next reward. The level and the
  * progress are one link to the Rewards page. While a session check runs,
  * each part keeps its size and shows no value, so nothing moves when the
- * values come.
+ * values come. It is a client part because the values change with the
+ * account state of the page; its HTML on the server is the same.
  */
-export function LevelProgressStrip({ account, text, rewardsHref }: LevelProgressStripProps) {
+export function LevelProgressStrip({
+  account: accountFallback,
+  text,
+  rewardsHref,
+}: LevelProgressStripProps) {
+  const { display: account } = useAccountDisplay(accountFallback)
   const values = readAccountValues(account)
   const shown = values ?? placeholderValues
   const percent = fillTemplate(text.percent, { percent: shown.progressPercent })

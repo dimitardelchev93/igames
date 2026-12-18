@@ -1,23 +1,11 @@
 import { formatBadgeCount } from '@/components/ui/Badge'
 import type { Dictionary } from '@/i18n/dictionary'
+import { fillTemplate } from '@/utils/textTemplate'
 
 import type { AccountValues } from './accountDisplay'
 
 export type HeaderText = Dictionary['header']
 export type AccountText = Dictionary['account']
-
-/**
- * A text of the dictionary with each `{name}` replaced by its value. A name
- * with no value stays as it is, so a missing value shows in a test.
- */
-export function fillTemplate(
-  template: string,
-  values: Readonly<Record<string, string | number>>,
-): string {
-  return template.replace(/\{(\w+)\}/g, (placeholder, name: string) =>
-    name in values ? String(values[name]) : placeholder,
-  )
-}
 
 /**
  * The name of a control with a count of new items, for example

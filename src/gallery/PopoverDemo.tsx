@@ -1,5 +1,7 @@
 'use client'
 
+import { useState } from 'react'
+
 import { Button } from '@/components/ui/Button'
 import { IconButton } from '@/components/ui/IconButton'
 import { Popover, PopoverPanel, usePopover } from '@/components/ui/Popover'
@@ -32,6 +34,37 @@ function SplitRowExample() {
       <PopoverPanel {...bell.panel} title="Notifications">
         <p className={styles.body}>No new messages.</p>
       </PopoverPanel>
+    </>
+  )
+}
+
+/**
+ * A panel with an action that closes the panel first, as the account
+ * actions do before they open a dialog: one layer is open at a time.
+ */
+function CloseFromInsideExample() {
+  const panel = usePopover()
+  const [pressed, setPressed] = useState(0)
+  return (
+    <>
+      <IconButton {...panel.trigger} variant="quiet" label="Account example">
+        <GalleryIcon name="gift" />
+      </IconButton>
+      <PopoverPanel {...panel.panel} title="Account">
+        <p className={styles.body}>The action closes this panel, then runs.</p>
+        <Button
+          variant="primary"
+          onClick={() => {
+            panel.close()
+            setPressed((count) => count + 1)
+          }}
+        >
+          Run the action
+        </Button>
+      </PopoverPanel>
+      <p className={styles.body} role="status">
+        {pressed > 0 ? `The action ran ${pressed} times.` : ''}
+      </p>
     </>
   )
 }
@@ -84,6 +117,9 @@ export function PopoverDemo() {
       <SpecimenGroup title="usePopover and PopoverPanel: the panels after the row">
         <Specimen state="Two triggers in a row; their panels follow the row in the HTML">
           <SplitRowExample />
+        </Specimen>
+        <Specimen state="close(): an action in the panel closes the panel first; focus returns to the trigger">
+          <CloseFromInsideExample />
         </Specimen>
       </SpecimenGroup>
       <SpecimenGroup title="before hydration and with scripts off">

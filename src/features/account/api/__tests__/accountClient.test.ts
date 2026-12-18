@@ -125,6 +125,23 @@ describe('results', () => {
     })
   })
 
+  it('gives the seconds of Retry-After with a refusal, and leaves out an unusable header', async () => {
+    const limited = (retryAfter: string) =>
+      new Response(JSON.stringify({ error: { code: 'rate_limited', message: 'Wait.' } }), {
+        status: 429,
+        headers: { 'Content-Type': 'application/json', 'Retry-After': retryAfter },
+      })
+    fetchMock.mockResolvedValueOnce(limited('540')).mockResolvedValueOnce(limited('soon'))
+    const credentials = { alias: 'a-b-c', password: 'synthetic-pass' }
+
+    expect(await signInAccount(credentials)).toMatchObject({
+      ok: false,
+      error: { code: 'rate_limited', status: 429, retryAfterSeconds: 540 },
+    })
+    const unusable = await signInAccount(credentials)
+    expect(unusable.ok ? null : unusable.error).not.toHaveProperty('retryAfterSeconds')
+  })
+
   it('gives network_error when no answer arrives', async () => {
     fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
 
