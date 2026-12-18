@@ -106,7 +106,14 @@
 .track[data-dragging] {
   scroll-snap-type: none;
   user-select: none;
+}
 
+/**
+ * While a drag moves the row, each part of it shows the grabbing cursor. The
+ * rule names the drag option, so it wins over the grab cursor of a link or a
+ * button in the row.
+ */
+.rail[data-drag='mouse'] .track[data-dragging] {
   &,
   & * {
     cursor: grabbing;

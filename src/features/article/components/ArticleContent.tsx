@@ -24,7 +24,8 @@ export type ArticleContentProps = Readonly<{
  * The article region: the painted separator across the window, the h2 that
  * names the region (read, not shown, because each position has its own
  * title), and one rail with a card for each position and a dot for each
- * card. Each card snaps to the start of the column.
+ * card. Each card snaps to the start of the column. A mouse drags the cards
+ * from each point of a card, also from its text.
  */
 export function ArticleContent({
   heading,
@@ -59,6 +60,8 @@ export function ArticleContent({
         <Rail
           label={listLabel}
           snap="start"
+          mouseDrag
+          dragMomentum
           pagination={{
             label: slides.label,
             slideLabels: numberedLabels(slides.slideLabel, positions.length),

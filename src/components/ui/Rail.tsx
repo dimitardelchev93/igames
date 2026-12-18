@@ -51,6 +51,14 @@ export type RailProps = RailName &
      */
     mouseDrag?: boolean
     /**
+     * With `mouseDrag`: after a drag a flick coasts on and slows down; with
+     * pagination or snapping the row then glides to a slide target, and with
+     * snapping a drag moves one slide at most. New input stops the motion at
+     * once, and with the reduced motion preference the row goes to its
+     * target at once.
+     */
+    dragMomentum?: boolean
+    /**
      * The caller's class. It sets the item gap, the padding and the fade
      * through the custom properties `--rail-gap`, `--rail-padding-block-start`,
      * `--rail-padding-block-end`, `--rail-padding-inline-start`,
@@ -78,6 +86,7 @@ export function Rail({
   pagination,
   snap,
   mouseDrag = false,
+  dragMomentum = false,
   className,
   label,
   labelledBy,
@@ -115,6 +124,7 @@ export function Rail({
     pagination,
     snap: snap === 'start',
     mouseDrag,
+    dragMomentum: mouseDrag && dragMomentum,
   }
   const hasBehaviour = fade !== 'none' || controls || pagination || mouseDrag
   return (

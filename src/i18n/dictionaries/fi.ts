@@ -127,8 +127,6 @@ export const finnishDictionary: Dictionary = {
   promotions: {
     regionLabel: 'Kampanjat',
     listLabel: 'Kampanjapaneelit',
-    previous: 'Edelliset kampanjat',
-    next: 'Seuraavat kampanjat',
     slidesLabel: 'Kampanjanäkymät',
     slideLabel: 'Kampanja {index}/{count}',
   },

@@ -1,6 +1,14 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from 'react'
 
 import chevronRight from '@/assets/icons/chevron-right.svg'
 import { joinClassNames } from '@/utils/classNames'
@@ -18,7 +26,13 @@ import {
   stepOf,
   type Reach,
 } from './railGeometry'
-import { draggingAttribute, useRailDrag } from './useRailDrag'
+import { prefersLessMotion } from './railMotion'
+import {
+  coastingAttribute,
+  draggingAttribute,
+  useRailDrag,
+  type RailDragMotion,
+} from './useRailDrag'
 
 export type RailControlLabels = Readonly<{ previous: string; next: string }>
 
@@ -52,18 +66,6 @@ function trackOf(anchor: HTMLElement | null): HTMLElement | null {
 }
 
 /**
- * A step glides only when the motion preference allows it. Focus moves are
- * never smooth, so a fast run of Tab presses cannot leave an item under the
- * fade.
- */
-function prefersLessMotion(): boolean {
-  return (
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  )
-}
-
-/**
  * Moves the track at once by setting its position. This needs no scroll
  * behaviour value, so each engine does the same: on a phone screen, WebKit
  * left a focused item under the fade with `behavior: 'instant'`.
@@ -72,6 +74,11 @@ function jumpTo(track: HTMLElement, position: number) {
   track.scrollLeft = Math.round(position)
 }
 
+/**
+ * A move glides only when the motion preference allows it. Focus moves are
+ * never smooth, so a fast run of Tab presses cannot leave an item under the
+ * fade.
+ */
 function moveTo(track: HTMLElement, position: number) {
   if (prefersLessMotion()) jumpTo(track, position)
   else track.scrollTo({ left: Math.round(position), behavior: 'smooth' })
@@ -107,6 +114,11 @@ export type RailBehaviourProps = Readonly<{
   /** A mouse can drag the track sideways. */
   mouseDrag?: boolean
   /**
+   * After a mouse drag a flick coasts on; with pagination or snapping the row
+   * glides to a slide target, and with snapping one slide at most.
+   */
+  dragMomentum?: boolean
+  /**
    * With pagination, the track and its fades. The client part then draws the
    * box around them that holds the controls, and the dots after it.
    */
@@ -129,6 +141,7 @@ export function RailBehaviour({
   pagination,
   snap = false,
   mouseDrag = false,
+  dragMomentum = false,
   children,
 }: RailBehaviourProps) {
   const anchorRef = useRef<HTMLDivElement>(null)
@@ -150,7 +163,7 @@ export function RailBehaviour({
 
   const markSettledSlide = useCallback(
     (track: HTMLElement) => {
-      if (track.hasAttribute(draggingAttribute)) return
+      if (track.hasAttribute(draggingAttribute) || track.hasAttribute(coastingAttribute)) return
       goingRef.current = false
       const targets = slideTargetsOf(track, !snap)
       const picked = pickedRef.current
@@ -200,7 +213,19 @@ export function RailBehaviour({
     releaseDrag.current = settleAfterDrag
   }, [settleAfterDrag])
 
-  useRailDrag(findTrack, mouseDrag, releaseDrag)
+  const dragMotion = useMemo<RailDragMotion | undefined>(
+    () =>
+      dragMomentum
+        ? {
+            coast: true,
+            restingPositionsOf:
+              paginated || snap ? (track) => slideTargetsOf(track, !snap) : undefined,
+            oneStep: snap,
+          }
+        : undefined,
+    [dragMomentum, paginated, snap],
+  )
+  useRailDrag(findTrack, mouseDrag, releaseDrag, dragMotion)
 
   useEffect(() => {
     const track = findTrack()

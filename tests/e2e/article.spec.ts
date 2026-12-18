@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { englishDictionary } from '../../src/i18n/dictionaries/en'
 import { finnishDictionary } from '../../src/i18n/dictionaries/fi'
 import { waitForHydration } from '../helpers/hydration'
+import { boxOf, dragBy, restingScrollLeftOf, scrollLeftOf } from '../helpers/mouse-drag'
 import { gamesPagePath } from '../helpers/routes'
 import { chromiumOnlyTag, ownViewportTag } from '../helpers/tags'
 
@@ -116,4 +117,68 @@ test.describe('Article dots', { tag: [ownViewportTag] }, () => {
       }
     })
   }
+})
+
+test.describe('Article mouse drag', { tag: [ownViewportTag] }, () => {
+  const { heading, listLabel, slidesLabel } = englishDictionary.article
+
+  async function openArticle(page: Page) {
+    await page.setViewportSize({ width: 1600, height: 900 })
+    await page.goto(gamesPagePath)
+    await waitForHydration(page)
+    const region = page.getByRole('region', { name: heading })
+    const list = region.getByRole('list', { name: listLabel })
+    const dots = region.getByRole('group', { name: slidesLabel }).getByRole('button')
+    await list.scrollIntoViewIfNeeded()
+    const box = await boxOf(list.getByRole('article').first())
+    const cardStep = await list.evaluate((element) => {
+      const [first, second] = Array.from(element.children)
+      return (
+        (second?.getBoundingClientRect().left ?? 0) - (first?.getBoundingClientRect().left ?? 0)
+      )
+    })
+    return { list, dots, cardStep, emptyPart: { x: box.x + box.width - 80, y: box.y + 40 } }
+  }
+
+  test('moves one article for a drag past the middle and marks its dot', async ({ page }) => {
+    const { list, dots, cardStep, emptyPart } = await openArticle(page)
+
+    await dragBy(page, emptyPart, -(cardStep / 2 + 80), 'rest')
+
+    expect(await restingScrollLeftOf(list)).toBe(Math.round(cardStep))
+    await expect(dots.nth(1)).toHaveAttribute('aria-current', 'true')
+  })
+
+  test('moves one article at most for a fast flick', async ({ page }) => {
+    const { list, dots, cardStep, emptyPart } = await openArticle(page)
+
+    await dragBy(page, emptyPart, -400, 'flick')
+
+    expect(await restingScrollLeftOf(list)).toBe(Math.round(cardStep))
+    await expect(dots.nth(1)).toHaveAttribute('aria-current', 'true')
+  })
+
+  test('returns to the same article after a short slow drag', async ({ page }) => {
+    const { list, dots, emptyPart } = await openArticle(page)
+
+    await dragBy(page, emptyPart, -200, 'rest')
+
+    expect(await restingScrollLeftOf(list)).toBe(0)
+    await expect(dots.first()).toHaveAttribute('aria-current', 'true')
+  })
+
+  test('drags from the text, and a double click still selects a word', async ({ page }) => {
+    const { list } = await openArticle(page)
+    const intro = list.getByRole('article').first().getByRole('paragraph').first()
+    const box = await boxOf(intro)
+
+    await page.mouse.dblclick(box.x + 30, box.y + 8)
+    expect(
+      (await page.evaluate(() => String(window.getSelection())).then((text) => text.trim())).length,
+    ).toBeGreaterThan(1)
+    expect(await scrollLeftOf(list)).toBe(0)
+
+    await dragBy(page, { x: box.x + 30, y: box.y + 8 }, -60, 'rest')
+    expect(await page.evaluate(() => String(window.getSelection()))).toBe('')
+  })
 })
