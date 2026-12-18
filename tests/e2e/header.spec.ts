@@ -168,6 +168,51 @@ test.describe('Header panels in the full row', { tag: [ownViewportTag] }, () => 
     expect(await horizontalOverflow(page)).toBe(0)
   })
 
+  test('the account button grows with the avatar at 200% text, keeps 40 px and its focus ring', async ({
+    page,
+  }) => {
+    await openAt(page, gamesPagePath, fullHeaderSize)
+    const button = banner(page).getByRole('button', { name: 'My account', exact: true })
+    const measure = () =>
+      button.evaluate((element) => {
+        const avatar = element.firstElementChild
+        if (!avatar) {
+          throw new Error('No avatar in the account button')
+        }
+        return {
+          button: element.getBoundingClientRect().width,
+          avatar: avatar.getBoundingClientRect().width,
+          textFits: avatar.scrollWidth <= avatar.clientWidth,
+        }
+      })
+
+    expect(await measure()).toEqual({ button: 40, avatar: 40, textFits: true })
+    expect(await button.evaluate((element) => getComputedStyle(element).minInlineSize)).toBe('40px')
+
+    const readRing = (control: Locator) =>
+      control.evaluate((element) => {
+        const style = getComputedStyle(element)
+        return [style.outlineStyle, style.outlineWidth, style.outlineColor, style.outlineOffset]
+      })
+    const wheel = banner(page).getByRole('button', { name: 'Wheel', exact: true })
+    await wheel.focus()
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Tab')
+    const wheelRing = await readRing(wheel)
+    await banner(page).getByRole('link', { name: 'Deposit', exact: true }).focus()
+    await page.keyboard.press('Tab')
+    await expect(button).toBeFocused()
+    const accountRing = await readRing(button)
+    expect(accountRing[0]).not.toBe('none')
+    expect(accountRing).toEqual(wheelRing)
+
+    await setRootFontSize(page, '200%')
+    const large = await measure()
+    expect(large.avatar).toBeGreaterThan(40)
+    expect(large.button).toBe(large.avatar)
+    expect(large.textFits).toBe(true)
+  })
+
   test('without the popover API the panels open, close and dismiss from script', async ({
     page,
   }) => {
@@ -300,5 +345,32 @@ test.describe('Header across a resize', { tag: [ownViewportTag] }, () => {
 
     await expect(rowPanel(page, 'Daily wheel')).toBeHidden()
     await expect(banner(page).getByRole('button', { name: 'Menu', exact: true })).toBeFocused()
+  })
+})
+
+test.describe('Header panels with scripts off', { tag: [ownViewportTag] }, () => {
+  /**
+   * With scripts off, Playwright cannot run code in the page: the test sets
+   * the window and reads the panel box from outside.
+   */
+  test.use({ javaScriptEnabled: false })
+
+  test('the server HTML opens a panel from its button, and Escape closes it', async ({ page }) => {
+    await page.setViewportSize(fullHeaderSize)
+    await page.goto(gamesPagePath)
+    const panel = rowPanel(page, 'Rewards')
+    await expect(panel).toBeHidden()
+
+    await banner(page).getByRole('button', { name: 'Rewards, 2 new', exact: true }).click()
+
+    await expect(panel).toBeVisible()
+    await expect(panel.getByText('Welcome free spins')).toBeVisible()
+    const box = await panel.boundingBox()
+    expect(box).not.toBeNull()
+    expect(box && box.x >= 0 && box.y >= 0).toBe(true)
+    expect(box && box.x + box.width <= fullHeaderSize.width).toBe(true)
+    expect(box && box.y + box.height <= fullHeaderSize.height).toBe(true)
+    await page.keyboard.press('Escape')
+    await expect(panel).toBeHidden()
   })
 })

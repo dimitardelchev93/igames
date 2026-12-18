@@ -36,8 +36,16 @@
   white-space: nowrap;
 }
 
-/* The 40 px avatar is round; the hover and focus surface follow it. */
+/**
+ * The 40 px avatar is round; the hover and focus surface follow it. With
+ * large text the avatar becomes a wider pill, and the button grows with it
+ * instead of holding it at 40 px. The plain button shows no border, so it
+ * takes no border width beside the avatar.
+ */
 .accountButton {
+  inline-size: auto;
+  min-inline-size: var(--size-action);
+  border-width: 0;
   border-radius: var(--radius-pill);
 }
 

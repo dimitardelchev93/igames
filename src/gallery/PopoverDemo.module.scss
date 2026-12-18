@@ -16,3 +16,8 @@
   margin: 0 0 var(--space-md);
   color: var(--color-text-secondary);
 }
+
+.row {
+  display: flex;
+  gap: var(--space-header-action-gap);
+}
