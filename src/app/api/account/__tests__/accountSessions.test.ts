@@ -4,9 +4,17 @@
 import { MILLISECONDS_PER_DAY } from '@/lib/server/clock'
 
 import * as registerRoute from '../register/route'
+import * as rewardReadRoute from '../rewards/[itemId]/read/route'
+import * as rewardsRoute from '../rewards/route'
 import * as signOutRoute from '../sign-out/route'
-import { NO_PARAMS, apiRequest, cookieHeaderFrom, readJson } from './accountApiHarness'
-import { freshAddress, createAccountApiDriver } from './accountApiDriver'
+import {
+  NO_PARAMS,
+  apiRequest,
+  cookieHeaderFrom,
+  readJson,
+  routeContext,
+} from './accountApiHarness'
+import { DEMO_ALIAS, DEMO_PASSWORD, freshAddress, createAccountApiDriver } from './accountApiDriver'
 
 /**
  * The session read, registration, sign-in, sign-out, the end time of a
@@ -177,6 +185,31 @@ describe('the end of a session', () => {
     ])
     expect((await listFavourites(cookie)).status).toBe(401)
     expect(await readJson(await readSession(cookie))).toEqual({ accounts: 'on', account: null })
+  })
+
+  it('refuses a read mark with a token that sign-out stopped, and stores no mark', async () => {
+    const stopped = cookieHeaderFrom(await signIn(DEMO_ALIAS, DEMO_PASSWORD))
+    const current = cookieHeaderFrom(await signIn(DEMO_ALIAS, DEMO_PASSWORD))
+    await signOutRoute.POST(
+      apiRequest('POST', '/api/account/sign-out', { cookie: stopped }),
+      NO_PARAMS,
+    )
+
+    const mark = await rewardReadRoute.PUT(
+      apiRequest('PUT', '/api/account/rewards/welcome-free-spins/read', { cookie: stopped }),
+      routeContext({ itemId: 'welcome-free-spins' }),
+    )
+
+    expect(mark.status).toBe(401)
+    expect(await readJson(mark)).toMatchObject({ error: { code: 'unauthenticated' } })
+    expect(
+      await readJson(
+        await rewardsRoute.GET(
+          apiRequest('GET', '/api/account/rewards', { cookie: current }),
+          NO_PARAMS,
+        ),
+      ),
+    ).toMatchObject({ items: [{ id: 'welcome-free-spins', read: false }, expect.anything()] })
   })
 
   it('accepts a sign-out with no session', async () => {
