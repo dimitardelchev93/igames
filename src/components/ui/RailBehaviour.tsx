@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useLayoutEffect,
   useRef,
   useState,
   type MouseEvent,
@@ -16,6 +17,7 @@ import { joinClassNames } from '@/utils/classNames'
 import { CarouselDots, type CarouselDotsTone } from './CarouselDots'
 import { IconButton } from './IconButton'
 import styles from './Rail.module.scss'
+import { currentSlideAttribute } from './railAttributes'
 import {
   currentSlideOf,
   distanceToClear,
@@ -176,6 +178,15 @@ export function RailBehaviour({
     currentRef.current = index
     setCurrent(index)
   }, [])
+
+  useLayoutEffect(() => {
+    if (!paginated) return
+    const track = findTrack()
+    if (!track) return
+    itemsOf(track).forEach((item, index) =>
+      item.toggleAttribute(currentSlideAttribute, index === current),
+    )
+  }, [current, paginated, findTrack])
 
   const markSettledSlide = useCallback(
     (track: HTMLElement) => {

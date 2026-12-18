@@ -67,8 +67,30 @@
 }
 
 .item {
-  display: flex;
+  align-self: flex-start;
   inline-size: 100%;
+  scroll-snap-stop: always;
+}
+
+/**
+ * The row is as tall as the current card only. Each other slide is one
+ * pixel tall, so an open card on another slide does not stretch the row or
+ * move the dots; while the row moves, the next card shows cut at the row
+ * end. With no area at all, Firefox leaves the last slide out of the scroll
+ * range and loses the end padding of the row. The rail marks the current
+ * item after hydration. Until then the first item, which is current in the
+ * server HTML, is the measure, so the hydration moves nothing. With no
+ * script each card keeps its own height. The two rules stay apart: a
+ * browser with no `:has()` still keeps the first rule.
+ */
+@media (scripting: enabled) {
+  .item:not(:first-child, [data-current-slide]) {
+    block-size: 1px;
+  }
+
+  .rail:has([data-current-slide]) .item:first-child:not([data-current-slide]) {
+    block-size: 1px;
+  }
 }
 
 /**
@@ -77,7 +99,6 @@
  */
 .card {
   display: flex;
-  flex: 1;
   flex-direction: column;
   gap: var(--space-article-stack);
   min-inline-size: 0;
@@ -99,7 +120,7 @@
 /**
  * The text box of the reference ends 64 px before the card at 1600 px, so the
  * end padding is three times the start padding and Read More sits left of
- * the card centre, as drawn.
+ * the card centre, as drawn. Each text block starts at the start padding.
  */
 .body {
   display: flex;
@@ -119,6 +140,7 @@
 .title {
   @include typography.type-style(article-heading);
 
+  max-inline-size: var(--size-article-intro);
   margin: 0;
   overflow-wrap: anywhere;
   hyphens: auto;
@@ -136,14 +158,19 @@
 
 /**
  * Read More: a native disclosure. The summary is the filled violet action;
- * its label says what a press does. The text it shows follows it.
+ * its label says what a press does. Closed, it is centred below the intro.
+ * Open, the text continues the intro at the paragraph gap and Read less
+ * follows the last paragraph, so the reader meets it at the end of the text.
+ * No gap here: a closed disclosure still has an empty content box.
  */
-/* No gap here: a closed disclosure still has an empty content box. */
 .more {
   display: flex;
   flex-direction: column;
-  align-items: center;
   align-self: stretch;
+
+  &[open] {
+    margin-block-start: calc(var(--space-lg) - var(--space-4xl));
+  }
 }
 
 .readMore {
@@ -151,6 +178,7 @@
 
   display: inline-flex;
   align-items: center;
+  align-self: center;
   justify-content: center;
   max-inline-size: 100%;
   min-block-size: var(--size-action);
@@ -171,6 +199,11 @@
 
   &::-webkit-details-marker {
     display: none;
+  }
+
+  .more[open] > & {
+    order: 1;
+    margin-block-start: var(--space-3xl);
   }
 
   @media (hover: hover) {
@@ -199,8 +232,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
-  align-self: stretch;
-  margin-block-start: var(--space-3xl);
+  max-inline-size: var(--size-article-intro);
 }
 
 .paragraph {
@@ -212,10 +244,15 @@
   color: var(--color-text-primary);
 }
 
+/**
+ * A heading inside the Read More text is smaller than the card title, so the
+ * title stays the first heading of the card; the space above it starts a new
+ * part of the text.
+ */
 .moreHeading {
-  @include typography.type-style(article-card-title);
+  @include typography.type-style(article-subheading);
 
-  margin: 0;
+  margin: var(--space-md) 0 0;
   overflow-wrap: anywhere;
   hyphens: auto;
   color: var(--color-text-primary);
