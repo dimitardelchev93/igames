@@ -1,5 +1,7 @@
 import 'server-only'
 
+import { isRecord } from '@/utils/isRecord'
+
 /**
  * Reads a JSON object from a request body. Only `application/json` passes,
  * and the body is read up to the limit: a longer body is refused when its
@@ -39,10 +41,6 @@ async function readLimitedText(request: Request, maximumBytes: number): Promise<
   return new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks))
 }
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
 export async function readJsonObject(
   request: Request,
   maximumBytes: number,
@@ -60,7 +58,7 @@ export async function readJsonObject(
       return { ok: false, code: 'payload_too_large' }
     }
     const value: unknown = JSON.parse(text)
-    return isPlainObject(value) ? { ok: true, value } : { ok: false, code: 'invalid_request' }
+    return isRecord(value) ? { ok: true, value } : { ok: false, code: 'invalid_request' }
   } catch {
     return { ok: false, code: 'invalid_request' }
   }

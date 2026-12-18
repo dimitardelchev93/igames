@@ -6,7 +6,7 @@ import type { DatabaseSync } from 'node:sqlite'
 
 import { createAccountService, type AccountService } from '../accounts/accountService'
 import { seedDemoAccount } from '../accounts/demoAccountSeed'
-import { logAccountsLine, logAccountsWarning } from '../accountsLog'
+import { logAccountsFault, logAccountsLine } from '../accountsLog'
 import type { KnownGameIdCheck } from '../catalogue/knownGameIds'
 import type { Clock } from '../clock'
 import { backupFolder, createDatabaseBackup } from '../database/databaseBackups'
@@ -144,7 +144,7 @@ export async function startAccountsOn(
       try {
         await runAccountMaintenance({ database, backupFolder: folder, now: clock() })
       } catch (error) {
-        logAccountsWarning(`maintenance failed: ${error instanceof Error ? error.name : 'unknown'}`)
+        logAccountsFault('maintenance', error)
       }
     }
     await maintain()

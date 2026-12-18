@@ -4,16 +4,18 @@
 import { SignJWT, UnsecuredJWT } from 'jose'
 
 import { createSessionTokenCodec } from '../sessionToken'
+import { MILLISECONDS_PER_HOUR } from '@/lib/server/clock'
+import { TEST_START_TIME } from '@/lib/server/__tests__/testTime'
 
 const SECRET = new Uint8Array(Buffer.from('test-only-secret-never-used-in-production'))
 const OTHER_SECRET = new Uint8Array(Buffer.from('another-test-only-secret-for-this-test!!'))
-const NOW = Date.UTC(2026, 11, 18, 9, 0, 0)
+const NOW = TEST_START_TIME
 const SESSION_ID = 'A'.repeat(43)
 const CLAIMS = {
   accountId: 'account-1',
   sessionId: SESSION_ID,
   issuedAt: NOW,
-  expiresAt: NOW + 3_600_000,
+  expiresAt: NOW + MILLISECONDS_PER_HOUR,
 }
 
 function signWith(
@@ -27,7 +29,7 @@ function signWith(
     .setIssuer('igames')
     .setAudience('igames')
     .setIssuedAt(NOW / 1000)
-    .setExpirationTime((NOW + 3_600_000) / 1000)
+    .setExpirationTime((NOW + MILLISECONDS_PER_HOUR) / 1000)
   return change(jwt).sign(secret)
 }
 
@@ -40,14 +42,14 @@ describe('createSessionTokenCodec', () => {
     expect(await codec.verify(token, NOW + 1000)).toEqual({
       accountId: 'account-1',
       sessionId: SESSION_ID,
-      expiresAt: NOW + 3_600_000,
+      expiresAt: NOW + MILLISECONDS_PER_HOUR,
     })
   })
 
   it('refuses a token at and after its end time', async () => {
     const token = await codec.issue(CLAIMS)
 
-    expect(await codec.verify(token, NOW + 3_600_000)).toBeNull()
+    expect(await codec.verify(token, NOW + MILLISECONDS_PER_HOUR)).toBeNull()
   })
 
   it('refuses a token of another secret, a changed token and an unsigned token', async () => {
@@ -59,7 +61,7 @@ describe('createSessionTokenCodec', () => {
       .setIssuer('igames')
       .setAudience('igames')
       .setIssuedAt(NOW / 1000)
-      .setExpirationTime((NOW + 3_600_000) / 1000)
+      .setExpirationTime((NOW + MILLISECONDS_PER_HOUR) / 1000)
       .encode()
 
     expect(await codec.verify(otherSecret, NOW)).toBeNull()

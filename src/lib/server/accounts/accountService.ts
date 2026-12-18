@@ -56,6 +56,10 @@ export type AccountServiceDependencies = Readonly<{
 
 type RateLimited = Readonly<{ kind: 'rate_limited'; retryAfterSeconds: number }>
 type ServerBusy = Readonly<{ kind: 'server_busy' }>
+/**
+ * A password check that did not run: too many attempts, or a full hash queue.
+ */
+export type HeldBackOutcome = RateLimited | ServerBusy
 type SignedIn = Readonly<{ account: AccountSummary; session: IssuedSession }>
 
 export type RegisterOutcome =
@@ -73,7 +77,8 @@ export type SignInOutcome =
 export type DeleteAccountOutcome =
   | RateLimited
   | ServerBusy
-  | Readonly<{ kind: 'deleted' | 'invalid_credentials' | 'demo_account_protected' }>
+  | Readonly<{ kind: 'deleted' }>
+  | Readonly<{ kind: 'invalid_credentials' | 'demo_account_protected' }>
 
 export type SaveFavouriteOutcome = Readonly<{ kind: 'saved' | 'unknown_game' }>
 

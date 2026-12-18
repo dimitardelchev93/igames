@@ -12,3 +12,10 @@ export function logAccountsLine(line: string): void {
 export function logAccountsWarning(line: string): void {
   console.warn(`[accounts] ${line}`)
 }
+
+/**
+ * Logs that a step failed, with the error class name only and never its message.
+ */
+export function logAccountsFault(step: string, error: unknown): void {
+  logAccountsWarning(`${step} failed: ${error instanceof Error ? error.name : 'unknown'}`)
+}

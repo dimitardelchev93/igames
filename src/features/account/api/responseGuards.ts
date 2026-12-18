@@ -1,3 +1,5 @@
+import { isRecord } from '@/utils/isRecord'
+
 import {
   ACCOUNT_ERROR_CODES,
   type AccountErrorCode,
@@ -12,10 +14,6 @@ import {
  * Checks of the answers that the page receives. The page trusts no body by
  * its type alone: an answer of another form becomes `unexpected_response`.
  */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
 function isWholeNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0
 }

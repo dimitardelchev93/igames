@@ -28,6 +28,7 @@ import {
   removeDataDirectory,
   routeContext,
   startTestAccounts,
+  captureConsoleLines,
 } from './accountApiHarness'
 
 /**
@@ -46,11 +47,7 @@ let dataDirectory: string
 beforeEach(() => {
   logLines.length = 0
   dataDirectory = createDataDirectory()
-  for (const method of ['info', 'warn', 'error', 'log'] as const) {
-    jest.spyOn(console, method).mockImplementation((...parts: unknown[]) => {
-      logLines.push(parts.map(String).join(' '))
-    })
-  }
+  captureConsoleLines(logLines)
 })
 
 afterEach(async () => {

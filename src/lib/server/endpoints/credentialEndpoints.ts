@@ -1,32 +1,41 @@
 import 'server-only'
 
-import type { AccountResponse, AccountSummary } from '@/features/account/api/contract'
+import type {
+  AccountErrorCode,
+  AccountResponse,
+  AccountSummary,
+} from '@/features/account/api/contract'
 
+import type { HeldBackOutcome } from '../accounts/accountService'
 import { errorAnswer, jsonAnswer, noContentAnswer } from '../http/accountResponses'
 import { readJsonObject } from '../http/jsonBody'
 import { ACCOUNT_LIMITS } from '../limits/accountLimits'
 import { clearedSessionCookieHeaders, sessionCookieHeaders } from '../sessions/sessionCookies'
 import type { IssuedSession } from '../sessions/sessionService'
-import {
-  accountEndpoint,
-  privateAccountEndpoint,
-  type EndpointContext,
-  type OnRuntime,
-} from './accountEndpoint'
-import { readCredentialsBody, readDeleteAccountBody, type CredentialsBody } from './requestBodies'
+import { accountEndpoint, privateAccountEndpoint, type OnRuntime } from './accountEndpoint'
+import { readCredentialsBody, readDeleteAccountBody } from './requestBodies'
 
 /**
  * The endpoints that check a password: registration, sign-in and account
  * deletion. Each one reads a JSON body with exactly its fields, and each
  * refusal of a password check is the same generic answer.
  */
-type HeldBack =
-  Readonly<{ kind: 'rate_limited'; retryAfterSeconds: number }> | Readonly<{ kind: 'server_busy' }>
-
-function heldBackAnswer(outcome: HeldBack): Response {
-  return outcome.kind === 'rate_limited'
-    ? errorAnswer('rate_limited', { retryAfterSeconds: outcome.retryAfterSeconds })
-    : errorAnswer('server_busy', { retryAfterSeconds: ACCOUNT_LIMITS.hashQueueRetryAfterSeconds })
+/**
+ * The answer of each refused outcome: a held-back request says when to try again.
+ */
+function refusalAnswer(
+  outcome: HeldBackOutcome | Readonly<{ kind: Exclude<AccountErrorCode, HeldBackOutcome['kind']> }>,
+): Response {
+  switch (outcome.kind) {
+    case 'rate_limited':
+      return errorAnswer('rate_limited', { retryAfterSeconds: outcome.retryAfterSeconds })
+    case 'server_busy':
+      return errorAnswer('server_busy', {
+        retryAfterSeconds: ACCOUNT_LIMITS.hashQueueRetryAfterSeconds,
+      })
+    default:
+      return errorAnswer(outcome.kind)
+  }
 }
 
 function signedInAnswer(
@@ -44,81 +53,63 @@ function signedInAnswer(
   })
 }
 
-async function readCredentials(
-  context: EndpointContext<unknown>,
-): Promise<Readonly<{ credentials: CredentialsBody }> | Readonly<{ refusal: Response }>> {
-  const body = await readJsonObject(context.request, ACCOUNT_LIMITS.maximumRequestBodyBytes)
-  if (!body.ok) {
-    return { refusal: errorAnswer(body.code) }
+/**
+ * Reads a JSON body of exactly one form, or gives the refusal to send.
+ */
+async function readBody<Body>(
+  request: Request,
+  readFields: (value: Readonly<Record<string, unknown>>) => Body | null,
+): Promise<Readonly<{ body: Body }> | Readonly<{ refusal: Response }>> {
+  const json = await readJsonObject(request, ACCOUNT_LIMITS.maximumRequestBodyBytes)
+  if (!json.ok) {
+    return { refusal: errorAnswer(json.code) }
   }
-  const credentials = readCredentialsBody(body.value)
-  return credentials ? { credentials } : { refusal: errorAnswer('invalid_request') }
+  const body = readFields(json.value)
+  return body ? { body } : { refusal: errorAnswer('invalid_request') }
 }
 
 export const registerEndpoint = accountEndpoint({ changesState: true }, async (context) => {
-  const input = await readCredentials(context)
+  const input = await readBody(context.request, readCredentialsBody)
   if ('refusal' in input) {
     return input.refusal
   }
   const outcome = await context.runtime.accounts.register({
-    ...input.credentials,
+    ...input.body,
     clientAddress: context.clientAddress,
   })
-  switch (outcome.kind) {
-    case 'created':
-      return signedInAnswer(context.runtime, 201, outcome)
-    case 'rate_limited':
-    case 'server_busy':
-      return heldBackAnswer(outcome)
-    default:
-      return errorAnswer(outcome.kind)
-  }
+  return outcome.kind === 'created'
+    ? signedInAnswer(context.runtime, 201, outcome)
+    : refusalAnswer(outcome)
 })
 
 export const signInEndpoint = accountEndpoint({ changesState: true }, async (context) => {
-  const input = await readCredentials(context)
+  const input = await readBody(context.request, readCredentialsBody)
   if ('refusal' in input) {
     return input.refusal
   }
   const outcome = await context.runtime.accounts.signIn({
-    ...input.credentials,
+    ...input.body,
     clientAddress: context.clientAddress,
   })
-  switch (outcome.kind) {
-    case 'signed_in':
-      return signedInAnswer(context.runtime, 200, outcome)
-    case 'rate_limited':
-    case 'server_busy':
-      return heldBackAnswer(outcome)
-    default:
-      return errorAnswer(outcome.kind)
-  }
+  return outcome.kind === 'signed_in'
+    ? signedInAnswer(context.runtime, 200, outcome)
+    : refusalAnswer(outcome)
 })
 
 /** Deletes the account of the session after a fresh password check. */
 export const deleteAccountEndpoint = privateAccountEndpoint(
   { changesState: true },
   async (context) => {
-    const body = await readJsonObject(context.request, ACCOUNT_LIMITS.maximumRequestBodyBytes)
-    if (!body.ok) {
-      return errorAnswer(body.code)
-    }
-    const input = readDeleteAccountBody(body.value)
-    if (!input) {
-      return errorAnswer('invalid_request')
+    const input = await readBody(context.request, readDeleteAccountBody)
+    if ('refusal' in input) {
+      return input.refusal
     }
     const outcome = await context.runtime.accounts.deleteAccount(context.session, {
-      password: input.password,
+      password: input.body.password,
       clientAddress: context.clientAddress,
     })
-    switch (outcome.kind) {
-      case 'deleted':
-        return noContentAnswer({ cookies: clearedSessionCookieHeaders(context.runtime.cookieMode) })
-      case 'rate_limited':
-      case 'server_busy':
-        return heldBackAnswer(outcome)
-      default:
-        return errorAnswer(outcome.kind)
-    }
+    return outcome.kind === 'deleted'
+      ? noContentAnswer({ cookies: clearedSessionCookieHeaders(context.runtime.cookieMode) })
+      : refusalAnswer(outcome)
   },
 )
