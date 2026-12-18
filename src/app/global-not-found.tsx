@@ -8,7 +8,7 @@ import {
 } from '@/components/layout/addressCleanup'
 import { mainContentId } from '@/config/landmarks'
 import { NotFoundPage } from '@/features/not-found/components/NotFoundPage'
-import { fontVariableClassNames } from '@/fonts/googleFonts'
+import { SiteFontPreloads } from '@/fonts/SiteFontPreloads'
 import { getDictionary } from '@/i18n/dictionaryLoader'
 import { languageRequestHeader, readRequestLanguage } from '@/i18n/languageRequestHeader'
 import '@/sass/global.scss'
@@ -33,8 +33,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function GlobalNotFound() {
   const language = await notFoundLanguage()
   return (
-    <html lang={language} className={fontVariableClassNames}>
+    <html lang={language}>
       <body>
+        <SiteFontPreloads />
         <Script id={addressCleanupScriptId} strategy="beforeInteractive">
           {mergeRepeatedSlashesScript}
         </Script>
