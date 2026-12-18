@@ -31,3 +31,20 @@
 .providers {
   @include layout.column-section;
 }
+
+/**
+ * The background layer spans the window from the top of the page. It has no
+ * height of its own and crops its picture only at the window edges, so the
+ * picture adds no width to the page. The page frame is a stacking context,
+ * so the layer paints above the page background and below each region.
+ */
+.background {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: -1;
+  block-size: 0;
+  margin-block-start: 0;
+  overflow-x: clip;
+  pointer-events: none;
+}

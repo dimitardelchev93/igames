@@ -17,6 +17,7 @@ import { CategoryStrip } from './CategoryStrip'
 import { GameDetailsWithFavourites } from './GameDetailsWithFavourites'
 import { GamesHeading } from './GamesHeading'
 import { GamesPageShell } from './GamesPageShell'
+import { PageTexture } from './PageTexture'
 
 export type GamesPageProps = Readonly<{
   language: Language
@@ -61,6 +62,7 @@ export function GamesPage({ language, catalogue, initialState }: GamesPageProps)
         providers={<ProvidersPanel language={language} />}
         footer={<SiteFooter language={language} pagePath={gamesPagePath} />}
         footerBackdrop={<FooterBackdrop />}
+        background={<PageTexture />}
       />
     </CatalogueProvider>
   )
