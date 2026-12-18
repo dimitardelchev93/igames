@@ -7,6 +7,7 @@ import flagFi from '@/assets/icons/flag-fi.svg'
 import flagGb from '@/assets/icons/flag-gb.svg'
 import globe from '@/assets/icons/globe.svg'
 import type { Language } from '@/i18n/languages'
+import { joinClassNames } from '@/utils/classNames'
 
 import { regionNameProps, type FooterHeadingLevel } from '../headingLevel'
 import { FooterHeading } from './FooterHeading'
@@ -72,9 +73,7 @@ export function LanguageChoice({
                 aria-current={option.current ? 'true' : undefined}
                 prefetch={false}
                 scroll={false}
-                className={[styles.option, option.current ? styles.current : '']
-                  .filter(Boolean)
-                  .join(' ')}
+                className={joinClassNames(styles.option, option.current && styles.current)}
                 onClick={onChoose ? (event) => onChoose(option.language, event) : undefined}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
