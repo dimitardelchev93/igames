@@ -1,10 +1,11 @@
-import { GamesHeading } from '@/features/games/components/GamesHeading'
-import { GamesPageShell } from '@/features/games/components/GamesPageShell'
+import type { Metadata } from 'next'
 
-export default function GamesPage() {
-  return (
-    <GamesPageShell>
-      <GamesHeading />
-    </GamesPageShell>
-  )
+import { HomePage } from '@/features/home/components/HomePage'
+
+export const metadata: Metadata = {
+  title: 'Homepage',
+}
+
+export default function HomeRoute() {
+  return <HomePage />
 }

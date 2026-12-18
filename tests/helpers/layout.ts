@@ -3,7 +3,7 @@ import path from 'node:path'
 
 import type { Page, TestInfo } from '@playwright/test'
 
-import type { ContainerBreakpoint } from '../../src/config/breakpoints'
+import { decorationAttribute } from '../../src/config/decorations'
 import { scrollerAttribute } from '../../src/config/scrollers'
 import { sweepWindowHeight } from './widths'
 
@@ -18,10 +18,15 @@ export type WidthFault = Readonly<{ width: number; fault: string }>
  * - an element that is not a declared scroller hides part of its content with
  *   overflow-x hidden or clip;
  * - a declared scroller does not scroll.
+ * A declared decoration may crop its picture, and the content inside it is
+ * not checked. The decoration itself must stay inside the window, and it is a
+ * fault unless it is hidden from assistive technology, holds no text and no
+ * focusable or interactive element, and is absolutely positioned, so it adds
+ * no space to the layout.
  */
 export async function findLayoutFaults(page: Page, rootSelector: string): Promise<string[]> {
   return page.evaluate(
-    ({ rootSelector, scrollerAttribute }) => {
+    ({ rootSelector, scrollerAttribute, decorationAttribute }) => {
       const faults: string[] = []
       const documentElement = document.documentElement
       const windowWidth = documentElement.clientWidth
@@ -32,6 +37,24 @@ export async function findLayoutFaults(page: Page, rootSelector: string): Promis
         const classes = [...element.classList].map((name) => `.${name}`).join('')
         const text = (element.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40)
         return `<${element.tagName.toLowerCase()}${id}${classes}>${text ? ` "${text}"` : ''}`
+      }
+
+      const interactiveSelector =
+        'a[href], button, input, select, textarea, [tabindex], [contenteditable]'
+      const findDecorationFaults = (element: Element, style: CSSStyleDeclaration) => {
+        const name = describeElement(element)
+        return [
+          element.getAttribute('aria-hidden') === 'true'
+            ? null
+            : `decoration ${name} is not hidden with aria-hidden="true"`,
+          (element.textContent ?? '').trim() === '' ? null : `decoration ${name} holds text`,
+          element.matches(interactiveSelector) || element.querySelector(interactiveSelector)
+            ? `decoration ${name} holds a focusable or interactive element`
+            : null,
+          style.position === 'absolute'
+            ? null
+            : `decoration ${name} has position: ${style.position}, so it takes space in the layout`,
+        ].filter((fault): fault is string => fault !== null)
       }
 
       if (documentElement.scrollWidth > windowWidth) {
@@ -67,10 +90,18 @@ export async function findLayoutFaults(page: Page, rootSelector: string): Promis
         if (!isScroller && element.closest(`[${scrollerAttribute}]`)) {
           continue
         }
+        const isDecoration = element.hasAttribute(decorationAttribute)
+        if (isDecoration) {
+          faults.push(...findDecorationFaults(element, style))
+        }
+        if (!isDecoration && element.parentElement?.closest(`[${decorationAttribute}]`)) {
+          continue
+        }
         const rect = element.getBoundingClientRect()
         const isVisuallyHiddenText = rect.width <= 1 && rect.height <= 1
         if (
           !isScroller &&
+          !isDecoration &&
           !isVisuallyHiddenText &&
           clips(style.overflowX) &&
           element.scrollWidth > element.clientWidth + 1
@@ -87,7 +118,7 @@ export async function findLayoutFaults(page: Page, rootSelector: string): Promis
       }
       return faults
     },
-    { rootSelector, scrollerAttribute },
+    { rootSelector, scrollerAttribute, decorationAttribute },
   )
 }
 
@@ -95,8 +126,8 @@ export async function findLayoutFaults(page: Page, rootSelector: string): Promis
  * Resizes the window and waits two frames, so that media and container
  * queries and the layout have settled.
  */
-export async function setWindowWidth(page: Page, width: number): Promise<void> {
-  await page.setViewportSize({ width, height: sweepWindowHeight })
+export async function setWindowSize(page: Page, width: number, height: number): Promise<void> {
+  await page.setViewportSize({ width, height })
   await page.evaluate(
     () =>
       new Promise<void>((resolve) => {
@@ -106,56 +137,10 @@ export async function setWindowWidth(page: Page, width: number): Promise<void> {
 }
 
 /**
- * The inline size of the first element on the page that is a size query
- * container with this name, or null when the page has none.
+ * Resizes the window to a width at the sweep height.
  */
-async function readContainerWidth(page: Page, containerName: string): Promise<number | null> {
-  return page.evaluate((name) => {
-    for (const element of document.querySelectorAll('body *')) {
-      const style = getComputedStyle(element)
-      const isSizeContainer =
-        style.containerType === 'inline-size' || style.containerType === 'size'
-      if (isSizeContainer && style.containerName.split(' ').includes(name)) {
-        return element.getBoundingClientRect().width
-      }
-    }
-    return null
-  }, containerName)
-}
-
-/**
- * The window widths around a container breakpoint: the smallest window width
- * at which the container reaches the breakpoint, one pixel less and one pixel
- * more. Measured in the browser, so the tests hold no copy of the gutter
- * formula. Null when the page has no such container yet.
- */
-export async function findContainerProbeWidths(
-  page: Page,
-  breakpoint: ContainerBreakpoint,
-  [minimumWidth, maximumWidth]: readonly [number, number],
-): Promise<number[] | null> {
-  const widthAt = async (windowWidth: number) => {
-    await setWindowWidth(page, windowWidth)
-    return readContainerWidth(page, breakpoint.container)
-  }
-  const widestContainer = await widthAt(maximumWidth)
-  if (widestContainer === null || widestContainer < breakpoint.width) {
-    return null
-  }
-  let tooNarrow = minimumWidth
-  let wideEnough = maximumWidth
-  if (((await widthAt(minimumWidth)) ?? 0) >= breakpoint.width) {
-    return [minimumWidth, minimumWidth + 1]
-  }
-  while (wideEnough - tooNarrow > 1) {
-    const middle = Math.floor((tooNarrow + wideEnough) / 2)
-    if (((await widthAt(middle)) ?? 0) >= breakpoint.width) {
-      wideEnough = middle
-    } else {
-      tooNarrow = middle
-    }
-  }
-  return [wideEnough - 1, wideEnough, wideEnough + 1]
+export async function setWindowWidth(page: Page, width: number): Promise<void> {
+  await setWindowSize(page, width, sweepWindowHeight)
 }
 
 function fileTimestamp(date: Date): string {

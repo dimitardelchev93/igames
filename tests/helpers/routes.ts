@@ -3,12 +3,13 @@
  * catalogue uses this constant, never a literal path, so a route change is
  * one edit here.
  */
-export const gamesPagePath = '/'
+export const gamesPagePath = '/casino'
 
 /**
  * The release checks read the server HTML of this address and look for the
  * words in `releaseCheckedText` (infra/verify-site.sh). The shell test keeps
  * the same check, so a change that breaks the release fails a test first.
+ * The home page holds these words in its link to the Games page.
  */
 export const releaseCheckedPath = '/'
 export const releaseCheckedText = 'Casino Games'
@@ -19,6 +20,14 @@ export const releaseCheckedText = 'Casino Games'
  * tests hold that table.
  */
 export type TopLevelLandmark = 'banner' | 'main' | 'contentinfo'
+
+/**
+ * A component that a route must show, and the query container that it uses.
+ * `component` is a CSS selector of the component element. The width sweep
+ * fails when the component or its container is not on the page, and it
+ * probes each breakpoint of that container from this component.
+ */
+export type RequiredContainer = Readonly<{ container: string; component: string }>
 
 export type SiteRoute = Readonly<{
   /** The name of the page in test titles. */
@@ -31,6 +40,12 @@ export type SiteRoute = Readonly<{
   /** The width sweep checks this element and each element below it. */
   rootSelector: string
   landmarks: readonly TopLevelLandmark[]
+  /**
+   * The containers that must be on the page. A section task adds its
+   * container here when its component is built; a breakpoint whose
+   * container is not listed is an annotation of the sweep.
+   */
+  requiredContainers: readonly RequiredContainer[]
 }>
 
 type SiteRouteInput = Readonly<{ path: string; heading: string }> &
@@ -51,6 +66,7 @@ function siteRoute({ path, heading, ...rest }: SiteRouteInput): SiteRoute {
     heading,
     rootSelector: 'body',
     landmarks: frameLandmarks,
+    requiredContainers: [],
     ...rest,
   }
 }
@@ -61,7 +77,19 @@ function siteRoute({ path, heading, ...rest }: SiteRouteInput): SiteRoute {
  * code.
  */
 export const siteRoutes: readonly SiteRoute[] = [
+  siteRoute({ name: 'Home page', path: '/', heading: 'Homepage' }),
   siteRoute({ name: 'Games page', path: gamesPagePath, heading: 'Casino Games' }),
+  siteRoute({ path: '/sports', heading: 'Sports' }),
+  siteRoute({ path: '/live-casino', heading: 'Live casino' }),
+  siteRoute({ path: '/rewards', heading: 'Rewards' }),
+  siteRoute({ path: '/info', heading: 'Info centre' }),
+  siteRoute({ path: '/deposit', heading: 'Deposit' }),
+  siteRoute({ path: '/banking', heading: 'Banking' }),
+  siteRoute({ path: '/profile', heading: 'Profile' }),
+  siteRoute({ path: '/faq', heading: 'FAQ' }),
+  siteRoute({ path: '/responsible-gaming', heading: 'Responsible gaming' }),
+  siteRoute({ path: '/terms', heading: 'Terms' }),
+  siteRoute({ path: '/support', heading: 'Customer support' }),
   siteRoute({
     name: 'Not found page',
     path: '/missing-page',

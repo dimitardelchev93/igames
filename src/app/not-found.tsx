@@ -1,14 +1,20 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 
-import { GamesPageShell } from '@/features/games/components/GamesPageShell'
+import { PageFrame } from '@/components/layout/PageFrame'
+import { gamesPagePath } from '@/config/routes'
+
+export const metadata: Metadata = {
+  title: 'Page not found',
+}
 
 export default function NotFound() {
   return (
-    <GamesPageShell>
+    <PageFrame>
       <h1>Page not found</h1>
       <p>
-        <Link href="/">Back to Casino Games</Link>
+        <Link href={gamesPagePath}>Back to Casino Games</Link>
       </p>
-    </GamesPageShell>
+    </PageFrame>
   )
 }

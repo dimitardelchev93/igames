@@ -6,7 +6,7 @@ import { fontVariableClassNames } from '@/fonts/googleFonts'
 import '@/sass/global.scss'
 
 export const metadata: Metadata = {
-  title: 'Casino Games',
+  title: 'Games',
   description: 'Browse the games catalogue.',
 }
 

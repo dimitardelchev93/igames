@@ -1,30 +1,6 @@
 /** @jest-environment node */
 import { compileSass, readDeclarations } from './compileSass'
-
-const rootFontSize = 16
-
-/**
- * Evaluates a compiled `clamp(min, fixed + slope vw, max)` at a window width,
- * in px, for the default root font size.
- */
-function evaluateAtWidth(value: string, windowWidth: number): number {
-  const toPx = (term: string): number => {
-    const match = /^(-?[\d.]+)(px|rem|vw)$/.exec(term.trim())
-    if (!match?.[1]) {
-      throw new Error(`Unexpected term "${term}" in ${value}`)
-    }
-    const amount = Number(match[1])
-    if (match[2] === 'rem') return amount * rootFontSize
-    if (match[2] === 'vw') return (amount * windowWidth) / 100
-    return amount
-  }
-  const clamp = /^clamp\((.+?), (.+), (.+?)\)$/.exec(value)
-  if (!clamp?.[1] || !clamp[2] || !clamp[3]) {
-    throw new Error(`Not a clamp() value: ${value}`)
-  }
-  const preferred = clamp[2].split('+').reduce((total, term) => total + toPx(term), 0)
-  return Math.min(Math.max(preferred, toPx(clamp[1])), toPx(clamp[3]))
-}
+import { evaluateClamp as evaluateAtWidth } from './evaluateClamp'
 
 function compileValue(expression: string): string {
   const css = compileSass(`@use 'fluid'; .value { value: ${expression}; }`)
@@ -50,6 +26,16 @@ describe('fluid sizes', () => {
     expect(evaluateAtWidth(gap, 1000)).toBeCloseTo(24 + (24 * 598) / 1198, 2)
     expect(evaluateAtWidth(gutter, 280)).toBeCloseTo(12, 2)
     expect(evaluateAtWidth(gutter, 402)).toBe(16)
+  })
+
+  it('writes a container length in cqi with the exact value at both container widths', () => {
+    const width = compileValue('fluid.fluid-container-length(224px, 271.21px, 980px, 1280px)')
+
+    expect(width).toMatch(/^clamp\(224px, [\d.]+px \+ [\d.]+cqi, 271.21px\)$/)
+    expect(evaluateAtWidth(width, 980)).toBeCloseTo(224, 2)
+    expect(evaluateAtWidth(width, 1130)).toBeCloseTo(247.605, 2)
+    expect(evaluateAtWidth(width, 1280)).toBeCloseTo(271.21, 2)
+    expect(evaluateAtWidth(width, 1500)).toBe(271.21)
   })
 
   it('stops the build when browser zoom would not enlarge a font size', () => {
