@@ -1,6 +1,11 @@
 import type { Metadata } from 'next'
+import Script from 'next/script'
 import { headers } from 'next/headers'
 
+import {
+  addressCleanupScriptId,
+  mergeRepeatedSlashesScript,
+} from '@/components/layout/addressCleanup'
 import { mainContentId } from '@/config/landmarks'
 import { NotFoundPage } from '@/features/not-found/components/NotFoundPage'
 import { fontVariableClassNames } from '@/fonts/googleFonts'
@@ -30,6 +35,9 @@ export default async function GlobalNotFound() {
   return (
     <html lang={language} className={fontVariableClassNames}>
       <body>
+        <Script id={addressCleanupScriptId} strategy="beforeInteractive">
+          {mergeRepeatedSlashesScript}
+        </Script>
         <a className="skip-link" href={`#${mainContentId}`}>
           {getDictionary(language).common.skipToContent}
         </a>

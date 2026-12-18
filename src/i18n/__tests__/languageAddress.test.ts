@@ -5,6 +5,7 @@ import {
   languagePrefix,
   pathForLanguage,
   pathWithoutLanguage,
+  staysOnOrigin,
 } from '../languageAddress'
 
 describe('languageOfPath', () => {
@@ -73,5 +74,54 @@ describe('addressInLanguage', () => {
   it('gives the same address for the current language', () => {
     expect(addressInLanguage({ pathname: '/fi', search: '?a=1', hash: '' }, 'fi')).toBe('/fi?a=1')
     expect(addressInLanguage({ pathname: '/', search: '', hash: '' }, 'en')).toBe('/')
+  })
+})
+
+/**
+ * A browser reads an address that starts with `//` or `/\` as an address on
+ * another site, so no result of these helpers may start that way.
+ */
+describe('an address with repeated slashes or a backslash at its start', () => {
+  const cases = [
+    ['//example.org', 'en', '/example.org'],
+    ['//example.org', 'fi', '/fi/example.org'],
+    ['/fi//example.org', 'en', '/example.org'],
+    ['/fi//example.org', 'fi', '/fi/example.org'],
+    ['/fi/\\example.org', 'en', '/example.org'],
+    ['/\\example.org', 'en', '/example.org'],
+    ['/fi//2130706433', 'en', '/2130706433'],
+    ['/fi///\\2130706433', 'en', '/2130706433'],
+  ] as const
+
+  it.each(cases)('changes %s in %s to %s', (pathname, language, expected) => {
+    const address = addressInLanguage({ pathname, search: '?a=1', hash: '#b' }, language)
+
+    expect(address).toBe(`${expected}?a=1#b`)
+    expect(staysOnOrigin(address, 'https://igames.test')).toBe(true)
+  })
+
+  it('keeps exactly one slash at the start of a path without a language', () => {
+    expect(pathWithoutLanguage('//example.org')).toBe('/example.org')
+    expect(pathWithoutLanguage('/fi//example.org')).toBe('/example.org')
+    expect(pathWithoutLanguage('/fi')).toBe('/')
+    expect(pathWithoutLanguage('')).toBe('/')
+  })
+})
+
+describe('staysOnOrigin', () => {
+  const origin = 'https://igames.test'
+
+  it.each(['/casino', '/fi/casino?a=1#b', '/'])('accepts the address %s on the site', (address) => {
+    expect(staysOnOrigin(address, origin)).toBe(true)
+  })
+
+  it.each([
+    '//example.org',
+    '/\\example.org',
+    '//2130706433',
+    'https://example.org/',
+    'javascript:alert(1)',
+  ])('refuses the address %s', (address) => {
+    expect(staysOnOrigin(address, origin)).toBe(false)
   })
 })
