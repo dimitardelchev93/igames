@@ -69,6 +69,14 @@ class Workflows(unittest.TestCase):
     def test_the_browser_matrix_comes_from_the_plan_and_no_list_is_in_the_workflow(self):
         text = (ROOT / CHECKS_WORKFLOW).read_text()
         self.assertIn('include: ${{ fromJSON(inputs.browser-jobs) }}', text)
+
+    def test_the_browser_job_uses_each_value_of_a_planned_job(self):
+        text = (ROOT / CHECKS_WORKFLOW).read_text()
+        for job in browser_jobs('full'):
+            for key in job:
+                self.assertIn('${{ matrix.%s }}' % key, text)
+        self.assertIn('      WORKERS: ${{ matrix.workers }}\n', text)
+        self.assertIn('yarn test:e2e --test-list "$RUNNER_TEMP/tests.txt" --workers "$WORKERS"\n', text)
         self.assertNotIn('engine: [', text)
 
 
@@ -134,14 +142,20 @@ class ReleaseWorkflow(unittest.TestCase):
 
 
 class Definition(unittest.TestCase):
-    def test_each_engine_has_each_of_its_parts_one_time(self):
+    def test_each_engine_of_a_scope_has_each_of_its_parts_one_time(self):
         for scope in SCOPES:
             jobs = browser_jobs(scope)
             for engine in ENGINES:
                 parts = [job for job in jobs if job['engine'] == engine]
-                self.assertEqual([job['part'] for job in parts], list(range(1, BROWSER_PARTS[scope][engine] + 1)))
-                self.assertEqual({job['of'] for job in parts}, {BROWSER_PARTS[scope][engine]})
+                total = BROWSER_PARTS[scope].get(engine, 0)
+                self.assertEqual([job['part'] for job in parts], list(range(1, total + 1)))
+                self.assertEqual({job['of'] for job in parts}, {total} if total else set())
             self.assertEqual(len(jobs), sum(BROWSER_PARTS[scope].values()))
+
+    def test_a_pull_request_check_needs_chromium_only_and_the_full_set_needs_each_engine(self):
+        self.assertEqual(set(BROWSER_PARTS['critical']), {'chromium'})
+        self.assertEqual(set(BROWSER_PARTS['full']), set(ENGINES))
+        self.assertEqual([name for name in required_jobs('critical') if 'firefox' in name or 'webkit' in name], [])
 
     def test_the_required_jobs_hold_each_name_one_time(self):
         for scope in SCOPES:

@@ -30,7 +30,7 @@ RUN_ID = 501
 ARTIFACT_ID = 9001
 REQUIRED = required_jobs('critical')
 CONSUMERS = package_consumers('critical')
-MIDDLE_PART = called('Browser tests (firefox, 3 of 6)')
+MIDDLE_PART = called('Browser tests (chromium, 3 of 8)')
 
 RUN_STARTED = '2026-12-18T03:00:00Z'
 JOBS_STARTED = '2026-12-18T03:00:10Z'
@@ -393,11 +393,7 @@ class FreshBuild(unittest.TestCase):
                                         called(CONTAINER_JOB)])
         self.assertEqual(REQUIRED[-1], RESULT_JOB)
         browsers = REQUIRED[5:-1]
-        for engine, parts in (('chromium', 4), ('firefox', 6), ('webkit', 6)):
-            self.assertEqual([name for name in browsers if '(%s,' % engine in name],
-                             [called('Browser tests (%s, %d of %d)' % (engine, part, parts))
-                              for part in range(1, parts + 1)])
-        self.assertEqual(len(browsers), 16)
+        self.assertEqual(browsers, [called('Browser tests (chromium, %d of 8)' % part) for part in range(1, 9)])
 
     def test_a_job_that_is_not_known_or_a_failed_documents_job_builds(self):
         self.assertEqual(self.reason(jobs={(RUN_ID, 1): passed_jobs() + [job('Checks / New job')]}), 'unexpected_job')
@@ -445,7 +441,7 @@ class FreshBuild(unittest.TestCase):
 
     def test_the_consumers_are_the_container_test_and_each_browser_part(self):
         self.assertEqual(CONSUMERS, REQUIRED[4:-1])
-        self.assertEqual(len(CONSUMERS), 17)
+        self.assertEqual(len(CONSUMERS), 9)
 
     def test_an_error_of_the_api_is_not_hidden(self):
         class Offline(Evidence):

@@ -12,10 +12,13 @@ CHECKS_WORKFLOW = '.github/workflows/checks.yml'
 
 SCOPES = ('critical', 'full')
 ENGINES = ('chromium', 'firefox', 'webkit')
+# A pull request check runs the critical set in Chromium only. The full set runs each engine.
 BROWSER_PARTS = {
-    'critical': {'chromium': 4, 'firefox': 6, 'webkit': 6},
+    'critical': {'chromium': 8},
     'full': {'chromium': 4, 'firefox': 7, 'webkit': 8},
 }
+# A runner has two processors. Chromium runs two tests at a time; the other engines run one.
+BROWSER_WORKERS = {'chromium': 2, 'firefox': 1, 'webkit': 1}
 
 PLAN_JOB = 'Select the checks'
 DOCUMENTS_JOB = 'Documents'
@@ -45,9 +48,10 @@ def gallery_name(tree, attempt):
 
 
 def browser_jobs(scope):
-    """One job for each part of each engine. The parts of one engine run at the same time."""
-    return [{'engine': engine, 'part': part, 'of': BROWSER_PARTS[scope][engine]}
-            for engine in ENGINES for part in range(1, BROWSER_PARTS[scope][engine] + 1)]
+    """One job for each part of each engine of the scope. The parts run at the same time."""
+    return [{'engine': engine, 'part': part, 'of': BROWSER_PARTS[scope][engine], 'workers': BROWSER_WORKERS[engine]}
+            for engine in ENGINES if engine in BROWSER_PARTS[scope]
+            for part in range(1, BROWSER_PARTS[scope][engine] + 1)]
 
 
 def called(name):
