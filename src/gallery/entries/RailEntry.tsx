@@ -12,6 +12,7 @@ type SampleRailProps = Readonly<{
   withControls: boolean
   controlsReveal?: RailControlsReveal
   mouseDrag?: boolean
+  dragMomentum?: boolean
   withDots?: boolean
   snap?: 'start'
   itemCount?: number
@@ -26,6 +27,7 @@ function SampleRail({
   withControls,
   controlsReveal,
   mouseDrag,
+  dragMomentum,
   withDots = false,
   snap,
   itemCount = sampleItems.length,
@@ -40,6 +42,7 @@ function SampleRail({
       controls={withControls ? { previous: `Previous ${name}`, next: `Next ${name}` } : undefined}
       controlsReveal={controlsReveal}
       mouseDrag={mouseDrag}
+      dragMomentum={dragMomentum}
       snap={snap}
       keepCurrentClear={keepCurrentClear}
       pagination={
@@ -97,6 +100,19 @@ function RailExamples() {
           mouseDrag
         />
       </Specimen>
+      <Specimen
+        state="dots, mouse drag with momentum: a flick coasts and glides to a slide target"
+        wide
+      >
+        <SampleRail
+          name="sample rail with drag momentum"
+          fade="none"
+          withControls={false}
+          withDots
+          mouseDrag
+          dragMomentum
+        />
+      </Specimen>
       <Specimen state="fade at both ends, no controls" wide>
         <SampleRail name="sample rail with two fades" fade="both" withControls={false} />
       </Specimen>
@@ -140,13 +156,15 @@ export const railGalleryEntry: GalleryEntry = {
   id: 'rail',
   title: 'Rail',
   summary:
-    'One row of items that scrolls sideways inside itself, so the page never does. It is a named list; touch, wheel, trackpad and keyboard focus move it, and a focused item scrolls clear of the fade. The fade is a decoration. A fine pointer also gets previous and next controls, which show only when the rail can move that way; they are out of the tab order and hidden from assistive technology, since each item is reachable directly. Optionally the controls show only while a mouse is over the rail, a mouse can drag the row, the items snap to the start, and dots after the row mark the current slide and go to a slide. With overflow fades, each fade shows only while an item is beyond its end. The caller sets the gap, the padding and the fade through custom properties.',
+    'One row of items that scrolls sideways inside itself, so the page never does. It is a named list; touch, wheel, trackpad and keyboard focus move it, and a focused item scrolls clear of the fade. The fade is a decoration. A fine pointer also gets previous and next controls, which show only when the rail can move that way; they are out of the tab order and hidden from assistive technology, since each item is reachable directly. Optionally the controls show only while a mouse is over the rail, a mouse can drag the row, the items snap to the start, and dots after the row mark the current slide and go to a slide. With overflow fades, each fade shows only while an item is beyond its end. With drag momentum a flick coasts on after a drag, and a rail with dots or snapping glides to a slide target; new input stops it at once, and with reduced motion the row goes to its target at once. The caller sets the gap, the padding and the fade through custom properties.',
   placements: [
     {
       variant: 'overflow fades, mouse drag',
       uses: ['Providers panel'],
     },
     { variant: 'end fade with controls, current item kept clear', uses: ['Category strip'] },
+    { variant: 'dots, mouse drag with momentum', uses: ['Promotion rail'] },
+    { variant: 'dots, snapping, mouse drag with momentum', uses: ['Article'] },
   ],
   Examples: RailExamples,
   FrameExamples: RailFrameExamples,

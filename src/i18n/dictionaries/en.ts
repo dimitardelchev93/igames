@@ -139,8 +139,6 @@ export const englishDictionary = {
   promotions: {
     regionLabel: 'Promotions',
     listLabel: 'Promotion panels',
-    previous: 'Previous promotions',
-    next: 'Next promotions',
     slidesLabel: 'Promotion slides',
     /** The name of one dot: {index} and {count} are numbers. */
     slideLabel: 'Promotion {index} of {count}',

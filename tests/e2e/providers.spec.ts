@@ -315,6 +315,11 @@ test.describe('Providers rail without step controls', () => {
       await page.mouse.down()
       await page.mouse.move(x - 100, y, { steps: 5 })
       await page.mouse.move(x - 300, y + 40, { steps: 5 })
+      /**
+       * A pointer that rests before the release ends the drag with no coast,
+       * so the next press is a plain click and not the stop of a moving row.
+       */
+      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 150)))
       await page.mouse.up()
 
       expect(await scrollLeftOf(rail)).toBe(300)
@@ -434,6 +439,8 @@ test.describe('Providers rail overflow fades', { tag: [ownViewportTag] }, () => 
     await page.mouse.move(x, middle)
     await page.mouse.down()
     await page.mouse.move(x - 200, middle, { steps: 5 })
+    /** A pointer that rests before the release ends the drag with no coast. */
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 150)))
     await page.mouse.up()
     expect(await scrollLeftOf(again)).toBe(200)
     await expectFades(again, { start: true, end: true })
@@ -588,4 +595,85 @@ test.describe('Providers panel geometry', { tag: [chromiumOnlyTag, ownViewportTa
       }
     })
   }
+})
+
+test.describe('Providers rail autoplay', { tag: [ownViewportTag] }, () => {
+  const heading = 'Providers'
+
+  /** Counts the animation frames that the page requests, from the first script on. */
+  async function countFrames(page: Page) {
+    await page.addInitScript(() => {
+      const request = window.requestAnimationFrame.bind(window)
+      Object.assign(window, { frameRequests: 0 })
+      window.requestAnimationFrame = (callback) => {
+        Object.assign(window, {
+          frameRequests: (window as unknown as { frameRequests: number }).frameRequests + 1,
+        })
+        return request(callback)
+      }
+    })
+  }
+
+  function frameRequestsOf(page: Page): Promise<number> {
+    return page.evaluate(() => (window as unknown as { frameRequests: number }).frameRequests)
+  }
+
+  async function openRail(page: Page) {
+    await page.setViewportSize({ width: 1600, height: 900 })
+    await page.goto(gamesPagePath)
+    await waitForHydration(page)
+    const rail = railOf(page, heading)
+    await rail.scrollIntoViewIfNeeded()
+    await page.mouse.move(0, 0)
+    return rail
+  }
+
+  test('moves by itself for five seconds at most, then stays still with no frame work', async ({
+    page,
+  }) => {
+    test.setTimeout(30_000)
+    await countFrames(page)
+    const rail = await openRail(page)
+
+    await expect.poll(() => scrollLeftOf(rail), { timeout: 5000 }).toBeGreaterThan(5)
+    const startedAt = Date.now()
+    const restingAt = await expect
+      .poll(
+        async () => {
+          const before = await scrollLeftOf(rail)
+          await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 400)))
+          return (await scrollLeftOf(rail)) === before
+        },
+        { timeout: 10_000, intervals: [0] },
+      )
+      .toBe(true)
+      .then(() => Date.now())
+    expect(restingAt - startedAt).toBeLessThan(7000)
+
+    const stopped = await scrollLeftOf(rail)
+    expect(stopped).toBeGreaterThan(40)
+    expect(stopped).toBeLessThan(80)
+    const requests = await frameRequestsOf(page)
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 2000)))
+    expect(await scrollLeftOf(rail)).toBe(stopped)
+    expect(await frameRequestsOf(page)).toBe(requests)
+  })
+
+  test('holds while a mouse is over the rail', async ({ page }) => {
+    const rail = await openRail(page)
+    await expect.poll(() => scrollLeftOf(rail), { timeout: 5000 }).toBeGreaterThan(5)
+
+    const box = await boxOf(rail)
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    const held = await scrollLeftOf(rail)
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 1500)))
+    expect(Math.abs((await scrollLeftOf(rail)) - held)).toBeLessThanOrEqual(1)
+  })
+
+  test('never moves with the reduced motion preference', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const rail = await openRail(page)
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 4000)))
+    expect(await scrollLeftOf(rail)).toBe(0)
+  })
 })

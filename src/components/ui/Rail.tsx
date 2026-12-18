@@ -55,6 +55,21 @@ export type RailProps = RailName &
      */
     mouseDrag?: boolean
     /**
+     * With `mouseDrag`: after a drag a flick coasts on and slows down; with
+     * pagination or snapping the row then glides to a slide target, and with
+     * snapping a drag moves one slide at most. New input stops the motion at
+     * once, and with the reduced motion preference the row goes to its
+     * target at once.
+     */
+    dragMomentum?: boolean
+    /**
+     * The row moves by itself, slowly, for at most five seconds of motion
+     * each time it comes on the screen, and needs no pause control. A hover
+     * holds it; manual input and keyboard focus end it for that time; with
+     * the reduced motion preference it never moves.
+     */
+    autoplay?: boolean
+    /**
      * Keeps the item that holds `aria-current`, such as the chip of the
      * current category, clear of the fades: when the rail loads, when the
      * current item changes and when the width changes. It moves the row
@@ -91,6 +106,8 @@ export function Rail({
   pagination,
   snap,
   mouseDrag = false,
+  dragMomentum = false,
+  autoplay = false,
   keepCurrentClear = false,
   className,
   label,
@@ -130,9 +147,12 @@ export function Rail({
     pagination,
     snap: snap === 'start',
     mouseDrag,
+    dragMomentum: mouseDrag && dragMomentum,
+    autoplay,
     keepCurrentClear,
   }
-  const hasBehaviour = fade !== 'none' || controls || pagination || mouseDrag || keepCurrentClear
+  const hasBehaviour =
+    fade !== 'none' || controls || pagination || mouseDrag || autoplay || keepCurrentClear
   return (
     <div
       className={joinClassNames(styles.rail, className)}

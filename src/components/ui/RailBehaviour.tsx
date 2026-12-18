@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useLayoutEffect,
   useRef,
   useState,
@@ -27,7 +28,15 @@ import {
   stepOf,
   type Reach,
 } from './railGeometry'
-import { draggingAttribute, useRailDrag } from './useRailDrag'
+import { autoplayStartDelay } from './railAutoplay'
+import { prefersLessMotion } from './railMotion'
+import {
+  coastingAttribute,
+  draggingAttribute,
+  useRailDrag,
+  type RailDragMotion,
+} from './useRailDrag'
+import { useRailAutoplay } from './useRailAutoplay'
 
 export type RailControlLabels = Readonly<{ previous: string; next: string }>
 
@@ -61,18 +70,6 @@ function trackOf(anchor: HTMLElement | null): HTMLElement | null {
 }
 
 /**
- * A step glides only when the motion preference allows it. Focus moves are
- * never smooth, so a fast run of Tab presses cannot leave an item under the
- * fade.
- */
-function prefersLessMotion(): boolean {
-  return (
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  )
-}
-
-/**
  * Moves the track at once by setting its position. This needs no scroll
  * behaviour value, so each engine does the same: on a phone screen, WebKit
  * left a focused item under the fade with `behavior: 'instant'`.
@@ -81,6 +78,11 @@ function jumpTo(track: HTMLElement, position: number) {
   track.scrollLeft = Math.round(position)
 }
 
+/**
+ * A move glides only when the motion preference allows it. Focus moves are
+ * never smooth, so a fast run of Tab presses cannot leave an item under the
+ * fade.
+ */
 function moveTo(track: HTMLElement, position: number) {
   if (prefersLessMotion()) jumpTo(track, position)
   else track.scrollTo({ left: Math.round(position), behavior: 'smooth' })
@@ -108,13 +110,6 @@ function keepFocusWhereItIs(event: MouseEvent<HTMLButtonElement>) {
   event.preventDefault()
 }
 
-/**
- * The attribute that a mouse drag that coasts on after the release puts on
- * the track. Nothing sets it yet; it is read by its name, so the rail leaves
- * a coasting row alone from the day it comes.
- */
-const coastingAttribute = 'data-coasting'
-
 /** The item of the track that holds the current mark, such as the chip of the current category. */
 function currentItemOf(track: HTMLElement): HTMLElement | null {
   const item = track.querySelector('[aria-current]:not([aria-current="false"])')?.closest('li')
@@ -130,6 +125,13 @@ export type RailBehaviourProps = Readonly<{
   mouseDrag?: boolean
   /** The item that holds `aria-current` is kept clear of the fades; see `Rail`. */
   keepCurrentClear?: boolean
+  /**
+   * After a mouse drag a flick coasts on; with pagination or snapping the row
+   * glides to a slide target, and with snapping one slide at most.
+   */
+  dragMomentum?: boolean
+  /** The row moves by itself for at most five seconds of motion each time it comes on the screen. */
+  autoplay?: boolean
   /**
    * With pagination, the track and its fades. The client part then draws the
    * box around them that holds the controls, and the dots after it.
@@ -148,13 +150,15 @@ export type RailBehaviourProps = Readonly<{
  * then go to the previous or the next slide. With a mouse drag, a mouse can
  * drag the track. With `keepCurrentClear` it brings the current item clear of
  * the fades when the rail loads, when the current item changes and when the
- * width changes.
+ * width changes. With autoplay the row moves by itself for a short time.
  */
 export function RailBehaviour({
   controls,
   pagination,
   snap = false,
   mouseDrag = false,
+  dragMomentum = false,
+  autoplay = false,
   keepCurrentClear = false,
   children,
 }: RailBehaviourProps) {
@@ -186,7 +190,7 @@ export function RailBehaviour({
 
   const markSettledSlide = useCallback(
     (track: HTMLElement) => {
-      if (track.hasAttribute(draggingAttribute)) return
+      if (track.hasAttribute(draggingAttribute) || track.hasAttribute(coastingAttribute)) return
       goingRef.current = false
       const targets = slideTargetsOf(track, !snap)
       const picked = pickedRef.current
@@ -236,7 +240,20 @@ export function RailBehaviour({
     releaseDrag.current = settleAfterDrag
   }, [settleAfterDrag])
 
-  useRailDrag(findTrack, mouseDrag, releaseDrag)
+  const dragMotion = useMemo<RailDragMotion | undefined>(
+    () =>
+      dragMomentum
+        ? {
+            coast: true,
+            restingPositionsOf:
+              paginated || snap ? (track) => slideTargetsOf(track, !snap) : undefined,
+            oneStep: snap,
+          }
+        : undefined,
+    [dragMomentum, paginated, snap],
+  )
+  useRailDrag(findTrack, mouseDrag, releaseDrag, dragMotion)
+  useRailAutoplay(findTrack, autoplay, autoplayStartDelay)
 
   useEffect(() => {
     const track = findTrack()
