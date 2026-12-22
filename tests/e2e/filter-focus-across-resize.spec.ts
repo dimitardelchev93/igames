@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { englishDictionary } from '../../src/i18n/dictionaries/en'
 import { waitForHydration } from '../helpers/hydration'
@@ -122,20 +122,61 @@ function startScrollWithMomentum(page: Page, direction: 1 | -1): Promise<ScrollR
   )
 }
 
+/**
+ * Holds back each resize event of the window while `holdResize` is true,
+ * as WebKit does when it lays out the page at a new window height before it
+ * sends the resize event. `releaseResize` sends the event that was held
+ * back. Call it before the page loads, so its listener runs first.
+ */
+async function holdBackResizeEvents(page: Page) {
+  await page.addInitScript(() => {
+    window.addEventListener(
+      'resize',
+      (event) => {
+        if (event.isTrusted && Reflect.get(window, 'holdResize') === true) {
+          event.stopImmediatePropagation()
+        }
+      },
+      { capture: true },
+    )
+  })
+}
+
+async function releaseResize(page: Page) {
+  await page.evaluate(() => {
+    Object.assign(window, { holdResize: false })
+    window.dispatchEvent(new Event('resize'))
+  })
+}
+
+async function waitForFrames(page: Page) {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      }),
+  )
+}
+
+async function scrollTileNearTop(tile: Locator) {
+  await tile.evaluate((element) =>
+    window.scrollTo(0, window.scrollY + element.getBoundingClientRect().top - 50),
+  )
+}
+
 async function waitForScrollPhase(page: Page, phase: 'drag' | 'momentum') {
   await page.waitForFunction((name) => Reflect.get(window, 'scrollPhase') === name, phase)
 }
 
 test.describe('Filter focus across a resize', { tag: [ownViewportTag] }, () => {
-  test('a reader at the footer who never used a filter keeps focus where it was', async ({
-    page,
-  }) => {
+  test('a reader at the footer who never used a filter keeps focus and place', async ({ page }) => {
     await openGamesPageWithSidebar(page)
     await scrollToFooter(page)
 
     for (const width of walkWidths) {
       await setWindowSize(page, width, windowHeight)
       expect(await readFocusedControl(page), `focus after the resize to ${width} px`).toBeNull()
+      await expect(page.getByRole('contentinfo'), `footer at ${width} px`).toBeInViewport()
     }
   })
 
@@ -236,5 +277,28 @@ test.describe('Filter focus across a resize', { tag: [ownViewportTag] }, () => {
       expect(endY - fromY, `${name}: the distance of the scroll`).toBe(requested)
       expect(await readScriptScrolls(page), `${name}: page scrolls by the page code`).toBe(0)
     }
+  })
+
+  test('a scroll that ends before a late height change keeps its place at a later width change', async ({
+    page,
+  }) => {
+    await holdBackResizeEvents(page)
+    await setWindowSize(page, 402, windowHeight)
+    await page.goto(gamesPagePath)
+    await waitForHydration(page)
+    const tiles = page.locator('[data-game-id]')
+    await scrollTileNearTop(tiles.nth(3))
+    await waitForFrames(page)
+
+    await page.evaluate(() => Object.assign(window, { holdResize: true }))
+    await setWindowSize(page, 402, 780)
+    const endTile = tiles.nth(15)
+    await scrollTileNearTop(endTile)
+    await waitForFrames(page)
+    await releaseResize(page)
+    await waitForFrames(page)
+
+    await setWindowSize(page, 780, 402)
+    await expect(endTile, 'the tile at the end of the scroll after the rotation').toBeInViewport()
   })
 })
