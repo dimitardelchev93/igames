@@ -2,7 +2,6 @@
 
 import { type RefObject, useEffect, useRef, useState } from 'react'
 
-import { useReadingPlaceAcrossResize } from '@/features/games/hooks/useReadingPlaceAcrossResize'
 import {
   filtersButtonControlName,
   findFilterControl,
@@ -54,9 +53,13 @@ type FilterPresentationParts = Readonly<{
  * When the sidebar comes, an open dialog closes and focus goes to the same
  * control in the sidebar. When the sidebar goes and takes the focused
  * control with it, focus goes to the Filters button. Focus moves only when a
- * filter control had it, so a reader who never used the filters keeps the
- * place in the page; where the engine has no scroll anchoring, the page
- * scroll keeps that place too. The form never opens by itself.
+ * filter control had it, so a reader who never used the filters keeps focus
+ * where it was. The form never opens by itself.
+ *
+ * The page scroll stays with the browser, and its scroll anchoring keeps the
+ * place where the engine supports it. No script moves the page at a resize:
+ * a phone browser sends a resize when its bars collapse in the middle of a
+ * scroll, and a page move then stops the scroll and pulls it back.
  */
 export function useFilterPresentation({
   sidebar,
@@ -64,7 +67,6 @@ export function useFilterPresentation({
   filterFormOpen,
   closeFilterForm,
 }: FilterPresentationParts) {
-  useReadingPlaceAcrossResize()
   /** Null until the first measurement, which is the starting state and moves no focus. */
   const [sidebarShown, setSidebarShown] = useState<boolean | null>(null)
   const lastControlName = useRef<string | null>(null)

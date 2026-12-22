@@ -54,15 +54,88 @@ async function resetScriptScrolls(page: Page) {
   await page.evaluate(() => Object.assign(window, { scriptScrolls: 0 }))
 }
 
+type ScrollRun = Readonly<{
+  startY: number
+  endY: number
+  requested: number
+  movesBack: readonly number[]
+  heightBackInMomentum: boolean
+}>
+
+/**
+ * Scrolls the page one step of whole pixels in each animation frame, as a
+ * finger drag and the momentum after it, while the test changes the window
+ * height as a phone browser does when it hides or shows its bars. The drag
+ * goes on until the height has changed and for some frames more, then the
+ * page publishes `scrollPhase = 'momentum'`. The momentum keeps a speed
+ * until the height is back, then slows to a stop. The run returns the
+ * distance that the steps asked for and each move back that a step found.
+ */
+function startScrollWithMomentum(page: Page, direction: 1 | -1): Promise<ScrollRun> {
+  return page.evaluate(
+    (sign) =>
+      new Promise<ScrollRun>((resolve) => {
+        const dragSpeed = 12
+        const momentumFloor = 6
+        const framesAfterChange = 10
+        const frameLimit = 900
+        const startHeight = window.innerHeight
+        const startY = Math.round(window.scrollY)
+        const movesBack: number[] = []
+        let lastY = startY
+        let requested = 0
+        let speed = dragSpeed
+        let frame = 0
+        let changedAtFrame = -1
+        let inMomentum = false
+        let heightBackInMomentum = false
+        Object.assign(window, { scrollPhase: 'drag' })
+
+        function step() {
+          frame += 1
+          const y = Math.round(window.scrollY)
+          if ((y - lastY) * sign < 0) movesBack.push(y - lastY)
+          const heightChanged = window.innerHeight !== startHeight
+          if (!inMomentum) {
+            if (heightChanged && changedAtFrame < 0) changedAtFrame = frame
+            if (changedAtFrame > 0 && frame - changedAtFrame >= framesAfterChange) {
+              inMomentum = true
+              Object.assign(window, { scrollPhase: 'momentum' })
+            }
+          } else {
+            if (!heightChanged) heightBackInMomentum = true
+            const floor = heightBackInMomentum ? 0 : momentumFloor
+            if (frame % 3 === 0) speed = Math.max(floor, speed - 1)
+          }
+          if (speed === 0 || frame >= frameLimit) {
+            resolve({ startY, endY: y, requested, movesBack, heightBackInMomentum })
+            return
+          }
+          window.scrollBy(0, sign * speed)
+          requested += sign * speed
+          lastY = Math.round(window.scrollY)
+          requestAnimationFrame(step)
+        }
+        requestAnimationFrame(step)
+      }),
+    direction,
+  )
+}
+
+async function waitForScrollPhase(page: Page, phase: 'drag' | 'momentum') {
+  await page.waitForFunction((name) => Reflect.get(window, 'scrollPhase') === name, phase)
+}
+
 test.describe('Filter focus across a resize', { tag: [ownViewportTag] }, () => {
-  test('a reader at the footer who never used a filter keeps focus and place', async ({ page }) => {
+  test('a reader at the footer who never used a filter keeps focus where it was', async ({
+    page,
+  }) => {
     await openGamesPageWithSidebar(page)
     await scrollToFooter(page)
 
     for (const width of walkWidths) {
       await setWindowSize(page, width, windowHeight)
       expect(await readFocusedControl(page), `focus after the resize to ${width} px`).toBeNull()
-      await expect(page.getByRole('contentinfo'), `footer at ${width} px`).toBeInViewport()
     }
   })
 
@@ -132,6 +205,36 @@ test.describe('Filter focus across a resize', { tag: [ownViewportTag] }, () => {
     for (const zoom of [1.5, 2]) {
       await setWindowSize(page, Math.round(1600 / zoom), Math.round(windowHeight / zoom))
       await expect(tile, `the tile at ${zoom * 100}% zoom`).toBeInViewport()
+    }
+  })
+
+  test('a height change while the page scrolls and slows down never holds or moves it back', async ({
+    page,
+  }) => {
+    await countScriptScrolls(page)
+    await setWindowSize(page, 402, windowHeight)
+    await page.goto(gamesPagePath)
+    await waitForHydration(page)
+    const runs = [
+      { name: 'down from the top', direction: 1, startY: 0, changedHeight: 780 },
+      { name: 'up from the grid', direction: -1, startY: 2000, changedHeight: 960 },
+    ] as const
+
+    for (const { name, direction, startY, changedHeight } of runs) {
+      await page.evaluate((top) => window.scrollTo(0, top), startY)
+      await resetScriptScrolls(page)
+
+      const run = startScrollWithMomentum(page, direction)
+      await waitForScrollPhase(page, 'drag')
+      await setWindowSize(page, 402, changedHeight)
+      await waitForScrollPhase(page, 'momentum')
+      await setWindowSize(page, 402, windowHeight)
+      const { startY: fromY, endY, requested, movesBack, heightBackInMomentum } = await run
+
+      expect(heightBackInMomentum, `${name}: the height came back during the momentum`).toBe(true)
+      expect(movesBack, `${name}: moves back`).toEqual([])
+      expect(endY - fromY, `${name}: the distance of the scroll`).toBe(requested)
+      expect(await readScriptScrolls(page), `${name}: page scrolls by the page code`).toBe(0)
     }
   })
 })
